@@ -74,9 +74,9 @@
     }}
   >
     <Dialog.Header class="text-center sm:text-center">
-      <Dialog.Title class="text-title-lg leading-tight"
-        >{m.auth_continueWithPassword()}</Dialog.Title
-      >
+      <Dialog.Title class="text-title-lg leading-tight">
+        {m.auth_continueWithPassword()}
+      </Dialog.Title>
       <Dialog.Description>{m.auth_examPasswordHint()}</Dialog.Description>
     </Dialog.Header>
     {#if error}
@@ -116,13 +116,15 @@
         class="w-full"
         {loading}
         disabled={!username.trim() || !password}
-        >{loading ? m.auth_signingIn() : m.auth_examPasswordSignIn()}</Button
       >
+        {loading ? m.auth_signingIn() : m.auth_examPasswordSignIn()}
+      </Button>
     </form>
     <Dialog.Close
       disabled={loading}
       class="text-center text-body-sm text-muted-foreground underline-offset-4 hover:underline"
-      >{m.auth_backToOAuthSignIn()}</Dialog.Close
     >
+      {m.auth_backToOAuthSignIn()}
+    </Dialog.Close>
   </Dialog.Content>
 </Dialog.Root>

@@ -333,9 +333,9 @@
             {#if data.securitySettingsUnlocked}
               <Badge variant="success" size="sm">{m.account_loginSecurity_unlocked()}</Badge>
             {:else}
-              <button type="button" class={methodBtnClass} onclick={() => (unlockOpen = true)}
-                >{m.account_loginSecurity_unlock()}</button
-              >
+              <button type="button" class={methodBtnClass} onclick={() => (unlockOpen = true)}>
+                {m.account_loginSecurity_unlock()}
+              </button>
             {/if}
           </div>
 

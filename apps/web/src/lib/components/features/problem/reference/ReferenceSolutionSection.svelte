@@ -296,9 +296,9 @@
   {#if detailFailed}
     <div role="alert" class="text-body-sm text-destructive">
       {m.submissions_loadFailed()}
-      <button type="button" class="ml-2 underline" onclick={() => retryDetail?.()}
-        >{m.common_retry()}</button
-      >
+      <button type="button" class="ml-2 underline" onclick={() => retryDetail?.()}>
+        {m.common_retry()}
+      </button>
     </div>
   {/if}
 

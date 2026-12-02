@@ -150,16 +150,16 @@
   <label class="text-body-sm text-muted-foreground">
     <span>{m.admin_title()} <span class="text-destructive">*</span></span>
     <input class={inputClassName} name="title" bind:value={$form.title} />
-    {#if attempted && $errors.title}<span class="text-body-sm text-destructive"
-        >{tr($errors.title)}</span
-      >{/if}
+    {#if attempted && $errors.title}<span class="text-body-sm text-destructive">
+        {tr($errors.title)}
+      </span>{/if}
   </label>
 
   <div class="grid gap-4 md:grid-cols-2">
     <div class="space-y-1.5">
-      <span class="text-body-sm text-muted-foreground"
-        >{m.admin_difficulty()} <span class="text-destructive">*</span></span
-      >
+      <span class="text-body-sm text-muted-foreground">
+        {m.admin_difficulty()} <span class="text-destructive">*</span>
+      </span>
       <Select.Root
         type="single"
         name="difficulty"
@@ -172,26 +172,26 @@
           {difficultyLabels[$form.difficulty]?.() ?? $form.difficulty}
         </Select.Trigger>
         <Select.Content>
-          <Select.Item value="easy" label={m.admin_difficultyEasy()}
-            >{m.admin_difficultyEasy()}</Select.Item
-          >
-          <Select.Item value="medium" label={m.admin_difficultyMedium()}
-            >{m.admin_difficultyMedium()}</Select.Item
-          >
-          <Select.Item value="hard" label={m.admin_difficultyHard()}
-            >{m.admin_difficultyHard()}</Select.Item
-          >
+          <Select.Item value="easy" label={m.admin_difficultyEasy()}>
+            {m.admin_difficultyEasy()}
+          </Select.Item>
+          <Select.Item value="medium" label={m.admin_difficultyMedium()}>
+            {m.admin_difficultyMedium()}
+          </Select.Item>
+          <Select.Item value="hard" label={m.admin_difficultyHard()}>
+            {m.admin_difficultyHard()}
+          </Select.Item>
         </Select.Content>
       </Select.Root>
-      {#if attempted && $errors.difficulty}<span class="text-body-sm text-destructive"
-          >{tr($errors.difficulty)}</span
-        >{/if}
+      {#if attempted && $errors.difficulty}<span class="text-body-sm text-destructive">
+          {tr($errors.difficulty)}
+        </span>{/if}
     </div>
     <div class="space-y-1.5">
-      <span class="text-body-sm text-muted-foreground"
-        >{m.admin_visibility()} <span class="text-destructive">*</span>
-        <HelpTooltip text={m.admin_helpVisibility()} /></span
-      >
+      <span class="text-body-sm text-muted-foreground">
+        {m.admin_visibility()} <span class="text-destructive">*</span>
+        <HelpTooltip text={m.admin_helpVisibility()} />
+      </span>
       {#if !canManageVisibility}
         <p class="py-2 text-body-sm">
           {visibilityLabels[visibility]?.() ?? visibility}
@@ -210,12 +210,15 @@
               : m.admin_visibilityStudentPrivate()}
           </Select.Trigger>
           <Select.Content>
-            <Select.Item value="private" label={m.admin_visibilityStudentPrivate()}
-              >{m.admin_visibilityStudentPrivate()}</Select.Item
+            <Select.Item value="private" label={m.admin_visibilityStudentPrivate()}>
+              {m.admin_visibilityStudentPrivate()}
+            </Select.Item>
+            <Select.Item
+              value="admin_may_publish"
+              label={m.admin_visibilityStudentAllowAdmin()}
             >
-            <Select.Item value="admin_may_publish" label={m.admin_visibilityStudentAllowAdmin()}
-              >{m.admin_visibilityStudentAllowAdmin()}</Select.Item
-            >
+              {m.admin_visibilityStudentAllowAdmin()}
+            </Select.Item>
           </Select.Content>
         </Select.Root>
       {:else}
@@ -231,12 +234,12 @@
             {visibilityLabels[shownVisibility]?.() ?? shownVisibility}
           </Select.Trigger>
           <Select.Content>
-            <Select.Item value="private" label={m.admin_visibilityPrivate()}
-              >{m.admin_visibilityPrivate()}</Select.Item
-            >
-            <Select.Item value="public" label={m.admin_visibilityPublic()}
-              >{m.admin_visibilityPublic()}</Select.Item
-            >
+            <Select.Item value="private" label={m.admin_visibilityPrivate()}>
+              {m.admin_visibilityPrivate()}
+            </Select.Item>
+            <Select.Item value="public" label={m.admin_visibilityPublic()}>
+              {m.admin_visibilityPublic()}
+            </Select.Item>
           </Select.Content>
         </Select.Root>
         {#if isOwner && shownVisibility === "private"}
@@ -265,19 +268,19 @@
   </div>
 
   <label class="text-body-sm text-muted-foreground">
-    <span
-      >{m.admin_statement()} <span class="text-destructive">*</span>
-      <HelpTooltip text={m.admin_statementTooltip()} /></span
-    >
+    <span>
+      {m.admin_statement()} <span class="text-destructive">*</span>
+      <HelpTooltip text={m.admin_statementTooltip()} />
+    </span>
     <ImageDropZone
       class="{textareaClassName} min-h-40"
       name="statement"
       bind:value={$form.statement}
       {problemId}
     />
-    {#if attempted && $errors.statement}<span class="text-body-sm text-destructive"
-        >{tr($errors.statement)}</span
-      >{/if}
+    {#if attempted && $errors.statement}<span class="text-body-sm text-destructive">
+        {tr($errors.statement)}
+      </span>{/if}
   </label>
 
   {#if showRuntimeLimits}
@@ -294,9 +297,9 @@
           disabled={runtimeLimitsLocked}
           bind:value={$form.timeLimitMs}
         />
-        {#if attempted && $errors.timeLimitMs}<span class="text-body-sm text-destructive"
-            >{tr($errors.timeLimitMs)}</span
-          >{/if}
+        {#if attempted && $errors.timeLimitMs}<span class="text-body-sm text-destructive">
+            {tr($errors.timeLimitMs)}
+          </span>{/if}
       </label>
       <label class="text-body-sm text-muted-foreground">
         <span>{m.admin_memoryLimitMb()} <span class="text-destructive">*</span></span>
@@ -310,9 +313,9 @@
           disabled={runtimeLimitsLocked}
           bind:value={$form.memoryLimitMb}
         />
-        {#if attempted && $errors.memoryLimitMb}<span class="text-body-sm text-destructive"
-            >{tr($errors.memoryLimitMb)}</span
-          >{/if}
+        {#if attempted && $errors.memoryLimitMb}<span class="text-body-sm text-destructive">
+            {tr($errors.memoryLimitMb)}
+          </span>{/if}
       </label>
       {#if runtimeLimitsLocked}
         <p class="text-caption text-muted-foreground md:col-span-2">
@@ -324,52 +327,52 @@
 
   <div class="grid gap-4 md:grid-cols-2">
     <label class="text-body-sm text-muted-foreground">
-      <span
-        >{m.admin_inputFormat()}
-        <HelpTooltip text={m.admin_inputFormatTooltip()} /></span
-      >
+      <span>
+        {m.admin_inputFormat()}
+        <HelpTooltip text={m.admin_inputFormatTooltip()} />
+      </span>
       <ImageDropZone
         class={textareaClassName}
         name="inputFormat"
         bind:value={$form.inputFormat}
         {problemId}
       />
-      {#if attempted && $errors.inputFormat}<span class="text-body-sm text-destructive"
-          >{tr($errors.inputFormat)}</span
-        >{/if}
+      {#if attempted && $errors.inputFormat}<span class="text-body-sm text-destructive">
+          {tr($errors.inputFormat)}
+        </span>{/if}
     </label>
     <label class="text-body-sm text-muted-foreground">
-      <span
-        >{m.admin_outputFormat()} <span class="text-destructive">*</span>
-        <HelpTooltip text={m.admin_outputFormatTooltip()} /></span
-      >
+      <span>
+        {m.admin_outputFormat()} <span class="text-destructive">*</span>
+        <HelpTooltip text={m.admin_outputFormatTooltip()} />
+      </span>
       <ImageDropZone
         class={textareaClassName}
         name="outputFormat"
         bind:value={$form.outputFormat}
         {problemId}
       />
-      {#if attempted && $errors.outputFormat}<span class="text-body-sm text-destructive"
-          >{tr($errors.outputFormat)}</span
-        >{/if}
+      {#if attempted && $errors.outputFormat}<span class="text-body-sm text-destructive">
+          {tr($errors.outputFormat)}
+        </span>{/if}
     </label>
   </div>
 
   {#if judgeType === "interactive"}
     <label class="text-body-sm text-muted-foreground">
-      <span
-        >{m.admin_interactionFormat()}
-        <HelpTooltip text={m.admin_interactionFormatTooltip()} /></span
-      >
+      <span>
+        {m.admin_interactionFormat()}
+        <HelpTooltip text={m.admin_interactionFormatTooltip()} />
+      </span>
       <ImageDropZone
         class={textareaClassName}
         name="interactionFormat"
         bind:value={$form.interactionFormat}
         {problemId}
       />
-      {#if attempted && $errors.interactionFormat}<span class="text-body-sm text-destructive"
-          >{tr($errors.interactionFormat)}</span
-        >{/if}
+      {#if attempted && $errors.interactionFormat}<span class="text-body-sm text-destructive">
+          {tr($errors.interactionFormat)}
+        </span>{/if}
     </label>
   {/if}
 

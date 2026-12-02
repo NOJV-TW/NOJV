@@ -48,9 +48,9 @@
           />
         </div>
         <div class="flex-1">
-          <Dialog.Title class="text-title font-semibold"
-            >{m.examStartModal_title()}</Dialog.Title
-          >
+          <Dialog.Title class="text-title font-semibold">
+            {m.examStartModal_title()}
+          </Dialog.Title>
           <Dialog.Description class="mt-1 text-body-sm text-muted-foreground">
             {m.examStartModal_summary({
               title: examTitle,
@@ -93,8 +93,10 @@
         aria-hidden="true"
         class="flex size-4 shrink-0 items-center justify-center rounded border text-micro {hasAgreed
           ? 'border-primary bg-primary text-primary-foreground'
-          : 'border-border'}">{hasAgreed ? "✓" : ""}</span
+          : 'border-border'}"
       >
+        {hasAgreed ? "✓" : ""}
+      </span>
       <span>{m.examStartModal_agree()}</span>
     </button>
 

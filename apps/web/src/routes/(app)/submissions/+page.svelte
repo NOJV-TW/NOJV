@@ -111,13 +111,15 @@
         type="button"
         class="rounded-md border border-primary px-4 py-2 text-body-sm"
         onclick={history.showLatest}
-        >{m.submissions_newRecords({ count: history.newCount })}</button
       >
+        {m.submissions_newRecords({ count: history.newCount })}
+      </button>
     {/if}
     {#if history.failed}
-      <button type="button" class="text-destructive" onclick={history.retry}
-        >{m.submissions_loadFailed()} {m.common_retry()}</button
-      >
+      <button type="button" class="text-destructive" onclick={history.retry}>
+        {m.submissions_loadFailed()}
+        {m.common_retry()}
+      </button>
     {/if}
     {#if allRows.length === 0 && !verdictFilter && !languageFilter && !problemFilter && !contextFilter && !userFilter}
       <EmptyState
@@ -280,9 +282,9 @@
                     {/if}
                   </td>
                   <td class="px-3 py-3 text-right font-mono tabular-nums">
-                    <span class="text-body-sm font-semibold text-foreground"
-                      >{PENDING_STATUSES.has(sub.status) ? "—" : sub.score}</span
-                    >
+                    <span class="text-body-sm font-semibold text-foreground">
+                      {PENDING_STATUSES.has(sub.status) ? "—" : sub.score}
+                    </span>
                     <span class="text-caption text-muted-foreground">/{sub.totalScore}</span>
                   </td>
                 </tr>
@@ -324,8 +326,10 @@
               aria-label={m.submissions_page({ page })}
               aria-current={page === currentPage ? "page" : undefined}
               disabled={loadingPage}
-              onclick={() => void goToPage(page)}>{page}</Button
+              onclick={() => void goToPage(page)}
             >
+              {page}
+            </Button>
           {/each}
           <Button
             variant="ghost"

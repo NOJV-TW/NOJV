@@ -125,13 +125,16 @@
   <button
     type="button"
     class="m-4 rounded-md border border-primary px-4 py-2 text-body-sm"
-    onclick={history.showLatest}>{m.submissions_newRecords({ count: history.newCount })}</button
+    onclick={history.showLatest}
   >
+    {m.submissions_newRecords({ count: history.newCount })}
+  </button>
 {/if}
 {#if history.failed}
-  <button type="button" class="m-4 text-destructive" onclick={history.retry}
-    >{m.submissions_loadFailed()} {m.common_retry()}</button
-  >
+  <button type="button" class="m-4 text-destructive" onclick={history.retry}>
+    {m.submissions_loadFailed()}
+    {m.common_retry()}
+  </button>
 {/if}
 {#if liveRows.length === 0 && !verdictFilter && !languageFilter && !problemFilter && !userFilter && !ipFilter}
   <div class="px-6 py-14 text-center text-body-sm text-muted-foreground">
@@ -256,9 +259,9 @@
                 {row.ipAddress ?? "—"}
               </td>
               <td class="px-3 py-3"><VerdictBadge verdict={row.status} /></td>
-              <td class="px-4 py-3 text-right font-mono font-semibold tabular-nums"
-                >{isSubmissionPending(row.status) ? "—" : row.score}</td
-              >
+              <td class="px-4 py-3 text-right font-mono font-semibold tabular-nums">
+                {isSubmissionPending(row.status) ? "—" : row.score}
+              </td>
             </tr>
           {/each}
         {/if}
@@ -272,21 +275,27 @@
     <button
       type="button"
       disabled={history.page === 1 || history.loading}
-      onclick={() => history.goToPage(history.page - 1)}>{m.submissions_previous()}</button
+      onclick={() => history.goToPage(history.page - 1)}
     >
+      {m.submissions_previous()}
+    </button>
     {#each Array.from({ length: Math.min(5, history.totalPages) }, (_, i) => Math.min(Math.max(1, history.page - 2), Math.max(1, history.totalPages - 4)) + i) as number}
       <button
         type="button"
         class="rounded-md px-3 py-2"
         aria-current={number === history.page ? "page" : undefined}
         disabled={history.loading}
-        onclick={() => history.goToPage(number)}>{number}</button
+        onclick={() => history.goToPage(number)}
       >
+        {number}
+      </button>
     {/each}
     <button
       type="button"
       disabled={history.page === history.totalPages || history.loading}
-      onclick={() => history.goToPage(history.page + 1)}>{m.submissions_next()}</button
+      onclick={() => history.goToPage(history.page + 1)}
     >
+      {m.submissions_next()}
+    </button>
   </nav>
 {/if}

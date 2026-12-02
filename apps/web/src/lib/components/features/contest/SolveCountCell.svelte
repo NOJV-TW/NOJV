@@ -45,13 +45,16 @@
   >
     <span
       class="font-mono text-caption font-semibold"
-      style="color: color-mix(in oklab, var(--info) 50%, var(--foreground));">?</span
+      style="color: color-mix(in oklab, var(--info) 50%, var(--foreground));"
     >
+      ?
+    </span>
     <span
       class="font-mono text-micro"
       style="color: color-mix(in oklab, var(--info) 50%, var(--foreground));"
-      >{m.scoreboard_pendingShort()}</span
     >
+      {m.scoreboard_pendingShort()}
+    </span>
   </div>
 {:else if attempts > 0}
   <div
@@ -61,8 +64,9 @@
     <span
       class="font-mono text-caption font-semibold tabular-nums"
       style="color: color-mix(in oklab, var(--destructive) 50%, var(--foreground));"
-      >{fmtAttempts(attempts)}</span
     >
+      {fmtAttempts(attempts)}
+    </span>
   </div>
 {:else}
   <div

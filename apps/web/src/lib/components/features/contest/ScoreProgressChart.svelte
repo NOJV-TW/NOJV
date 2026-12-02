@@ -186,8 +186,10 @@
           x="34"
           y={tick.position + 4}
           text-anchor="end"
-          class="fill-muted-foreground font-mono text-[10px]">{tick.label}</text
+          class="fill-muted-foreground font-mono text-[10px]"
         >
+          {tick.label}
+        </text>
       {/each}
       {#each chartTicks.x as tick}
         <line
@@ -202,8 +204,10 @@
           x={tick.position}
           y="280"
           text-anchor="middle"
-          class="fill-muted-foreground font-mono text-[10px]">{tick.label}</text
+          class="fill-muted-foreground font-mono text-[10px]"
         >
+          {tick.label}
+        </text>
       {/each}
       {#each chartPaths as path (path.username)}
         <polyline

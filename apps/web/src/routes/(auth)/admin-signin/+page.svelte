@@ -473,9 +473,9 @@
           />
         {/if}
         <div class="flex flex-col gap-1">
-          <span class="text-caption uppercase tracking-wide text-muted-foreground"
-            >{m.account_2fa_manualKey()}</span
-          >
+          <span class="text-caption uppercase tracking-wide text-muted-foreground">
+            {m.account_2fa_manualKey()}
+          </span>
           <code class="break-all rounded bg-muted px-2 py-1 text-body-sm">{manualKey}</code>
         </div>
         <ul class="grid grid-cols-2 gap-1 font-mono text-body-sm">
@@ -483,9 +483,9 @@
             <li class="rounded bg-muted px-2 py-1">{backupCode}</li>
           {/each}
         </ul>
-        <button type="button" class={secondaryButton} onclick={downloadBackupCodes}
-          >{m.account_2fa_backupDownload()}</button
-        >
+        <button type="button" class={secondaryButton} onclick={downloadBackupCodes}>
+          {m.account_2fa_backupDownload()}
+        </button>
         <label class="flex items-center gap-2 text-body-sm">
           <input type="checkbox" bind:checked={savedBackupCodes} />
           <span>{m.account_2fa_savedBackupConfirm()}</span>

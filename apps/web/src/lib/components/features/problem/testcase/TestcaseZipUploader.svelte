@@ -286,9 +286,9 @@
                 #subtask{si + 1}
               </span>
               <label class="grid gap-1">
-                <span class="text-caption font-medium text-muted-foreground"
-                  >{m.testcases_subtaskWeight()}</span
-                >
+                <span class="text-caption font-medium text-muted-foreground">
+                  {m.testcases_subtaskWeight()}
+                </span>
                 <div class="flex items-center gap-1">
                   <input
                     class="w-20 rounded-lg border-2 border-primary/30 bg-[color:var(--color-panel)] px-2 py-2 text-body-sm font-bold text-primary tabular-nums"
@@ -321,9 +321,9 @@
               {/if}
             </div>
             <label class="mt-3 grid gap-1">
-              <span class="text-caption font-medium text-muted-foreground"
-                >{m.testcases_editSetDescription()}</span
-              >
+              <span class="text-caption font-medium text-muted-foreground">
+                {m.testcases_editSetDescription()}
+              </span>
               <ImageDropZone
                 class="min-h-16 w-full rounded-lg border border-border bg-[color:var(--color-panel)] px-3 py-2 text-body-sm"
                 name={`subtask-description-${String(si)}`}

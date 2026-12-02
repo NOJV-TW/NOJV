@@ -236,14 +236,17 @@
               {#if pageLockEnabled}
                 <td class="py-3 pr-4 font-mono tabular-nums">
                   {#if row.leaveAttempts > 0}{row.leaveAttempts}{:else}<span
-                      class="text-muted-foreground">—</span
-                    >{/if}
+                      class="text-muted-foreground"
+                    >
+                      —
+                    </span>{/if}
                 </td>
               {/if}
               {#if ipBindingEnabled}
                 <td class="py-3 pr-4 font-mono">
-                  {#if row.ipPin}{row.ipPin}{:else}<span class="text-muted-foreground">—</span
-                    >{/if}
+                  {#if row.ipPin}{row.ipPin}{:else}<span class="text-muted-foreground">
+                      —
+                    </span>{/if}
                 </td>
               {/if}
               <td class="py-3 pr-4">
@@ -261,8 +264,10 @@
                         class="focus-ring rounded-sm px-1 font-mono text-caption text-muted-foreground hover:bg-muted hover:text-foreground"
                         aria-label={m.examProctoring_violationHistory({
                           count: row.violations.length,
-                        })}>×{row.violations.length}</Popover.Trigger
+                        })}
                       >
+                        ×{row.violations.length}
+                      </Popover.Trigger>
                       <Popover.Portal>
                         <Popover.Content
                           sideOffset={6}
@@ -272,29 +277,30 @@
                           <table class="text-caption">
                             <thead class="text-left text-muted-foreground">
                               <tr>
-                                <th class="pb-1 pr-3 font-medium"
-                                  >{m.examProctoring_colTime()}</th
-                                >
-                                <th class="pb-1 pr-3 font-medium"
-                                  >{m.examProctoring_colType()}</th
-                                >
-                                <th class="pb-1 pr-3 font-medium"
-                                  >{m.examProctoring_colExpected()}</th
-                                >
+                                <th class="pb-1 pr-3 font-medium">
+                                  {m.examProctoring_colTime()}
+                                </th>
+                                <th class="pb-1 pr-3 font-medium">
+                                  {m.examProctoring_colType()}
+                                </th>
+                                <th class="pb-1 pr-3 font-medium">
+                                  {m.examProctoring_colExpected()}
+                                </th>
                                 <th class="pb-1 font-medium">{m.examProctoring_colActual()}</th>
                               </tr>
                             </thead>
                             <tbody>
                               {#each row.violations as violation (violation.id)}
                                 <tr>
-                                  <td class="py-1 pr-3 font-mono tabular-nums"
-                                    >{formatDateTime(violation.createdAt)}</td
-                                  >
-                                  <td class="py-1 pr-3">{typeLabel(violation.violationType)}</td
-                                  >
-                                  <td class="py-1 pr-3 font-mono"
-                                    >{violation.expectedIp ?? "—"}</td
-                                  >
+                                  <td class="py-1 pr-3 font-mono tabular-nums">
+                                    {formatDateTime(violation.createdAt)}
+                                  </td>
+                                  <td class="py-1 pr-3">
+                                    {typeLabel(violation.violationType)}
+                                  </td>
+                                  <td class="py-1 pr-3 font-mono">
+                                    {violation.expectedIp ?? "—"}
+                                  </td>
                                   <td class="py-1 font-mono">{violation.actualIp}</td>
                                 </tr>
                               {/each}
@@ -318,9 +324,9 @@
               {#if passwordEnabled}
                 <td class="py-3 pr-4">
                   <div class="flex items-center gap-1">
-                    {#if row.password}<code class="select-all whitespace-nowrap font-mono"
-                        >{row.password}</code
-                      >{:else}<span class="text-muted-foreground">—</span>{/if}
+                    {#if row.password}<code class="select-all whitespace-nowrap font-mono">
+                        {row.password}
+                      </code>{:else}<span class="text-muted-foreground">—</span>{/if}
                     {#if canRegenerate && row.userId && row.status !== "expired" && row.status !== "unavailable"}
                       <form
                         method="POST"
@@ -378,9 +384,9 @@
                               update({ navigate: false })}
                         >
                           <input type="hidden" name="targetUserId" value={row.userId} />
-                          <Button type="submit" variant="outline" size="sm"
-                            >{m.examProctoring_resetIpBinding()}</Button
-                          >
+                          <Button type="submit" variant="outline" size="sm">
+                            {m.examProctoring_resetIpBinding()}
+                          </Button>
                         </form>
                       {/if}
                       {#if pageLockEnabled && row.session}
@@ -392,9 +398,9 @@
                               update({ navigate: false })}
                         >
                           <input type="hidden" name="targetUserId" value={row.userId} />
-                          <Button type="submit" variant="outline" size="sm"
-                            >{m.examProctoring_release()}</Button
-                          >
+                          <Button type="submit" variant="outline" size="sm">
+                            {m.examProctoring_release()}
+                          </Button>
                         </form>
                       {/if}
                     </div>

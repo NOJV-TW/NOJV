@@ -466,9 +466,9 @@
               <div class="flex flex-col gap-0.5">
                 <Badge variant="success" size="sm" dot>{m.account_verifiedBadge()}</Badge>
                 {#if user.schoolEmail}
-                  <span class="font-mono text-caption text-muted-foreground"
-                    >{user.schoolEmail}</span
-                  >
+                  <span class="font-mono text-caption text-muted-foreground">
+                    {user.schoolEmail}
+                  </span>
                 {/if}
               </div>
             {:else}

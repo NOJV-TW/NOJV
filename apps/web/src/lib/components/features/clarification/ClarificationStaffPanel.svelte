@@ -106,9 +106,9 @@
   </div>
 
   <label class="block space-y-1.5">
-    <span class="text-caption font-medium text-muted-foreground"
-      >{m.clarification_staff_answerLabel()}</span
-    >
+    <span class="text-caption font-medium text-muted-foreground">
+      {m.clarification_staff_answerLabel()}
+    </span>
     <textarea
       bind:value={answerText}
       rows={3}

@@ -231,8 +231,11 @@
       const errors = new Set(detailErrorIds);
       if (viewingEntry) errors.delete(detailKey(viewingEntry));
       detailErrorIds = errors;
-    }}>{m.submissions_loadFailed()} {m.common_retry()}</button
+    }}
   >
+    {m.submissions_loadFailed()}
+    {m.common_retry()}
+  </button>
 {/if}
 
 <div class="p-5">
@@ -363,9 +366,9 @@
               <div
                 class="size-4 animate-spin rounded-full border-2 border-border border-t-foreground"
               ></div>
-              <span class="text-caption text-muted-foreground"
-                >{m.problemDetail_loadingSource()}</span
-              >
+              <span class="text-caption text-muted-foreground">
+                {m.problemDetail_loadingSource()}
+              </span>
             </div>
           {:else if entry.id && sourceErrorIds.has(entry.id)}
             <p
@@ -386,8 +389,10 @@
         <button
           type="button"
           class="rounded-md border border-primary px-4 py-3 text-body-sm"
-          onclick={onShowLatest}>{m.submissions_newRecordsAvailable()}</button
+          onclick={onShowLatest}
         >
+          {m.submissions_newRecordsAvailable()}
+        </button>
       {/if}
       {#each submissions as entry (entry.id)}
         <button
