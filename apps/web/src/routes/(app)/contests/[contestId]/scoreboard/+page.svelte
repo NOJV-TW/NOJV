@@ -287,9 +287,9 @@
           <thead>
             <tr class="text-micro font-mono uppercase tracking-wider text-muted-foreground">
               <th class="sticky left-0 top-0 z-30 bg-muted text-left px-2 py-3 w-16">#</th>
-              <th class="sticky left-16 top-0 z-30 bg-muted text-left px-4 py-3"
-                >{m.contestScoreboard_colParticipant()}</th
-              >
+              <th class="sticky left-16 top-0 z-30 bg-muted text-left px-4 py-3">
+                {m.contestScoreboard_colParticipant()}
+              </th>
               <th class="sticky top-0 z-20 bg-muted text-center px-3 py-3">
                 {m.contestScoreboard_colScore()}
               </th>
@@ -392,9 +392,9 @@
           <thead>
             <tr class="text-micro font-mono uppercase tracking-wider text-muted-foreground">
               <th class="sticky left-0 top-0 z-30 bg-muted text-left px-2 py-3 w-16">#</th>
-              <th class="sticky left-16 top-0 z-30 bg-muted text-left px-4 py-3"
-                >{m.contestScoreboard_colParticipant()}</th
-              >
+              <th class="sticky left-16 top-0 z-30 bg-muted text-left px-4 py-3">
+                {m.contestScoreboard_colParticipant()}
+              </th>
               {#each scoreboard.problems as p (p.id)}
                 <th class="sticky top-0 z-20 bg-muted text-center px-3 py-3">
                   <div class="font-bold text-foreground">
@@ -407,9 +407,9 @@
                   </div>
                 </th>
               {/each}
-              <th class="sticky top-0 z-20 bg-muted text-right px-4 py-3 w-24"
-                >{m.contestScoreboard_colTotal()}</th
-              >
+              <th class="sticky top-0 z-20 bg-muted text-right px-4 py-3 w-24">
+                {m.contestScoreboard_colTotal()}
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y" style="border-color: var(--border-subtle);">

@@ -93,8 +93,10 @@
                     onclick={undefined}
                     onfocus={undefined}
                     data-sveltekit-reset="false"
-                    data-sveltekit-replacestate>{@render tabLabel(tab, isActive)}</a
+                    data-sveltekit-replacestate
                   >
+                    {@render tabLabel(tab, isActive)}
+                  </a>
                 {:else}
                   <button {...props}>{@render tabLabel(tab, isActive)}</button>
                 {/if}

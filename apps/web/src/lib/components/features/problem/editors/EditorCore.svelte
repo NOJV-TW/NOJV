@@ -124,9 +124,9 @@
       class="absolute inset-0 flex flex-col gap-2.5 bg-[color:var(--color-panel)] px-4 py-3.5"
       aria-hidden="true"
     >
-      <span class="font-mono text-caption text-muted-foreground"
-        >{m.editor_loadingEditor()}</span
-      >
+      <span class="font-mono text-caption text-muted-foreground">
+        {m.editor_loadingEditor()}
+      </span>
       <Skeleton variant="text" class="h-3 w-2/5" />
       <Skeleton variant="text" class="h-3 w-3/5" />
       <Skeleton variant="text" class="h-3 w-1/2" />

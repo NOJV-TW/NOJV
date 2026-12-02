@@ -153,8 +153,8 @@
         {/if}
         <p class="text-headline font-semibold tabular-nums">
           {submission.score}<span class="text-title-sm text-muted-foreground">
-            / {submission.totalScore}</span
-          >
+            / {submission.totalScore}
+          </span>
         </p>
       </div>
 
@@ -327,9 +327,9 @@
         <div class="flex items-center gap-2 text-caption text-muted-foreground">
           <span class="font-medium text-foreground">{languageLabel(submission.language)}</span>
           <span>·</span>
-          <span class="tabular-nums"
-            >{m.submissionDetail_lineCount({ count: displayLines.length })}</span
-          >
+          <span class="tabular-nums">
+            {m.submissionDetail_lineCount({ count: displayLines.length })}
+          </span>
         </div>
         <div class="flex items-center gap-1">
           <CopyButton text={sourceCode} />

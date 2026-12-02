@@ -80,8 +80,10 @@
             value === tab.key
               ? "bg-muted text-foreground"
               : "text-muted-foreground hover:text-foreground",
-          )}>{tab.label}</a
+          )}
         >
+          {tab.label}
+        </a>
       {/each}
     </nav>
   {/if}

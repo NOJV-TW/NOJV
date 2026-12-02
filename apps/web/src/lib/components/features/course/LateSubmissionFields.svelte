@@ -81,9 +81,9 @@
     {#if allowLateSubmissions}
       <div class="grid items-start gap-5 @xl:grid-cols-2">
         <div class="min-w-0">
-          <label class="text-sm font-medium" for={finalName}
-            >{m.lateSubmission_finalLabel()}</label
-          >
+          <label class="text-sm font-medium" for={finalName}>
+            {m.lateSubmission_finalLabel()}
+          </label>
           <input
             id={finalName}
             name={finalName}
@@ -104,9 +104,9 @@
             </p>{/if}
         </div>
         <div class="min-w-0">
-          <label class="text-sm font-medium" for="late-penalty-rule"
-            >{m.assignmentCreate_latePenaltyLabel()}</label
-          >
+          <label class="text-sm font-medium" for="late-penalty-rule">
+            {m.assignmentCreate_latePenaltyLabel()}
+          </label>
           <LatePenaltyRuleBuilder
             value={latePenalty}
             onChange={(value) => (latePenalty = value)}

@@ -65,8 +65,10 @@
           )}
         >
           {pair.similarity}<span
-            class="align-[0.4em] text-[0.5em] font-normal text-muted-foreground">%</span
+            class="align-[0.4em] text-[0.5em] font-normal text-muted-foreground"
           >
+            %
+          </span>
         </div>
         <div class="flex items-center gap-3 text-body">
           <div>

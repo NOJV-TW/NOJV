@@ -38,8 +38,9 @@
           class="border-b border-border-subtle bg-muted/40 text-caption text-muted-foreground"
         >
           <tr>
-            <th scope="col" class="px-5 py-3 font-semibold">{m.environment_languageColumn()}</th
-            >
+            <th scope="col" class="px-5 py-3 font-semibold">
+              {m.environment_languageColumn()}
+            </th>
             <th scope="col" class="px-5 py-3 font-semibold">{m.environment_versionColumn()}</th>
             <th scope="col" class="px-5 py-3 font-semibold">{m.environment_compileColumn()}</th>
             <th scope="col" class="px-5 py-3 font-semibold">{m.environment_runColumn()}</th>
@@ -51,9 +52,9 @@
               <th scope="row" class="px-5 py-4 font-semibold text-foreground">
                 {language.label}
               </th>
-              <td class="px-5 py-4 whitespace-nowrap text-muted-foreground"
-                >{language.version}</td
-              >
+              <td class="px-5 py-4 whitespace-nowrap text-muted-foreground">
+                {language.version}
+              </td>
               <td class="px-5 py-4">
                 {#if language.compileCommand}
                   <code class="whitespace-nowrap font-mono text-caption text-foreground">

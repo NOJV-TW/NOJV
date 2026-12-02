@@ -552,9 +552,9 @@
               )}
               {#each data.workspaceFiles as file (`${file.language}:${file.path}`)}
                 <details class="rounded-lg border border-border-subtle p-3">
-                  <summary class="cursor-pointer font-mono text-body-sm"
-                    >{file.language} / {file.path} · {file.visibility}</summary
-                  >
+                  <summary class="cursor-pointer font-mono text-body-sm">
+                    {file.language} / {file.path} · {file.visibility}
+                  </summary>
                   <p class="my-2 whitespace-pre-wrap text-body-sm text-muted-foreground">
                     {file.description}
                   </p>
@@ -572,12 +572,12 @@
             <div class="space-y-4">
               {#each data.testcaseSets as set (set.id)}
                 <details class="rounded-lg border border-border-subtle p-3">
-                  <summary class="cursor-pointer text-body-sm font-semibold"
-                    >{set.name} · {set.weight}
+                  <summary class="cursor-pointer text-body-sm font-semibold">
+                    {set.name} · {set.weight}
                     {m.admin_pts()} · {m.testcases_casesCount({
                       count: set.testcases.length,
-                    })}</summary
-                  >
+                    })}
+                  </summary>
                   {#each set.testcases as testcase (testcase.id)}
                     <details
                       class="mt-4 rounded-md border border-border-subtle p-3"
@@ -688,9 +688,9 @@
             disabled={isTransferring}
           />
         </label>
-        <Button type="submit" variant="outline" disabled={isTransferring}
-          >{m.problem_transferOwnership()}</Button
-        >
+        <Button type="submit" variant="outline" disabled={isTransferring}>
+          {m.problem_transferOwnership()}
+        </Button>
       </form>
     {/if}
   </div>

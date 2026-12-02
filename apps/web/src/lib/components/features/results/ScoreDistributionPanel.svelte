@@ -37,9 +37,9 @@
         <div class="h-1.5 overflow-hidden rounded-full bg-muted">
           <div class="h-full rounded-full bg-chart-1" style:width={`${pct}%`}></div>
         </div>
-        <span class="min-w-10 text-right"
-          >{m.results_distributionCount({ count: b.count })}</span
-        >
+        <span class="min-w-10 text-right">
+          {m.results_distributionCount({ count: b.count })}
+        </span>
         <span class="text-right text-muted-foreground">{pct.toFixed(1)}%</span>
       </li>
     {/each}

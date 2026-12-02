@@ -189,9 +189,9 @@
           class="flex items-baseline gap-1.5 rounded-full px-3 py-1 font-mono text-caption tabular-nums"
           style="background: color-mix(in oklab, var(--primary) 10%, transparent);"
         >
-          <span class="text-micro uppercase tracking-wider text-muted-foreground"
-            >{m.examDetail_scoreLabel()}</span
-          >
+          <span class="text-micro uppercase tracking-wider text-muted-foreground">
+            {m.examDetail_scoreLabel()}
+          </span>
           <span class="font-semibold" style="color: var(--primary);">
             {detail.viewerScore}
           </span>
@@ -382,13 +382,15 @@
                 {:else if verdict === "zero"}
                   <span
                     class="font-mono text-caption uppercase tracking-wider text-muted-foreground"
-                    >0 / {p.points}</span
                   >
+                    0 / {p.points}
+                  </span>
                 {:else}
                   <span
                     class="font-mono text-caption uppercase tracking-wider text-muted-foreground"
-                    >—</span
                   >
+                    —
+                  </span>
                 {/if}
               </div>
               <div class="w-20 text-right font-mono text-body-sm tabular-nums">
@@ -509,8 +511,9 @@
                 {#each allowedLanguages as l (l)}
                   <span
                     class="rounded-full bg-muted px-2.5 py-1 font-mono text-caption text-muted-foreground"
-                    >{l}</span
                   >
+                    {l}
+                  </span>
                 {/each}
               </div>
             </div>
@@ -536,8 +539,10 @@
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
-                      stroke-width="3"><polyline points="20 6 9 17 4 12" /></svg
+                      stroke-width="3"
                     >
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
                   </span>
                   <span>{rule}</span>
                 </li>

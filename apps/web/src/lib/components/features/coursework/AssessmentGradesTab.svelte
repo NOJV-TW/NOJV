@@ -50,8 +50,8 @@
           </div>
           <div class="mt-1 text-title font-semibold tabular-nums">
             {stats.classAvg}<span class="text-body-sm text-muted-foreground">
-              / {stats.maxScore}</span
-            >
+              / {stats.maxScore}
+            </span>
           </div>
         </div>
         <div>
@@ -60,8 +60,8 @@
           </div>
           <div class="mt-1 text-title font-semibold tabular-nums">
             {stats.median}<span class="text-body-sm text-muted-foreground">
-              / {stats.maxScore}</span
-            >
+              / {stats.maxScore}
+            </span>
           </div>
         </div>
         <div>
@@ -70,8 +70,8 @@
           </div>
           <div class="mt-1 text-title font-semibold tabular-nums">
             {stats.max} / {stats.min}<span class="text-body-sm text-muted-foreground">
-              / {stats.maxScore}</span
-            >
+              / {stats.maxScore}
+            </span>
           </div>
         </div>
       </div>

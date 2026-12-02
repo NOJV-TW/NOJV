@@ -64,8 +64,10 @@
         bind:ref={cancelButton}
         variant="outline"
         disabled={submitting}
-        onclick={() => (open = false)}>{m.examHandIn_keepWorking()}</Button
+        onclick={() => (open = false)}
       >
+        {m.examHandIn_keepWorking()}
+      </Button>
       <form
         method="POST"
         action="?/releaseSession"
@@ -89,9 +91,9 @@
             <Tooltip.Trigger>
               {#snippet child({ props })}
                 <span {...props} class="inline-flex">
-                  <Button type="submit" variant="destructive" loading={submitting}
-                    >{m.examHandIn_confirmButton()}</Button
-                  >
+                  <Button type="submit" variant="destructive" loading={submitting}>
+                    {m.examHandIn_confirmButton()}
+                  </Button>
                 </span>
               {/snippet}
             </Tooltip.Trigger>

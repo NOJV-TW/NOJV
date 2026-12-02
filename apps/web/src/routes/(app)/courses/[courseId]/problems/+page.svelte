@@ -116,9 +116,9 @@
       placeholder={m.course_problemLibrarySearch()}
       class="min-w-0 flex-1 rounded-sm bg-transparent text-body-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
     />
-    <span class="text-caption tabular-nums text-muted-foreground"
-      >{problems.length} / {library.problems.length}</span
-    >
+    <span class="text-caption tabular-nums text-muted-foreground">
+      {problems.length} / {library.problems.length}
+    </span>
   </div>
 
   {#if problems.length === 0}
@@ -141,8 +141,10 @@
               </span>
               <a
                 class="break-words text-body font-semibold hover:underline"
-                href={`/problems/${problem.id}`}>{problem.title}</a
+                href={`/problems/${problem.id}`}
               >
+                {problem.title}
+              </a>
               <span class="text-caption text-muted-foreground">
                 {problem.status === "draft"
                   ? m.common_problemDraft()
@@ -157,9 +159,9 @@
                 <dt class="text-muted-foreground">{m.course_problemLibraryOwner()}</dt>
                 <dd>
                   {#if problem.author.username}
-                    <a class="hover:underline" href={`/users/${problem.author.username}`}
-                      >{problem.author.name || problem.author.username}</a
-                    >
+                    <a class="hover:underline" href={`/users/${problem.author.username}`}>
+                      {problem.author.name || problem.author.username}
+                    </a>
                   {:else}{problem.author.name}{/if}
                 </dd>
               </div>
@@ -171,8 +173,9 @@
                       class="hover:underline"
                       href={`/problems/${problem.forkedFromProblemId}`}
                       title={m.course_problemLibrarySourceLink()}
-                      >{m.course_problemLibraryFork()}</a
                     >
+                      {m.course_problemLibraryFork()}
+                    </a>
                   {:else}
                     {problem.visibility === "public"
                       ? m.course_problemLibraryPublic()
@@ -186,14 +189,17 @@
                 <a
                   class="text-muted-foreground hover:text-foreground hover:underline"
                   href={`/assignments/${assignment.id}`}
-                  >{m.course_tabAssignments()}: {assignment.title}</a
                 >
+                  {m.course_tabAssignments()}: {assignment.title}
+                </a>
               {/each}
               {#each problem.exams as exam (exam.id)}
                 <a
                   class="text-muted-foreground hover:text-foreground hover:underline"
-                  href={`/exams/${exam.id}`}>{m.course_tabExams()}: {exam.title}</a
+                  href={`/exams/${exam.id}`}
                 >
+                  {m.course_tabExams()}: {exam.title}
+                </a>
               {/each}
               {#if problem.assignments.length === 0 && problem.exams.length === 0}
                 <span class="text-muted-foreground">{m.course_problemLibraryUnused()}</span>

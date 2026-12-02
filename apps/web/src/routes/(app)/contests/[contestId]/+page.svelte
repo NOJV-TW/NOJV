@@ -132,9 +132,9 @@
         };
       }}
     >
-      <Button type="submit" loading={joining} disabled={joining}
-        >{m.contestDetail_ctaJoin()}</Button
-      >
+      <Button type="submit" loading={joining} disabled={joining}>
+        {m.contestDetail_ctaJoin()}
+      </Button>
     </form>
   {:else if primaryHref}
     <Button onclick={() => void goto(primaryHref)}>

@@ -163,31 +163,31 @@
                 <span class="text-caption text-success">{m.courses_allCaughtUp()}</span>
               {:else}
                 {#if course.myDueCount > 0}
-                  <span class="text-caption text-warning"
-                    >{m.courses_dueCount({ count: course.myDueCount })}</span
-                  >
+                  <span class="text-caption text-warning">
+                    {m.courses_dueCount({ count: course.myDueCount })}
+                  </span>
                 {/if}
                 {#if course.myUpcomingCount > 0}
-                  <span class="text-caption text-info"
-                    >{m.courses_upcomingCount({ count: course.myUpcomingCount })}</span
-                  >
+                  <span class="text-caption text-info">
+                    {m.courses_upcomingCount({ count: course.myUpcomingCount })}
+                  </span>
                 {/if}
               {/if}
             {:else}
               {#if course.openAssignments > 0}
-                <span class="text-caption text-success"
-                  >{m.courses_openCount({ count: course.openAssignments })}</span
-                >
+                <span class="text-caption text-success">
+                  {m.courses_openCount({ count: course.openAssignments })}
+                </span>
               {/if}
               {#if course.draftAssignments}
-                <span class="text-caption text-muted-foreground"
-                  >{m.courses_draftCount({ count: course.draftAssignments })}</span
-                >
+                <span class="text-caption text-muted-foreground">
+                  {m.courses_draftCount({ count: course.draftAssignments })}
+                </span>
               {/if}
               {#if course.upcomingExams > 0}
-                <span class="text-caption text-info"
-                  >{m.courses_examCount({ count: course.upcomingExams })}</span
-                >
+                <span class="text-caption text-info">
+                  {m.courses_examCount({ count: course.upcomingExams })}
+                </span>
               {/if}
               {#if course.openAssignments === 0 && !course.draftAssignments && course.upcomingExams === 0}
                 <span class="text-caption text-muted-foreground">{m.courses_noOpenWork()}</span>

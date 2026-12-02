@@ -164,9 +164,9 @@
                 </span>
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-body-sm font-semibold">{user.name}</span>
-                  <span class="block truncate text-caption text-muted-foreground"
-                    >@{user.username}</span
-                  >
+                  <span class="block truncate text-caption text-muted-foreground">
+                    @{user.username}
+                  </span>
                 </span>
                 <ChevronRightIcon
                   aria-hidden="true"

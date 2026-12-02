@@ -10,5 +10,7 @@
       file: new File(["print(1)"], "main.py"),
       sourceFiles: [{ path: "main.py", content: "print(1)" }],
     };
-  }}>Stage upload</button
+  }}
 >
+  Stage upload
+</button>

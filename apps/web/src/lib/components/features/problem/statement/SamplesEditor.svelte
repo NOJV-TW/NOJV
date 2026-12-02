@@ -64,9 +64,9 @@
         </p>
       {/if}
     </div>
-    <span class="text-caption text-muted-foreground tabular-nums"
-      >{samples.length} / {MAX_SAMPLES}</span
-    >
+    <span class="text-caption text-muted-foreground tabular-nums">
+      {samples.length} / {MAX_SAMPLES}
+    </span>
   </div>
 
   {#if samples.length === 0}
@@ -95,10 +95,10 @@
           </div>
           {#if interactive}
             <label class="mt-2 block text-caption text-muted-foreground">
-              <span
-                >{m.admin_sampleInteractorInput()}
-                <span class="text-destructive">*</span></span
-              >
+              <span>
+                {m.admin_sampleInteractorInput()}
+                <span class="text-destructive">*</span>
+              </span>
               <textarea
                 class={monoTextareaClassName}
                 required
@@ -111,11 +111,9 @@
           {/if}
           <div class="mt-2 grid gap-3 md:grid-cols-2">
             <label class="text-caption text-muted-foreground">
-              <span
-                >{interactive
-                  ? m.admin_sampleTranscriptInteractor()
-                  : m.admin_sampleInput()}</span
-              >
+              <span>
+                {interactive ? m.admin_sampleTranscriptInteractor() : m.admin_sampleInput()}
+              </span>
               <textarea
                 class="{monoTextareaClassName} min-h-24"
                 value={sample.input}
@@ -123,11 +121,9 @@
               ></textarea>
             </label>
             <label class="text-caption text-muted-foreground">
-              <span
-                >{interactive
-                  ? m.admin_sampleTranscriptProgram()
-                  : m.admin_sampleOutput()}</span
-              >
+              <span>
+                {interactive ? m.admin_sampleTranscriptProgram() : m.admin_sampleOutput()}
+              </span>
               <textarea
                 class="{monoTextareaClassName} min-h-24"
                 value={sample.output}

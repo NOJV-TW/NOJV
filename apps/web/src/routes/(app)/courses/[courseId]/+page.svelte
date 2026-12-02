@@ -287,18 +287,18 @@
                   class="mt-1.5 flex items-center gap-2.5 font-mono text-caption text-muted-foreground tabular-nums"
                 >
                   {#if assignment.opensAt && assignment.closesAt}
-                    <span
-                      >{formatTimeRangeCompact(assignment.opensAt, assignment.closesAt)}</span
-                    >
+                    <span>
+                      {formatTimeRangeCompact(assignment.opensAt, assignment.closesAt)}
+                    </span>
                   {:else}
                     <span class="opacity-60">{m.courseOverview_draftNoSchedule()}</span>
                   {/if}
                 </div>
                 <div class="mt-2 flex items-center gap-3 text-caption text-muted-foreground">
                   {#if isManager}
-                    <span
-                      >{m.courseOverview_problemCount({ count: assignment.problemCount })}</span
-                    >
+                    <span>
+                      {m.courseOverview_problemCount({ count: assignment.problemCount })}
+                    </span>
                     <span
                       class="inline-block h-[3px] w-[3px] rounded-full bg-muted-foreground"
                       aria-hidden="true"
@@ -386,11 +386,11 @@
                     <span>{formatTimeRangeCompact(exam.startsAt, exam.endsAt)}</span>
                     {#if exam.durationMinutes !== null}
                       <span class="opacity-60">·</span>
-                      <span
-                        >{m.courseOverview_durationMinutes({
+                      <span>
+                        {m.courseOverview_durationMinutes({
                           count: exam.durationMinutes,
-                        })}</span
-                      >
+                        })}
+                      </span>
                     {/if}
                   {:else}
                     <span class="opacity-60">{m.courseOverview_draftNoSchedule()}</span>

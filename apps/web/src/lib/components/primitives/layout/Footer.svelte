@@ -27,22 +27,29 @@
   </p>
 
   <nav class="flex flex-wrap items-center gap-x-6 gap-y-2">
-    <a class="transition-colors duration-fast ease-out-soft hover:text-foreground" href="/about"
-      >{m.footer_about()}</a
-    >
     <a
       class="transition-colors duration-fast ease-out-soft hover:text-foreground"
-      href="/environment">{m.footer_environment()}</a
+      href="/about"
     >
+      {m.footer_about()}
+    </a>
+    <a
+      class="transition-colors duration-fast ease-out-soft hover:text-foreground"
+      href="/environment"
+    >
+      {m.footer_environment()}
+    </a>
 
     <a
       class="transition-colors duration-fast ease-out-soft hover:text-foreground"
-      href="/verdicts">{m.footer_verdicts()}</a
+      href="/verdicts"
     >
+      {m.footer_verdicts()}
+    </a>
 
-    <a class="transition-colors duration-fast ease-out-soft hover:text-foreground" href="/docs"
-      >{m.footer_apiDocs()}</a
-    >
+    <a class="transition-colors duration-fast ease-out-soft hover:text-foreground" href="/docs">
+      {m.footer_apiDocs()}
+    </a>
 
     <a
       class="inline-flex items-center gap-1.5 transition-colors duration-fast ease-out-soft hover:text-foreground"
@@ -71,11 +78,15 @@
     </a>
     <a
       class="transition-colors duration-fast ease-out-soft hover:text-foreground"
-      href="/legal/privacy">{m.footer_privacy()}</a
+      href="/legal/privacy"
     >
+      {m.footer_privacy()}
+    </a>
     <a
       class="transition-colors duration-fast ease-out-soft hover:text-foreground"
-      href="/legal/terms">{m.footer_terms()}</a
+      href="/legal/terms"
     >
+      {m.footer_terms()}
+    </a>
   </nav>
 </footer>

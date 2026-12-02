@@ -28,9 +28,9 @@
   <h3 class="text-body-sm font-medium">{m.activityWeights_heading()}</h3>
   {#each problems as problem, index (problem.problemId)}
     <label class="flex items-center gap-2 text-body-sm">
-      <span class="min-w-0 flex-1 truncate"
-        >{index + 1}. {titles[problem.problemId] ?? problem.problemId}</span
-      >
+      <span class="min-w-0 flex-1 truncate">
+        {index + 1}. {titles[problem.problemId] ?? problem.problemId}
+      </span>
       <input
         aria-label={m.activityWeights_weight({
           title: titles[problem.problemId] ?? problem.problemId,

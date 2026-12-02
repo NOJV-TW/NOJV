@@ -56,8 +56,9 @@
   <a
     href="#main-content"
     class="sr-only z-[var(--z-toast)] rounded-md bg-primary px-4 py-2 text-primary-foreground shadow-modal focus:not-sr-only focus:absolute focus:left-4 focus:top-4"
-    >{m.a11y_skipToContent()}</a
   >
+    {m.a11y_skipToContent()}
+  </a>
 
   <Header {immersive} />
 
