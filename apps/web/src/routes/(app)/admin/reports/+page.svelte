@@ -134,9 +134,9 @@
                     class="text-primary hover:underline"
                     href={`/problems/${report.problem.id}`}
                   >
-                    <span class="font-medium"
-                      >{report.problem.displayId ?? m.common_problemDraft()}</span
-                    >
+                    <span class="font-medium">
+                      {report.problem.displayId ?? m.common_problemDraft()}
+                    </span>
                     <span class="text-muted-foreground"> · {report.problem.title}</span>
                   </a>
                 </td>
@@ -148,13 +148,14 @@
               </tr>
             {/each}
             {#if filteredReports.length === 0}
-              <tr
-                ><td
+              <tr>
+                <td
                   colspan="6"
                   class="px-4 py-10 text-center text-body-sm text-muted-foreground"
-                  >{m.common_noMatches()}</td
-                ></tr
-              >
+                >
+                  {m.common_noMatches()}
+                </td>
+              </tr>
             {/if}
           </tbody>
         </table>
@@ -168,9 +169,9 @@
     {#if selected}
       <Dialog.Header>
         <Dialog.Title>{typeLabel(selected.targetType)}</Dialog.Title>
-        <Dialog.Description
-          >{selected.reporterName} · {formatDate(selected.createdAt)}</Dialog.Description
-        >
+        <Dialog.Description>
+          {selected.reporterName} · {formatDate(selected.createdAt)}
+        </Dialog.Description>
       </Dialog.Header>
       <div class="space-y-4 text-body-sm">
         <div>
@@ -210,8 +211,9 @@
             <button
               type="submit"
               class="rounded-md border border-border px-3 py-1.5 text-caption font-medium text-muted-foreground hover:border-border-strong hover:text-foreground"
-              >{m.adminReports_dismiss()}</button
             >
+              {m.adminReports_dismiss()}
+            </button>
           </form>
           <form
             method="POST"
@@ -224,8 +226,9 @@
             <button
               type="submit"
               class="rounded-md bg-destructive px-3 py-1.5 text-caption font-medium text-white hover:bg-destructive/90"
-              >{m.adminReports_resolve()}</button
             >
+              {m.adminReports_resolve()}
+            </button>
           </form>
         </div>
       </div>

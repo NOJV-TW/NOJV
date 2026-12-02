@@ -137,16 +137,14 @@
     class="max-h-[min(760px,calc(100dvh-2rem))] max-w-3xl grid-rows-[auto_auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0"
   >
     <Dialog.Header class="border-b border-border-subtle px-6 pb-4 pt-6 pe-14">
-      <Dialog.Title
-        >{mode === "library"
-          ? m.course_problemLibraryAdd()
-          : m.problemPicker_dialogTitle()}</Dialog.Title
-      >
-      <Dialog.Description
-        >{mode === "library"
+      <Dialog.Title>
+        {mode === "library" ? m.course_problemLibraryAdd() : m.problemPicker_dialogTitle()}
+      </Dialog.Title>
+      <Dialog.Description>
+        {mode === "library"
           ? m.course_problemLibraryAddHint()
-          : m.problemPicker_dialogDescription()}</Dialog.Description
-      >
+          : m.problemPicker_dialogDescription()}
+      </Dialog.Description>
       {#if mode === "library"}
         <fieldset class="mt-4 flex flex-wrap gap-x-6 gap-y-3 text-body-sm">
           <legend class="sr-only">{m.course_problemLibrarySource()}</legend>
@@ -240,9 +238,9 @@
                           ? m.common_problemDraft()
                           : `#${problem.displayId}`}
                       </span>
-                      <span class={difficultyClass(problem.difficulty)}
-                        >{problem.difficulty}</span
-                      >
+                      <span class={difficultyClass(problem.difficulty)}>
+                        {problem.difficulty}
+                      </span>
                       <span>{problem.judgeType}</span>
                     </span>
                   </span>

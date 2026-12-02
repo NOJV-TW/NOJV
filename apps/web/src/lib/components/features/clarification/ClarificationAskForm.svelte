@@ -44,9 +44,9 @@
 
   {#if problems.length > 0}
     <label class="block space-y-1.5">
-      <span class="text-caption font-medium text-muted-foreground"
-        >{m.clarification_ask_problemLabel()}</span
-      >
+      <span class="text-caption font-medium text-muted-foreground">
+        {m.clarification_ask_problemLabel()}
+      </span>
       <select
         bind:value={selectedProblemId}
         disabled={busy}
@@ -61,9 +61,9 @@
   {/if}
 
   <label class="block space-y-1.5">
-    <span class="text-caption font-medium text-muted-foreground"
-      >{m.clarification_ask_questionLabel()}</span
-    >
+    <span class="text-caption font-medium text-muted-foreground">
+      {m.clarification_ask_questionLabel()}
+    </span>
     <textarea
       bind:value={questionText}
       rows={4}

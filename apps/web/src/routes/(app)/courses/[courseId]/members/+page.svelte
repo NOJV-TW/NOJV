@@ -246,17 +246,18 @@
                               class="w-full rounded-md border border-input bg-background px-3 py-2 text-body-sm"
                             />
                             <div class="flex gap-2">
-                              <Button type="submit" size="sm" disabled={correcting}
-                                >{m.common_save()}</Button
-                              >
+                              <Button type="submit" size="sm" disabled={correcting}>
+                                {m.common_save()}
+                              </Button>
                               <Button
                                 type="button"
                                 variant="outline"
                                 size="sm"
                                 disabled={correcting}
                                 onclick={() => (editingMembershipId = null)}
-                                >{m.common_cancel()}</Button
                               >
+                                {m.common_cancel()}
+                              </Button>
                             </div>
                             {#if correctionError}<p role="alert" class="text-destructive">
                                 {correctionError}
@@ -275,8 +276,10 @@
                                 editingMembershipId = member.membershipId;
                                 correctedUsername = member.username ?? "";
                                 correctionError = "";
-                              }}><Pencil class="size-3.5" aria-hidden="true" /></button
+                              }}
                             >
+                              <Pencil class="size-3.5" aria-hidden="true" />
+                            </button>
                           {/if}
                         {/if}
                       </div>

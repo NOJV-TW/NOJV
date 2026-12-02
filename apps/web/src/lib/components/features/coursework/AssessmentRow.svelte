@@ -135,9 +135,9 @@
         </div>
       {/if}
       {#if startDate && endDate}
-        <span class="text-body-sm font-semibold text-muted-foreground" aria-hidden="true"
-          >~</span
-        >
+        <span class="text-body-sm font-semibold text-muted-foreground" aria-hidden="true">
+          ~
+        </span>
       {/if}
       {#if endDate}
         <div

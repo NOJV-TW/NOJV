@@ -78,9 +78,9 @@
         class="inline-block size-[3px] shrink-0 rounded-full bg-muted-foreground"
         aria-hidden="true"
       ></span>
-      <Badge variant="muted" size="sm"
-        >{m.clarification_problemChip({ title: problemTitle })}</Badge
-      >
+      <Badge variant="muted" size="sm">
+        {m.clarification_problemChip({ title: problemTitle })}
+      </Badge>
     {/if}
     {#if canAnswer}
       <Button

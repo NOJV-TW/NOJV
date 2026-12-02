@@ -190,9 +190,9 @@
         </StatTile>
         <StatTile embedded label={m.assignmentDetail_metaProgress()}>
           {#snippet value()}
-            {solved}<span class="text-muted-foreground"
-              >/{m.assignmentDetail_problemsCountWithUnit({ count: detail.problemCount })}</span
-            >
+            {solved}<span class="text-muted-foreground">
+              /{m.assignmentDetail_problemsCountWithUnit({ count: detail.problemCount })}
+            </span>
           {/snippet}
         </StatTile>
         <StatTile embedded label={m.assignmentDetail_metaScore()}>

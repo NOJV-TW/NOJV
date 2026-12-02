@@ -148,9 +148,9 @@
     <form method="POST" action="?/create" use:enhance class="space-y-5">
       <FormError message={$formMessage?.kind === "error" ? m.contestCreate_error() : null} />
       <div>
-        <label class="text-sm font-medium" for="id"
-          >{m.contestCreate_slug()} <span class="text-destructive">*</span></label
-        >
+        <label class="text-sm font-medium" for="id">
+          {m.contestCreate_slug()} <span class="text-destructive">*</span>
+        </label>
         <input
           class={inputClassName}
           id="id"
@@ -168,9 +168,9 @@
       </div>
 
       <div>
-        <label class="text-sm font-medium" for="title"
-          >{m.contestCreate_titleField()} <span class="text-destructive">*</span></label
-        >
+        <label class="text-sm font-medium" for="title">
+          {m.contestCreate_titleField()} <span class="text-destructive">*</span>
+        </label>
         <input
           class={inputClassName}
           id="title"
@@ -187,9 +187,9 @@
       </div>
 
       <div>
-        <label class="text-sm font-medium" for="summary"
-          >{m.contestCreate_summary()} <span class="text-destructive">*</span></label
-        >
+        <label class="text-sm font-medium" for="summary">
+          {m.contestCreate_summary()} <span class="text-destructive">*</span>
+        </label>
         <textarea
           class="{inputClassName} min-h-24 resize-y"
           id="summary"
@@ -206,15 +206,15 @@
       <div class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
         <ClockIcon aria-hidden="true" class="h-4 w-4" />
         <span>{m.common_timeline()}</span>
-        <span class="text-caption font-normal text-muted-foreground"
-          >{m.schedule_timeZoneHint()}</span
-        >
+        <span class="text-caption font-normal text-muted-foreground">
+          {m.schedule_timeZoneHint()}
+        </span>
       </div>
       <div class="grid gap-4 sm:grid-cols-2">
         <div>
-          <label class="text-sm font-medium" for="startsAt"
-            >{m.contestCreate_startsAt()} <span class="text-destructive">*</span></label
-          >
+          <label class="text-sm font-medium" for="startsAt">
+            {m.contestCreate_startsAt()} <span class="text-destructive">*</span>
+          </label>
           <input
             class={inputClassName}
             id="startsAt"
@@ -229,9 +229,9 @@
             </p>{/if}
         </div>
         <div>
-          <label class="text-sm font-medium" for="endsAt"
-            >{m.contestCreate_endsAt()} <span class="text-destructive">*</span></label
-          >
+          <label class="text-sm font-medium" for="endsAt">
+            {m.contestCreate_endsAt()} <span class="text-destructive">*</span>
+          </label>
           <input
             class={inputClassName}
             id="endsAt"
@@ -269,9 +269,9 @@
       </div>
 
       <div>
-        <label class="text-sm font-medium" for="submitCooldownSec"
-          >{m.contestCreate_submitCooldown()}</label
-        >
+        <label class="text-sm font-medium" for="submitCooldownSec">
+          {m.contestCreate_submitCooldown()}
+        </label>
         <input
           class={inputClassName}
           id="submitCooldownSec"
@@ -297,9 +297,9 @@
       </div>
 
       <div>
-        <label class="text-sm font-medium" for="penaltyMinutesPerWrong"
-          >{m.contestCreate_penaltyMinutes()}</label
-        >
+        <label class="text-sm font-medium" for="penaltyMinutesPerWrong">
+          {m.contestCreate_penaltyMinutes()}
+        </label>
         <input
           class={inputClassName}
           id="penaltyMinutesPerWrong"
@@ -322,9 +322,9 @@
       </div>
 
       <div>
-        <label class="text-sm font-medium" for="scoreboardMode"
-          >{m.contestCreate_scoreboardMode()}</label
-        >
+        <label class="text-sm font-medium" for="scoreboardMode">
+          {m.contestCreate_scoreboardMode()}
+        </label>
         <select
           class={inputClassName}
           id="scoreboardMode"
@@ -338,9 +338,9 @@
       </div>
 
       <div>
-        <label class="text-sm font-medium" for="freezeMinutes"
-          >{m.contestCreate_freezeAt()}</label
-        >
+        <label class="text-sm font-medium" for="freezeMinutes">
+          {m.contestCreate_freezeAt()}
+        </label>
         <input
           class={inputClassName}
           id="freezeMinutes"
@@ -371,9 +371,9 @@
 
       {#if !$form.isPublic}
         <div>
-          <label class="text-sm font-medium" for="inviteCode"
-            >{m.contestCreate_inviteCode()}</label
-          >
+          <label class="text-sm font-medium" for="inviteCode">
+            {m.contestCreate_inviteCode()}
+          </label>
           <input
             class={inputClassName}
             id="inviteCode"

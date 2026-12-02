@@ -205,10 +205,10 @@
           <div
             class="flex items-center justify-between rounded-sm border border-border-subtle px-3 py-2"
           >
-            <span class="inline-flex items-center gap-1"
-              ><Icon aria-hidden="true" class="h-3.5 w-3.5" />
-              {row.label}</span
-            >
+            <span class="inline-flex items-center gap-1">
+              <Icon aria-hidden="true" class="h-3.5 w-3.5" />
+              {row.label}
+            </span>
             {#if row.status === "ok"}
               <Badge variant="success" size="sm" dot>{m.admin_healthStatusOk()}</Badge>
             {:else}
@@ -219,10 +219,10 @@
 
         <div class="rounded-sm border border-border-subtle px-3 py-2">
           <div class="flex items-center justify-between">
-            <span class="inline-flex items-center gap-1"
-              ><Cpu aria-hidden="true" class="h-3.5 w-3.5" />
-              {m.admin_healthJudgeWorker()}</span
-            >
+            <span class="inline-flex items-center gap-1">
+              <Cpu aria-hidden="true" class="h-3.5 w-3.5" />
+              {m.admin_healthJudgeWorker()}
+            </span>
             {#if data.health.staleJudging === null || data.health.pendingJudging === null}
               <Badge variant="warning" size="sm" dot>{m.admin_healthStatusUnavailable()}</Badge>
             {:else if data.health.staleJudging > 0}
@@ -240,9 +240,9 @@
             {#if data.health.staleJudging === null}
               · {m.admin_healthStaleUnavailable()}
             {:else if data.health.staleJudging > 0}
-              · <span class="text-warning"
-                >{m.admin_healthStale({ count: data.health.staleJudging })}</span
-              >{/if}
+              · <span class="text-warning">
+                {m.admin_healthStale({ count: data.health.staleJudging })}
+              </span>{/if}
           </p>
         </div>
       </div>
@@ -343,19 +343,19 @@
             <tbody>
               {#each data.recentErrors as row (row.id)}
                 <tr class="border-b border-border-subtle last:border-b-0">
-                  <td class="px-3 py-2 text-caption text-muted-foreground"
-                    >{formatDateTime(row.createdAt)}</td
-                  >
+                  <td class="px-3 py-2 text-caption text-muted-foreground">
+                    {formatDateTime(row.createdAt)}
+                  </td>
                   <td class="px-3 py-2">
-                    <a class="hover:underline" href="/submissions/{row.id}"
-                      >{formatProblemDisplayName(row.problem)}</a
-                    >
+                    <a class="hover:underline" href="/submissions/{row.id}">
+                      {formatProblemDisplayName(row.problem)}
+                    </a>
                   </td>
                   <td class="px-3 py-2 text-caption">{row.user.username ?? row.user.name}</td>
                   <td class="px-3 py-2">
-                    <span class="font-mono font-semibold text-destructive" title={row.status}
-                      >SE</span
-                    >
+                    <span class="font-mono font-semibold text-destructive" title={row.status}>
+                      SE
+                    </span>
                   </td>
                 </tr>
               {/each}

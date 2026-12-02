@@ -210,9 +210,9 @@
                       bind:value={digestFilter}
                     />
                   </th>
-                  <th class="px-5 py-3 text-right align-middle font-medium"
-                    >{m.admin_registry_colActions()}</th
-                  >
+                  <th class="px-5 py-3 text-right align-middle font-medium">
+                    {m.admin_registry_colActions()}
+                  </th>
                 </tr>
               </thead>
               <tbody>

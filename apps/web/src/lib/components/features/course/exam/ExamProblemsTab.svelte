@@ -247,11 +247,11 @@
                 <span class={difficultyClass(problem.difficulty)}>
                   {problem.difficulty}
                 </span>
-                <span class="font-mono opacity-75"
-                  >{problem.displayId == null
+                <span class="font-mono opacity-75">
+                  {problem.displayId == null
                     ? m.common_problemDraft()
-                    : `#${problem.displayId}`}</span
-                >
+                    : `#${problem.displayId}`}
+                </span>
               </div>
             </div>
 
@@ -266,8 +266,9 @@
                     title={m.rejudge_problem_admin_button()}
                     class="hover:bg-transparent"
                     onclick={() => (rejudgeProblemId = problem.id)}
-                    ><RotateCcw class="size-4" aria-hidden="true" /></Button
                   >
+                    <RotateCcw class="size-4" aria-hidden="true" />
+                  </Button>
                 {/if}
                 <Button
                   href={`/exams/${detail.id}/problems/${problem.id}`}
@@ -302,8 +303,9 @@
                     title={m.rejudge_problem_admin_button()}
                     class="hover:bg-transparent"
                     onclick={() => (rejudgeProblemId = problem.id)}
-                    ><RotateCcw class="size-4" aria-hidden="true" /></Button
                   >
+                    <RotateCcw class="size-4" aria-hidden="true" />
+                  </Button>
                 {/if}
                 <Button
                   href={`/exams/${detail.id}/problems/${problem.id}`}

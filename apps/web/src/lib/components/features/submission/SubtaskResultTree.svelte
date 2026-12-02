@@ -93,9 +93,9 @@
         >
           #subtask{index + 1}
         </span>
-        <span class="text-caption text-muted-foreground tabular-nums"
-          >({earned}/{subtask.weight} pts)</span
-        >
+        <span class="text-caption text-muted-foreground tabular-nums">
+          ({earned}/{subtask.weight} pts)
+        </span>
         <span
           class="ml-auto rounded-full px-2 py-0.5 text-caption font-medium {state === 'full'
             ? 'bg-success/15 text-success'
@@ -126,14 +126,16 @@
               {@const isLast = ci === subtask.cases.length - 1}
               <div class="flex items-center gap-2 text-caption">
                 <span class="text-muted-foreground">{isLast ? "└─" : "├─"}</span>
-                <span class="w-12 tabular-nums text-muted-foreground"
-                  >{m.subtask_caseLabel({ ordinal: caseResult.index })}</span
-                >
+                <span class="w-12 tabular-nums text-muted-foreground">
+                  {m.subtask_caseLabel({ ordinal: caseResult.index })}
+                </span>
                 <Badge
                   variant={verdictBadgeVariant(caseResult.verdict)}
                   size="xs"
-                  title={formatVerdictLabel(caseResult.verdict)}>{caseResult.verdict}</Badge
+                  title={formatVerdictLabel(caseResult.verdict)}
                 >
+                  {caseResult.verdict}
+                </Badge>
                 <span class="tabular-nums text-muted-foreground">
                   {String(caseResult.timeMs)}ms
                 </span>

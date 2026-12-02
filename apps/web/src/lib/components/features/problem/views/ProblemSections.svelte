@@ -152,9 +152,9 @@
                   type="button"
                 >
                   <span class="flex-1 text-left">{section.label}</span>
-                  <span class="text-caption text-muted-foreground"
-                    >{statusBadge(section.id)}</span
-                  >
+                  <span class="text-caption text-muted-foreground">
+                    {statusBadge(section.id)}
+                  </span>
                 </Tooltip.Trigger>
                 {#if locked}
                   <Tooltip.Portal>

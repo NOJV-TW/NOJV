@@ -314,8 +314,9 @@
                       {/if}
                       <span class="truncate">{ann.title}</span>
                       {#if !ann.published}
-                        <Badge variant="outline" size="xs">{m.admin_announcementsDraft()}</Badge
-                        >
+                        <Badge variant="outline" size="xs">
+                          {m.admin_announcementsDraft()}
+                        </Badge>
                       {/if}
                       <Badge variant={audienceBadgeVariant(ann.audience)} size="xs">
                         {audienceLabel(ann.audience)}

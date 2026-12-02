@@ -284,8 +284,9 @@
               title={m.rejudge_problem_admin_button()}
               class="hover:bg-transparent"
               onclick={() => (rejudgeProblemId = problem.problemId)}
-              ><RotateCcw class="size-4" aria-hidden="true" /></Button
             >
+              <RotateCcw class="size-4" aria-hidden="true" />
+            </Button>
           {/if}
         </div>
       {/each}
@@ -337,9 +338,9 @@
               <div class="break-words font-semibold">{row.title}</div>
               <div class="mt-1 flex items-center gap-2 text-caption text-muted-foreground">
                 <span class={difficultyClass(row.difficulty)}>{row.difficulty}</span>
-                <span class="font-mono opacity-75"
-                  >{row.displayId == null ? m.common_problemDraft() : `#${row.displayId}`}</span
-                >
+                <span class="font-mono opacity-75">
+                  {row.displayId == null ? m.common_problemDraft() : `#${row.displayId}`}
+                </span>
               </div>
             </div>
             <div class="flex items-center gap-1">
@@ -352,8 +353,9 @@
                   title={m.rejudge_problem_admin_button()}
                   class="hover:bg-transparent"
                   onclick={() => (rejudgeProblemId = row.problemId)}
-                  ><RotateCcw class="size-4" aria-hidden="true" /></Button
                 >
+                  <RotateCcw class="size-4" aria-hidden="true" />
+                </Button>
               {/if}
               <Button
                 href={`/assignments/${assignmentId}/problems/${row.problemId}`}

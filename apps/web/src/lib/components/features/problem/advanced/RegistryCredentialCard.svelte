@@ -79,15 +79,17 @@
       <div class="flex items-center gap-2">
         <code
           class="flex-1 overflow-x-auto rounded bg-black/85 px-3 py-2 text-caption text-white"
-          >{issued.password}</code
         >
+          {issued.password}
+        </code>
         <CopyButton text={issued.password} />
       </div>
       <div class="flex items-center gap-2">
         <code
           class="flex-1 overflow-x-auto rounded bg-black/85 px-3 py-2 text-caption text-white"
-          >{loginSnippet}</code
         >
+          {loginSnippet}
+        </code>
         <CopyButton text={loginSnippet} />
       </div>
       <p class="text-caption text-muted-foreground">

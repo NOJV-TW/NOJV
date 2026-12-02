@@ -50,14 +50,14 @@
       </div>
 
       <div class="mt-4 rounded-md bg-muted/50 px-3 py-2">
-        <span class="text-caption text-muted-foreground"
-          >{m.testcases_totalScoreLabel()}:
+        <span class="text-caption text-muted-foreground">
+          {m.testcases_totalScoreLabel()}:
         </span>
-        <span class="text-caption font-mono"
-          >{testcaseSets
+        <span class="text-caption font-mono">
+          {testcaseSets
             .map((s, idx) => `#subtask${String(idx + 1)} (${String(s.weight)}pts)`)
-            .join(" + ")}</span
-        >
+            .join(" + ")}
+        </span>
       </div>
 
       <div class="mt-4 flex justify-end">
