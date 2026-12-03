@@ -1,4 +1,4 @@
-import { assessmentRepo, examRepo } from "@nojv/db";
+import { assessmentRepo, courseRepo, examRepo } from "@nojv/db";
 import { DEFAULT_LOCALE } from "@nojv/core";
 import type { AnnouncementAudience, PlatformRole } from "@nojv/core";
 
@@ -8,6 +8,7 @@ import {
   aggregateAssignmentMyStatus,
   aggregateExamMyStatus,
 } from "../shared/list-aggregations";
+import type { ClassStats, MyStatus } from "../shared/list-aggregations";
 
 interface ActorRoleHint {
   platformRole: PlatformRole;
@@ -60,22 +61,22 @@ export async function listRecentAnnouncementsForCourse(
   });
 }
 
+export async function getVisibleCourseActivityCounts(courseId: string, isManager: boolean) {
+  return courseRepo.countVisibleActivities(courseId, isManager);
+}
+
 export type AssignmentOverviewStatus = "draft" | "upcoming" | "open" | "closed";
 
 export interface AssignmentOverviewRow {
   id: string;
   title: string;
   status: AssignmentOverviewStatus;
-  opensAt: string | null;
-  closesAt: string | null;
+  opensAt: string;
+  dueAt: string | null;
+  closesAt: string;
   problemCount: number;
-  classStats: { submittedUsers: number; totalStudents: number; avgScore: number } | null;
-  myStatus: {
-    solved: number;
-    total: number;
-    score: number;
-    totalPoints: number;
-  } | null;
+  classStats: ClassStats | null;
+  myStatus: MyStatus | null;
 }
 
 export interface ListOverviewOptions {
@@ -87,14 +88,16 @@ export interface ListOverviewOptions {
 
 function rankAssignment(
   status: AssignmentOverviewStatus,
-  row: { opensAt: Date | null; closesAt: Date | null },
+  row: { opensAt: Date; dueAt: Date | null; closesAt: Date },
   now: Date,
 ): number {
-  if (status === "open") return row.closesAt ? row.closesAt.getTime() - now.getTime() : 0;
-  if (status === "upcoming")
-    return RANK_BAND_UPCOMING + (row.opensAt ? row.opensAt.getTime() - now.getTime() : 0);
+  if (status === "open") {
+    const deadline = row.dueAt && row.dueAt >= now ? row.dueAt : row.closesAt;
+    return deadline.getTime() - now.getTime();
+  }
+  if (status === "upcoming") return RANK_BAND_UPCOMING + row.opensAt.getTime() - now.getTime();
   if (status === "draft") return RANK_BAND_DRAFT;
-  return RANK_BAND_TERMINAL - (row.closesAt?.getTime() ?? 0);
+  return RANK_BAND_TERMINAL - row.closesAt.getTime();
 }
 
 interface RawAssignmentRow {
@@ -102,6 +105,7 @@ interface RawAssignmentRow {
   title: string;
   status: string;
   opensAt: Date;
+  dueAt: Date | null;
   closesAt: Date;
   _count: { problems: number };
 }
@@ -125,15 +129,16 @@ function mapAssignmentToOverviewRow(
     id: row.id,
     title: row.title,
     status,
-    opensAt: status === "draft" ? null : row.opensAt.toISOString(),
-    closesAt: status === "draft" ? null : row.closesAt.toISOString(),
+    opensAt: row.opensAt.toISOString(),
+    dueAt: row.dueAt?.toISOString() ?? null,
+    closesAt: row.closesAt.toISOString(),
     problemCount: row._count.problems,
     classStats: null,
     myStatus: null,
   };
   return {
     row: overviewRow,
-    rank: rankAssignment(status, { opensAt: row.opensAt, closesAt: row.closesAt }, now),
+    rank: rankAssignment(status, row, now),
   };
 }
 
@@ -253,19 +258,14 @@ export interface ExamOverviewRow {
   id: string;
   title: string;
   status: ExamOverviewStatus;
-  startsAt: string | null;
-  endsAt: string | null;
+  startsAt: string;
+  endsAt: string;
   durationMinutes: number | null;
   problemCount: number;
   scoringMode: "point_sum" | "problem_count";
   registeredCount: number | null;
   totalStudents: number | null;
-  myStatus: {
-    solved: number;
-    total: number;
-    score: number;
-    totalPoints: number;
-  } | null;
+  myStatus: MyStatus | null;
 }
 
 function rankExam(

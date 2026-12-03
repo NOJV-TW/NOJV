@@ -9,7 +9,6 @@
   import FormError from "#lib/components/primitives/ui/FormError.svelte";
   import PageContainer from "#lib/components/primitives/layout/PageContainer.svelte";
   import { toasts } from "#lib/stores/toast.js";
-  import { inputClassName } from "#lib/utils/css.js";
   import type { FormMessage } from "#lib/types/form-message.js";
   import type { ActionData, PageData } from "./$types";
 
@@ -29,14 +28,6 @@
   let typedConfirmation = $state("");
   let deleting = $state(false);
   let deleteOpen = $state(false);
-  let copying = $state(false);
-  let copyOpen = $state(false);
-  let copyTitleInput = $state(untrack(() => data.copyPreview?.suggestedTitle ?? ""));
-  $effect(() => {
-    if (copyOpen && data.copyPreview) {
-      copyTitleInput = data.copyPreview.suggestedTitle;
-    }
-  });
   let archiveSubmitting = $state(false);
   let archivedLocal = $state(untrack(() => data.archived));
   $effect(() => {
@@ -291,7 +282,7 @@
         >
           <div class="min-w-0">
             <h3 class="text-body-lg font-semibold tracking-[-0.005em]">
-              {m.courseSettings_copyTitle()}
+              {m.rollover_start()}
             </h3>
             <p class="mt-1.5 text-caption leading-relaxed text-muted-foreground">
               {m.courseSettings_copyDesc()}
@@ -299,16 +290,14 @@
           </div>
           <Button
             class="shrink-0"
+            href={`/courses/new/from/${data.course.id}`}
             variant="outline"
-            onclick={() => (copyOpen = true)}
-            disabled={copying}
           >
-            <Copy class="h-4 w-4" aria-hidden="true" />
+            <Copy class="size-4" aria-hidden="true" />
             {m.courseSettings_copyButton()}
           </Button>
         </div>
       {/if}
-
       <div
         class="flex flex-col gap-4 rounded-lg border border-border-subtle bg-background/30 p-4 md:flex-row md:items-center md:justify-between"
       >
@@ -327,103 +316,6 @@
     </div>
   </section>
 </PageContainer>
-
-<Dialog.Root open={copyOpen} onOpenChange={(v) => (copyOpen = v)}>
-  <Dialog.Content class="max-w-lg">
-    <Dialog.Header>
-      <Dialog.Title>{m.courseSettings_copyDialogTitle()}</Dialog.Title>
-      <Dialog.Description>{m.courseSettings_copyDialogDesc()}</Dialog.Description>
-    </Dialog.Header>
-
-    {#if data.copyPreview}
-      {@const a = data.copyPreview.assignments}
-      {@const e = data.copyPreview.exams}
-      <form
-        method="POST"
-        action="?/copyCourse"
-        use:kitEnhance={() => {
-          copying = true;
-          return async ({ result, update }) => {
-            copying = false;
-            if (result.type === "redirect") {
-              toasts.success(m.courseSettings_copySuccess());
-            }
-            await applyAction(result);
-            await update({ reset: false, navigate: false });
-          };
-        }}
-        class="space-y-5"
-      >
-        <div>
-          <label for="copy-new-title" class="text-sm font-medium">
-            {m.courseSettings_copyTitleLabel()}
-          </label>
-          <input
-            id="copy-new-title"
-            name="newTitle"
-            type="text"
-            required
-            maxlength="120"
-            class={inputClassName}
-            bind:value={copyTitleInput}
-          />
-        </div>
-
-        <div class="rounded-md border border-border bg-muted/30 px-4 py-3 text-caption">
-          <div class="mb-2 font-mono text-micro uppercase tracking-wider text-muted-foreground">
-            {m.courseSettings_copyPreviewIncluded()}
-          </div>
-          <ul class="space-y-1.5 leading-relaxed">
-            <li>
-              {m.courseSettings_copyPreviewAssessments({
-                total: a.total,
-                draft: a.byStatus.draft,
-                published: a.byStatus.published,
-                archived: a.byStatus.archived,
-              })}
-            </li>
-            <li>
-              {m.courseSettings_copyPreviewExams({
-                total: e.total,
-                draft: e.byStatus.draft,
-                published: e.byStatus.published,
-                archived: e.byStatus.archived,
-              })}
-            </li>
-            <li>
-              {m.courseSettings_copyPreviewProblemLinks({
-                count: a.problemLinks + e.problemLinks,
-              })}
-            </li>
-          </ul>
-        </div>
-
-        <div class="rounded-md border border-border bg-muted/30 px-4 py-3 text-caption">
-          <div class="mb-2 font-mono text-micro uppercase tracking-wider text-muted-foreground">
-            {m.courseSettings_copyPreviewExcluded()}
-          </div>
-          <p class="leading-relaxed text-muted-foreground">
-            {m.courseSettings_copyPreviewExcludedDesc()}
-          </p>
-        </div>
-
-        <Dialog.Footer class="flex justify-end gap-2">
-          <Button type="button" variant="outline" onclick={() => (copyOpen = false)}>
-            {m.courseSettings_copyCancel()}
-          </Button>
-          <Button
-            type="submit"
-            loading={copying}
-            disabled={copying || copyTitleInput.trim().length === 0}
-          >
-            <Copy class="h-4 w-4" aria-hidden="true" />
-            {m.courseSettings_copyConfirm()}
-          </Button>
-        </Dialog.Footer>
-      </form>
-    {/if}
-  </Dialog.Content>
-</Dialog.Root>
 
 <Dialog.Root bind:open={deleteOpen}>
   <Dialog.Content class="max-w-lg">

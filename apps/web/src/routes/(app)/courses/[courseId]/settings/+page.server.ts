@@ -1,4 +1,4 @@
-import { copyCourseSchema, courseUpdateSchema } from "@nojv/core";
+import { courseUpdateSchema } from "@nojv/core";
 import { canCreateCourse, courseDomain } from "@nojv/application";
 import { fail, redirect } from "@sveltejs/kit";
 import { message, superValidate } from "sveltekit-superforms";
@@ -10,14 +10,8 @@ import { handleLoad } from "#lib/server/shared/load-wrapper.js";
 import { classifyRequestError } from "#lib/server/shared/handle-action-error.js";
 import { withAction } from "#lib/server/shared/action-handlers.js";
 
-const {
-  findCourseWithMembership,
-  updateCourse,
-  deleteCourse,
-  setCourseArchived,
-  copyCourse,
-  getCopyCoursePreview,
-} = courseDomain;
+const { findCourseWithMembership, updateCourse, deleteCourse, setCourseArchived } =
+  courseDomain;
 
 export const load: PageServerLoad = handleLoad(async (event: PageServerLoadEvent) => {
   const actor = requireAuth(event);
@@ -34,25 +28,21 @@ export const load: PageServerLoad = handleLoad(async (event: PageServerLoadEvent
   }
 
   const canCopy = canCreateCourse(actor.platformRole);
-  const [form, copyPreview] = await Promise.all([
-    superValidate(
-      {
-        description: fullCourse.description,
-        title: fullCourse.title,
-        academicYear: fullCourse.academicYear,
-        semester: fullCourse.semester,
-      },
-      zod4(courseUpdateSchema),
-    ),
-    canCopy ? getCopyCoursePreview(course.id) : null,
-  ]);
+  const form = await superValidate(
+    {
+      description: fullCourse.description,
+      title: fullCourse.title,
+      academicYear: fullCourse.academicYear,
+      semester: fullCourse.semester,
+    },
+    zod4(courseUpdateSchema),
+  );
 
   return {
     form,
     courseDescription: fullCourse.description,
     archived: fullCourse.archived,
     canCopy,
-    copyPreview,
   };
 });
 
@@ -76,21 +66,6 @@ export const actions = {
     }
 
     return message(form, { kind: "success", text: "ok" });
-  }),
-
-  copyCourse: withAction(async (event) => {
-    const actor = requireAuth(event);
-    const courseId = event.params.courseId;
-
-    const formData = await event.request.formData();
-    const parsed = copyCourseSchema.safeParse({ newTitle: formData.get("newTitle") });
-    if (!parsed.success) {
-      return fail(400, { error: "invalid_title" });
-    }
-
-    const { newCourseId } = await copyCourse(actor, courseId, parsed.data.newTitle);
-
-    redirect(303, `/courses/${newCourseId}/settings`);
   }),
 
   toggleArchive: withAction(async (event) => {

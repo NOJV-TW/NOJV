@@ -158,6 +158,15 @@
         </p>
       </div>
 
+      {#if subtaskResults.length > 0}
+        <div class="flex flex-col gap-2">
+          <h2 class="text-caption uppercase tracking-wide text-muted-foreground">
+            {m.submissionDetail_subtasks()}
+          </h2>
+          <SubtaskResultTree {subtaskResults} />
+        </div>
+      {/if}
+
       <dl class="grid grid-cols-2 gap-3 rounded-lg border border-border-subtle bg-muted/20 p-4">
         <div class="flex flex-col gap-0.5">
           <dt class="text-caption uppercase tracking-wide text-muted-foreground">
@@ -305,15 +314,6 @@
           >
             {data.feedback}
           </p>
-        </div>
-      {/if}
-
-      {#if subtaskResults.length > 0}
-        <div class="flex flex-col gap-2">
-          <h2 class="text-caption uppercase tracking-wide text-muted-foreground">
-            {m.submissionDetail_subtasks()}
-          </h2>
-          <SubtaskResultTree {subtaskResults} />
         </div>
       {/if}
     </aside>

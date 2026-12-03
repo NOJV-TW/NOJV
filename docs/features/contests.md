@@ -49,7 +49,7 @@ Out of scope: proctoring, course membership gating, score overrides and feedback
 
 ### Visibility and detail
 
-- A draft contest is `NotFoundError` for non-managers; managers can open it.
+- A draft contest is `NotFoundError` for non-managers; managers can open it. `/contests` lists a manager's drafts in their own Draft group, between upcoming and ended.
 - A private contest is `NotFoundError` for non-managers without a participation row (ASM-07).
 - Before `startsAt`, non-managers get `problemsHidden: true` and `problems: null`; managers always see problems. The scoreboard page redirects non-managers to the detail page before start.
 - `scoreboardMode: hidden` returns `entries: []` to non-managers.

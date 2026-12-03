@@ -1,3 +1,7 @@
+import { courseScheduleRevision } from "./schedule-revision";
+import type { ActorContext } from "../shared/actor-context";
+import { assertCourseManager, canCreateCourse } from "../shared/permissions";
+import { ForbiddenError, NotFoundError } from "../shared/errors";
 import {
   assessmentRepo,
   courseMembershipRepo,
@@ -41,36 +45,48 @@ export async function getCourseHeaderById(courseId: string, userId: string) {
   return courseRepo.findByIdWithHeader(courseId, userId);
 }
 
-export interface CopyCoursePreview {
-  sourceTitle: string;
-  suggestedTitle: string;
-  assignments: {
-    total: number;
-    byStatus: { draft: number; published: number; archived: number };
-    problemLinks: number;
-  };
-  exams: {
-    total: number;
-    byStatus: { draft: number; published: number; archived: number };
-    problemLinks: number;
-  };
+export function listCopySources(actor: ActorContext) {
+  if (!canCreateCourse(actor.platformRole))
+    throw new ForbiddenError("Only teachers and admins can create courses.");
+  return courseRepo.listCopySources(actor.userId, actor.platformRole === "admin");
 }
 
-// intentional-nullable: caller needs absence for missing source course.
-export async function getCopyCoursePreview(
-  courseId: string,
-): Promise<CopyCoursePreview | null> {
+export async function getCopyCoursePreview(actor: ActorContext, courseId: string) {
+  if (!canCreateCourse(actor.platformRole))
+    throw new ForbiddenError("Only teachers and admins can create courses.");
+  await assertCourseManager(actor, courseId);
   const course = await courseRepo.findById(courseId);
-  if (!course) return null;
+  if (!course) throw new NotFoundError("Course not found.");
   const [assignments, exams] = await Promise.all([
     assessmentRepo.copyPreviewByCourseId(courseId),
     examRepo.copyPreviewByCourseId(courseId),
   ]);
+  const activities = [
+    ...assignments.map((a) => ({
+      key: `assignment:${a.id}`,
+      kind: "assignment" as const,
+      title: a.title,
+      start: a.opensAt.toISOString(),
+      due: a.dueAt?.toISOString() ?? null,
+      end: a.closesAt.toISOString(),
+      problems: a._count.problems,
+    })),
+    ...exams.map((e) => ({
+      key: `exam:${e.id}`,
+      kind: "exam" as const,
+      title: e.title,
+      start: e.startsAt.toISOString(),
+      due: e.dueAt?.toISOString() ?? null,
+      end: e.endsAt.toISOString(),
+      problems: e._count.problems,
+    })),
+  ].sort((a, b) => a.start.localeCompare(b.start) || a.key.localeCompare(b.key));
   return {
-    sourceTitle: course.title,
-    suggestedTitle: `${course.title} (copy)`,
-    assignments,
-    exams,
+    title: course.title,
+    academicYear: course.academicYear,
+    semester: course.semester,
+    scheduleRevision: courseScheduleRevision(assignments, exams),
+    activities,
   };
 }
 
@@ -121,7 +137,7 @@ export async function listForUserWithCards(userId: string): Promise<{
 
   const now = new Date();
   const [courses, openGroups, draftGroups, upcomingExamGroups] = await Promise.all([
-    courseRepo.findManyForCards(courseIds),
+    courseRepo.findManyForCards(courseIds, managedCourseIds),
     assessmentRepo.groupOpenCountsByCourse(courseIds, now),
     assessmentRepo.groupDraftCountsByCourse(managedCourseIds),
     examRepo.groupUpcomingCountsByCourse(courseIds, now),

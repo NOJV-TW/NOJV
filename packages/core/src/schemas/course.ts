@@ -46,7 +46,23 @@ export const courseUpdateSchema = z
 
 export const copyCourseSchema = z.object({
   newTitle: z.string().trim().min(3).max(120),
+  academicYear: z.coerce.number().int().min(100).max(999),
+  semester: z.coerce.number().int().min(1).max(3),
+  sourceStart: z.iso.date(),
+  targetStart: z.iso.date(),
+  scheduleRevision: z.string().length(64),
+  adjustments: z.record(z.string(), z.number().int().min(-366).max(366)),
 });
+
+export type CourseRollover = z.infer<typeof copyCourseSchema>;
+
+export function courseRolloverDays(sourceStart: string, targetStart: string) {
+  return (Date.parse(targetStart) - Date.parse(sourceStart)) / 86_400_000;
+}
+
+export function shiftCourseDate(date: Date, days: number): Date {
+  return new Date(date.getTime() + days * 86_400_000);
+}
 
 export const assessmentContextSchema = z.object({
   assessmentId: slugSchema,

@@ -1,3 +1,4 @@
+import { rolloverTarget } from "../../fixtures/course-rollover";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -138,9 +139,9 @@ describe("course creation authority", () => {
 
   it("copyCourse rejects a course TA without platform course creation rights", async () => {
     mocks.findMembershipTx.mockResolvedValue({ role: "ta", status: "active" });
-    await expect(courseDomain.copyCourse(student, "course-1", "Copy")).rejects.toThrow(
-      ForbiddenError,
-    );
+    await expect(
+      courseDomain.copyCourse(student, "course-1", rolloverTarget("Copy", "0".repeat(64))),
+    ).rejects.toThrow(ForbiddenError);
     expect(mocks.runTransaction).not.toHaveBeenCalled();
   });
 });

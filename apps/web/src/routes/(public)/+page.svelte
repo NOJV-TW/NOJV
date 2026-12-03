@@ -205,9 +205,6 @@
                       </div>
                     </div>
                     <div class="flex shrink-0 flex-col items-end gap-1.5">
-                      <Badge variant="info" size="xs">
-                        {assessment.windowState}
-                      </Badge>
                       <Badge variant="muted" size="xs">
                         {assessmentTypeLabel(assessment)}
                       </Badge>

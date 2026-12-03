@@ -1,3 +1,4 @@
+import { rolloverTarget } from "../../fixtures/course-rollover";
 import { describe, expect, it } from "vitest";
 import {
   courseDomain,
@@ -69,10 +70,11 @@ describe("course problem library lifecycle (real DB)", () => {
     ).toEqual([
       expect.objectContaining({ contentStorage: workspace.contentStorage, path: "main.cpp" }),
     ]);
+    const preview = await courseDomain.getCopyCoursePreview(owner, course.id);
     const copied = await courseDomain.copyCourse(
       owner,
       course.id,
-      "Copy with unpublished fork",
+      rolloverTarget("Copy with unpublished fork", preview.scheduleRevision),
     );
     expect(
       await testPrisma.assessmentProblem.findMany({

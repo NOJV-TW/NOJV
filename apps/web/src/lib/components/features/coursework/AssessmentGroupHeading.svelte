@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CalendarCheck2, CalendarClock, Radio } from "@lucide/svelte";
+  import { CalendarCheck2, CalendarClock, Pencil, Radio } from "@lucide/svelte";
   import {
     assessmentGroupIcon,
     type AssessmentGroupStatus,
@@ -23,7 +23,7 @@
     {:else if icon === "ended"}
       <CalendarCheck2 class="size-4 text-muted-foreground" aria-hidden="true" />
     {:else if icon === "draft"}
-      <CalendarClock class="size-4 text-muted-foreground" aria-hidden="true" />
+      <Pencil class="size-4 text-muted-foreground" aria-hidden="true" />
     {:else}
       <CalendarClock class="size-4 text-primary" aria-hidden="true" />
     {/if}

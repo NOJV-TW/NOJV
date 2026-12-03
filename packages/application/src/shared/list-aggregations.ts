@@ -9,9 +9,10 @@ import {
 export interface ClassStats {
   submittedUsers: number;
   totalStudents: number;
-  avgScore: number;
+  avgScore: number | null;
 }
 export interface MyStatus {
+  hasOverride: boolean;
   solved: number;
   total: number;
   score: number;
@@ -52,6 +53,7 @@ async function activityResults(type: "assignment" | "exam", ids: string[], userI
     const users = new Set(groups.map((g) => g.userId));
     const best = new Map(groups.map((g) => [`${g.userId}::${g.problemId}`, g._max.score ?? 0]));
     const submittedUsers = users.size;
+    const adjustedUsers = new Set<string>();
     for (const override of overrides) {
       const uid = override.membership.userId ?? override.courseMembershipId;
       const pid = override.problemId;
@@ -62,6 +64,7 @@ async function activityResults(type: "assignment" | "exam", ids: string[], userI
       )
         continue;
       users.add(uid);
+      adjustedUsers.add(uid);
       best.set(`${uid}::${pid}`, override.overrideScore);
     }
     const results = new Map(
@@ -76,6 +79,7 @@ async function activityResults(type: "assignment" | "exam", ids: string[], userI
         return [
           uid,
           {
+            hasOverride: adjustedUsers.has(uid),
             solved,
             total: activity.problems.length,
             score: sumActivityScores(scores),
@@ -86,8 +90,6 @@ async function activityResults(type: "assignment" | "exam", ids: string[], userI
     );
     return {
       id: activity.id,
-      totalPoints: Number(activity.totalPoints),
-      problemCount: activity.problems.length,
       results,
       submittedUsers,
     };
@@ -113,7 +115,10 @@ async function classStats(
       {
         submittedUsers: a.submittedUsers,
         totalStudents: students.get(courses.get(a.id) ?? "") ?? 0,
-        avgScore: averageActivityScores([...a.results.values()].map((v) => v.score)),
+        avgScore:
+          a.results.size > 0
+            ? averageActivityScores([...a.results.values()].map((v) => v.score))
+            : null,
       },
     ]),
   );
@@ -130,17 +135,12 @@ async function myStatus(
     rows.map((r) => r.id),
     userId,
   );
-  return new Map(
-    activities.map((a) => [
-      a.id,
-      a.results.get(userId) ?? {
-        solved: 0,
-        total: a.problemCount,
-        score: 0,
-        totalPoints: a.totalPoints,
-      },
-    ]),
-  );
+  const scores = new Map<string, MyStatus>();
+  for (const activity of activities) {
+    const result = activity.results.get(userId);
+    if (result) scores.set(activity.id, result);
+  }
+  return scores;
 }
 
 export function aggregateAssignmentClassStats(

@@ -55,6 +55,7 @@ it("counts draft assignments only for courses the user manages", async () => {
     expect.objectContaining({ id: "enrolled", draftAssignments: null }),
   ]);
   expect(managing).toEqual([expect.objectContaining({ id: "managed", draftAssignments: 2 })]);
+  expect(mocks.findManyForCards).toHaveBeenCalledWith(["enrolled", "managed"], ["managed"]);
   expect(mocks.groupDraft).toHaveBeenCalledWith(["managed"]);
 });
 

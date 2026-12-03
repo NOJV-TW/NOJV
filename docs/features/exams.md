@@ -43,7 +43,7 @@ Decision: ASM-22. Security model: [Security](../operations/SECURITY.md).
 
 ### Create, publish, delete
 
-- Course managers see unpublished exams in a dedicated `Draft` section of the course exam list. Their detail page uses a neutral draft status, suppresses the active countdown, and shows manager-only guidance linking to Settings to publish. Archived courses retain the guidance but hide the publish action.
+- Course managers see unpublished exams in a dedicated `Draft` section of the course exam list. Their detail page draws the draft as a dashed panel with a neutral timeline and no countdown; managers see a Publish exam link to Settings in place of the clock. Archived courses show the unpublished state without the link.
 - Successful settings saves and publication show the shared success toast in the current locale.
 
 - Problem selection follows [Assignments — problem ownership and forks](assignments.md#problem-ownership-and-forks) (PRB-10); detaching keeps the library relation.

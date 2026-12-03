@@ -1,3 +1,4 @@
+import { rolloverTarget } from "../../fixtures/course-rollover";
 import { describe, expect, it } from "vitest";
 import {
   assignmentDomain,
@@ -169,10 +170,11 @@ describe("activity grading", () => {
       (await testPrisma.assessment.findUniqueOrThrow({ where: { id: assignment.id } }))
         .detachedProblemIds,
     ).toEqual([]);
+    const preview = await courseDomain.getCopyCoursePreview(f.actor, f.course.id);
     const copied = await courseDomain.copyCourse(
       f.actor,
       f.course.id,
-      "Copied weighted course",
+      rolloverTarget("Copied weighted course", preview.scheduleRevision),
     );
     const copiedAssignment = await testPrisma.assessment.findFirstOrThrow({
       where: { courseId: copied.newCourseId },

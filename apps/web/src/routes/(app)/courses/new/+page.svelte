@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { ArrowRight, ChevronLeft } from "@lucide/svelte";
+  import { ArrowRight, ChevronLeft, Copy } from "@lucide/svelte";
   import { appSuperForm } from "#lib/utils/super-form.js";
   import { m } from "#lib/paraglide/messages.js";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
@@ -37,6 +37,30 @@
       {m.coursesNew_title()}
     </h1>
   </section>
+
+  {#if data.sources.length}
+    <details class="mb-6 rounded-xl border border-border-subtle bg-card shadow-rest px-5 py-4">
+      <summary class="cursor-pointer font-semibold text-primary">
+        <Copy class="mr-2 inline size-4" aria-hidden="true" />{m.rollover_start()}
+      </summary>
+      <ul class="mt-3 divide-y divide-border-subtle">
+        {#each data.sources as source (source.id)}
+          <li>
+            <a
+              class="flex items-center gap-3 py-3 text-body-sm hover:underline"
+              href={`/courses/new/from/${source.id}`}
+            >
+              <span class="flex-1">{source.title}</span>
+              {#if source.academicYear && source.semester}<span class="text-muted-foreground">
+                  {source.academicYear}-{source.semester}
+                </span>{/if}
+              <ArrowRight class="size-4" aria-hidden="true" />
+            </a>
+          </li>
+        {/each}
+      </ul>
+    </details>
+  {/if}
 
   <form method="POST" use:enhance class="animate-in animate-in-1 space-y-6">
     <FormError message={$formMessage?.kind === "error" ? $formMessage.text : null} />

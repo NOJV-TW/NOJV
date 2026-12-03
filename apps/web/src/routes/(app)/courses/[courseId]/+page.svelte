@@ -13,7 +13,9 @@
   import { enhance } from "$app/forms";
   import { m } from "#lib/paraglide/messages.js";
   import { toasts } from "#lib/stores/toast.js";
-  import { Badge } from "#lib/components/primitives/ui/badge/index.js";
+  import AssessmentRow from "#lib/components/features/coursework/AssessmentRow.svelte";
+  import Countdown from "#lib/components/primitives/visual/Countdown.svelte";
+  import { assignmentTiming } from "#lib/utils/assignment-timing.js";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import ConfirmDialog from "#lib/components/primitives/ui/ConfirmDialog.svelte";
   import CourseAnnouncementDialog from "#lib/components/features/course/CourseAnnouncementDialog.svelte";
@@ -58,41 +60,12 @@
     deleteFormEl?.requestSubmit();
   }
 
-  function assignmentStatusBadge(status: "draft" | "upcoming" | "open" | "closed"): {
-    variant: "default" | "info" | "muted";
-    label: string;
-    dot: boolean;
-  } {
-    switch (status) {
-      case "open":
-        return { variant: "default", label: m.courseOverview_statusOpen(), dot: true };
-      case "upcoming":
-        return { variant: "info", label: m.courseOverview_statusUpcoming(), dot: true };
-      case "draft":
-        return { variant: "muted", label: m.courseOverview_statusDraftTaVisible(), dot: false };
-      case "closed":
-      default:
-        return { variant: "muted", label: m.courseOverview_statusClosed(), dot: false };
-    }
-  }
-
-  function examStatusBadge(status: "draft" | "upcoming" | "running" | "ended"): {
-    variant: "default" | "info" | "muted";
-    label: string;
-    dot: boolean;
-  } {
-    switch (status) {
-      case "running":
-        return { variant: "default", label: m.courseOverview_examStatusRunning(), dot: true };
-      case "upcoming":
-        return { variant: "info", label: m.courseOverview_statusUpcoming(), dot: true };
-      case "draft":
-        return { variant: "muted", label: m.courseOverview_statusDraftTaVisible(), dot: false };
-      case "ended":
-      default:
-        return { variant: "muted", label: m.courseOverview_examStatusEnded(), dot: false };
-    }
-  }
+  const examRowStatus = {
+    draft: "draft",
+    upcoming: "scheduled",
+    running: "in_progress",
+    ended: "ended",
+  } as const;
 
   function scoringLabel(mode: "point_sum" | "problem_count"): string {
     return mode === "problem_count"
@@ -101,8 +74,8 @@
   }
 </script>
 
-<PageContainer class="grid gap-10 lg:grid-cols-[2fr_3fr]">
-  <section class="animate-in animate-in-1">
+<PageContainer class="grid gap-10 lg:grid-cols-[3fr_2fr]">
+  <section class="order-2 animate-in animate-in-1">
     <header class="mb-4 flex items-center justify-between gap-4">
       <h2 class="flex items-center gap-2.5 text-title font-medium tracking-[-0.01em]">
         <span class="text-primary" aria-hidden="true">
@@ -235,7 +208,7 @@
     {/if}
   </section>
 
-  <div class="space-y-10">
+  <div class="order-1 space-y-10">
     <section class="animate-in animate-in-2">
       <header class="mb-4 flex items-center justify-between gap-4">
         <h2 class="flex items-center gap-2.5 text-title font-medium tracking-[-0.01em]">
@@ -273,64 +246,44 @@
       {:else}
         <div class="grid gap-3">
           {#each assignments as assignment (assignment.id)}
-            {@const badge = assignmentStatusBadge(assignment.status)}
-            <a
+            {@const schedule = assignmentTiming(assignment)}
+            <AssessmentRow
               href={`/assignments/${assignment.id}`}
-              class="grid grid-cols-[1fr_auto_auto] items-center gap-6 rounded-xl border bg-[color:var(--color-panel)] px-6 py-4 text-foreground no-underline transition-[transform,box-shadow,border-color] duration-fast ease-out-soft hover:translate-x-[3px] hover:border-border-strong hover:shadow-rest {assignment.status ===
-              'draft'
-                ? 'border-dashed bg-transparent'
-                : 'border-border'}"
+              kind="assignment"
+              typeLabel={m.assignmentDetail_typeLabel()}
+              context={isManager
+                ? assignment.classStats && schedule.status !== "draft"
+                  ? `${m.courseOverview_problemCount({ count: assignment.problemCount })} · ${m.results_submittedLabel()} ${assignment.classStats.submittedUsers}/${assignment.classStats.totalStudents}`
+                  : m.courseOverview_problemCount({ count: assignment.problemCount })
+                : undefined}
+              title={assignment.title}
+              status={schedule.status}
+              startsAt={assignment.opensAt}
+              endsAt={assignment.closesAt}
+              timingLabel={schedule.target ? schedule.label : undefined}
+              footLabel={schedule.status === "draft" || schedule.status === "not_started"
+                ? undefined
+                : assignment.classStats
+                  ? m.results_avgLabel()
+                  : assignment.myStatus
+                    ? m.courseOverview_scoreCaption()
+                    : undefined}
             >
-              <div class="min-w-0">
-                <div class="font-semibold tracking-[-0.005em]">{assignment.title}</div>
-                <div
-                  class="mt-1.5 flex items-center gap-2.5 font-mono text-caption text-muted-foreground tabular-nums"
-                >
-                  {#if assignment.opensAt && assignment.closesAt}
-                    <span>
-                      {formatTimeRangeCompact(assignment.opensAt, assignment.closesAt)}
-                    </span>
-                  {:else}
-                    <span class="opacity-60">{m.courseOverview_draftNoSchedule()}</span>
-                  {/if}
-                </div>
-                <div class="mt-2 flex items-center gap-3 text-caption text-muted-foreground">
-                  {#if isManager}
-                    <span>
-                      {m.courseOverview_problemCount({ count: assignment.problemCount })}
-                    </span>
-                    <span
-                      class="inline-block h-[3px] w-[3px] rounded-full bg-muted-foreground"
-                      aria-hidden="true"
-                    ></span>
-                  {/if}
-                  <Badge variant={badge.variant} dot={badge.dot} size="sm">{badge.label}</Badge>
-                </div>
-              </div>
-
-              <div class="text-right font-mono text-caption text-muted-foreground tabular-nums">
-                {#if assignment.status === "draft"}
-                  <span class="block text-body-lg font-medium text-foreground">—</span>
-                  {m.courseOverview_classStatsDraftHint()}
-                {:else if assignment.status === "upcoming"}
-                  <span class="block text-body-lg font-medium text-foreground">—</span>
-                  {m.courseOverview_classStatsUpcomingHint()}
-                {:else if isManager && assignment.classStats}
-                  <span class="block text-body-lg font-medium text-foreground">
-                    {assignment.classStats.submittedUsers}/{assignment.classStats.totalStudents}
-                  </span>
-                  {m.courseOverview_avgScore({ score: assignment.classStats.avgScore })}
-                {:else if !isManager && assignment.myStatus}
-                  <span class="block text-body-lg font-medium text-foreground">
-                    {assignment.myStatus.score}/{assignment.myStatus.totalPoints}
-                  </span>
-                  {m.courseOverview_scoreCaption()}
-                {:else}
-                  <span class="block text-body-lg font-medium text-foreground">—</span>
+              {#snippet timing()}
+                {#if schedule.target}
+                  <Countdown iso={schedule.target} isCompact />
                 {/if}
-              </div>
-              <ChevronRight class="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-            </a>
+              {/snippet}
+              {#snippet foot()}
+                {#if schedule.status === "draft" || schedule.status === "not_started"}
+                  <span class="sr-only">{m.courseOverview_classStatsUpcomingHint()}</span>
+                {:else if assignment.classStats}
+                  {assignment.classStats.avgScore ?? "—"}
+                {:else if assignment.myStatus}
+                  {assignment.myStatus.score} / {assignment.myStatus.totalPoints}
+                {/if}
+              {/snippet}
+            </AssessmentRow>
           {/each}
         </div>
       {/if}
@@ -369,73 +322,47 @@
       {:else}
         <div class="grid gap-3">
           {#each exams as exam (exam.id)}
-            {@const badge = examStatusBadge(exam.status)}
-            <a
+            <AssessmentRow
               href={`/exams/${exam.id}`}
-              class="grid grid-cols-[1fr_auto_auto] items-center gap-6 rounded-xl border bg-[color:var(--color-panel)] px-6 py-4 text-foreground no-underline transition-[transform,box-shadow,border-color] duration-fast ease-out-soft hover:translate-x-[3px] hover:border-border-strong hover:shadow-rest {exam.status ===
-              'draft'
-                ? 'border-dashed bg-transparent'
-                : 'border-border'}"
+              kind="exam"
+              typeLabel={m.examDetail_typeLabel()}
+              context={isManager
+                ? `${m.courseOverview_problemCount({ count: exam.problemCount })} · ${scoringLabel(exam.scoringMode)}`
+                : scoringLabel(exam.scoringMode)}
+              title={exam.title}
+              status={examRowStatus[exam.status]}
+              startsAt={exam.startsAt}
+              endsAt={exam.endsAt}
+              timingLabel={exam.status === "upcoming"
+                ? m.contestDetail_clockUntilStart()
+                : exam.status === "running"
+                  ? m.activityVisual_untilEnd()
+                  : undefined}
+              footLabel={exam.status === "draft"
+                ? undefined
+                : isManager && exam.registeredCount !== null
+                  ? m.courseOverview_registered()
+                  : exam.myStatus
+                    ? m.courseOverview_scoreCaption()
+                    : undefined}
             >
-              <div class="min-w-0">
-                <div class="font-semibold tracking-[-0.005em]">{exam.title}</div>
-                <div
-                  class="mt-1.5 flex items-center gap-2.5 font-mono text-caption text-muted-foreground tabular-nums"
-                >
-                  {#if exam.startsAt && exam.endsAt}
-                    <span>{formatTimeRangeCompact(exam.startsAt, exam.endsAt)}</span>
-                    {#if exam.durationMinutes !== null}
-                      <span class="opacity-60">·</span>
-                      <span>
-                        {m.courseOverview_durationMinutes({
-                          count: exam.durationMinutes,
-                        })}
-                      </span>
-                    {/if}
-                  {:else}
-                    <span class="opacity-60">{m.courseOverview_draftNoSchedule()}</span>
-                  {/if}
-                </div>
-                <div class="mt-2 flex items-center gap-3 text-caption text-muted-foreground">
-                  <span>
-                    {#if isManager}
-                      {m.courseOverview_problemCount({ count: exam.problemCount })} ·
-                    {/if}
-                    {scoringLabel(exam.scoringMode)}
-                  </span>
-                  <span
-                    class="inline-block h-[3px] w-[3px] rounded-full bg-muted-foreground"
-                    aria-hidden="true"
-                  ></span>
-                  <Badge variant={badge.variant} dot={badge.dot} size="sm">{badge.label}</Badge>
-                </div>
-              </div>
-              <div class="text-right font-mono text-caption text-muted-foreground tabular-nums">
-                {#if isManager && exam.registeredCount !== null && exam.totalStudents !== null}
-                  <span class="block text-body-lg font-medium text-foreground">
-                    {exam.registeredCount}/{exam.totalStudents}
-                  </span>
-                  {m.courseOverview_registered()}
-                {:else if !isManager && exam.myStatus}
-                  <span class="block text-body-lg font-medium text-foreground">
-                    {exam.myStatus.score}/{exam.myStatus.totalPoints}
-                  </span>
-                  {m.courseOverview_scoreCaption()}
-                {:else}
-                  <span class="block text-body-lg font-medium text-foreground"> — </span>
-                  {#if exam.status === "upcoming"}
-                    {m.courseOverview_examUpcomingHint()}
-                  {:else if exam.status === "running"}
-                    {m.courseOverview_examRunningHint()}
-                  {:else if exam.status === "draft"}
-                    {m.courseOverview_classStatsDraftHint()}
-                  {:else}
-                    {m.courseOverview_examEndedHint()}
-                  {/if}
+              {#snippet timing()}
+                {#if exam.status === "upcoming" && exam.startsAt}
+                  <Countdown iso={exam.startsAt} isCompact />
+                {:else if exam.status === "running" && exam.endsAt}
+                  <Countdown iso={exam.endsAt} isCompact />
                 {/if}
-              </div>
-              <ChevronRight class="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-            </a>
+              {/snippet}
+              {#snippet foot()}
+                {#if exam.status === "draft"}
+                  <span class="sr-only">{m.statusPill_exam_draft()}</span>
+                {:else if isManager && exam.registeredCount !== null}
+                  {exam.registeredCount}/{exam.totalStudents}
+                {:else if exam.myStatus}
+                  {exam.myStatus.score} / {exam.myStatus.totalPoints}
+                {/if}
+              {/snippet}
+            </AssessmentRow>
           {/each}
         </div>
       {/if}

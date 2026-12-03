@@ -6,7 +6,7 @@ Visual system and UI conventions for `apps/web`, plus the domain error-handling 
 
 - `apps/web/src/app.css` — all tokens (`:root`, `.dark`), `@theme inline` mapping, keyframes, base layer, utility classes
 - `apps/web/src/lib/components/primitives/ui/` — styled primitives (Bits UI wrappers and custom)
-- `apps/web/src/lib/components/primitives/visual/` — `GlassPanel`, `TabStrip`, `FilterTabs`, `StatRail`, `StatTile`, `Countdown`, `Crumbs`, `DifficultyTick`, `DotGrid`, `RankBadge`
+- `apps/web/src/lib/components/primitives/visual/` — `GlassPanel`, `TabStrip`, `FilterTabs`, `Countdown`, `Crumbs`, `DifficultyTick`, `DotGrid`, `RankBadge`
 - `apps/web/src/lib/components/primitives/layout/` — `PageHeader`, `PageHero`, `PageContainer`, `MarkdownRenderer`, `ThemeToggle`, `Footer`
 - `apps/web/src/lib/components/features/coursework/` — assessment surfaces, `StatusPill`, `type-accent.ts`
 - `apps/web/src/lib/utils/verdict-style.ts`, `css.ts` (`cn()`), `monaco-themes.ts`
@@ -129,9 +129,11 @@ Keyframes: `fade-up`, `fade-in`, `pulse-soft`, `shimmer`, `pulse-dot`, `marquee`
 
 Assignment, exam and contest pages share one grammar:
 
-- Detail pages: `AssessmentHero` (`GlassPanel`, type eyebrow with tinted icon badge, title, summary, `badges` / `actions` snippets, corner wash) then a `StatRail` of four `StatTile`s — assignment: due countdown, progress, score, languages; exam: time, duration, total points, score or security; contest: time, participants, scoring, scoreboard.
+- Detail pages: `AssessmentHero` holds the title and summary on the left and a full-height `HeroSchedule` timeline on the right. `HeroStatus` sits at the bottom left with one clock (the countdown or date that matters now) and, for assignments and exams, the score as `earned/total` (`–` when there is no score). Contests list participants, scoring and scoreboard mode under the clock instead of a score.
+- `HeroSchedule` is a borderless vertical timeline of start, deadline and, when late submission is allowed, final close. The line fills and a marker moves with server time; exams label the first segment with the duration. A draft's timeline is neutral and unfilled.
+- Drafts are drawn, not labelled: a dashed `border-border-strong` outline on a plain panel, without the type stripe or wash, on every draft surface (assessment heroes and rows, contest list rows, My Problems cards, admin announcements). Status text stays available to screen readers through `sr-only`.
 - List pages: `AssessmentRow` glass strips (`shadow-rest`, `hover-lift`, `StatusPill`, mono type eyebrow) in a `grid gap-2`; `AssignmentCard`, `ExamRow`, `ContestPoster`, `ContestRowPast` delegate to it.
-- Every surface carries a 6px (`w-1.5`) left stripe in the type-accent color.
+- Every published surface carries a 6px (`w-1.5`) left stripe in the type-accent color.
 - Manage tabs: see `AssessmentManageTabs` in [Frontend Surface](FRONTEND.md#shared-ui-contracts).
 
 ### Markdown and email

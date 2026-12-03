@@ -45,7 +45,12 @@
             {
               key: "upcoming",
               label: m.assignmentsList_tabUpcoming(),
-              items: assignments.filter((a) => a.status === "upcoming" || a.status === "draft"),
+              items: assignments.filter((a) => a.status === "upcoming"),
+            },
+            {
+              key: "draft",
+              label: m.statusPill_exam_draft(),
+              items: assignments.filter((a) => a.status === "draft"),
             },
             {
               key: "closed",

@@ -9,6 +9,7 @@
     durationMinutes: number | null;
     scoringMode: "problem_count" | "weighted_count" | "point_sum";
     totalPoints?: number;
+    classStats?: { avgScore: number | null } | null;
     myStatus: { score: number; totalPoints: number } | null;
   }
 
@@ -43,6 +44,16 @@
   status={pillStatus(exam.status)}
   startsAt={exam.startsAt}
   endsAt={exam.endsAt}
+  timingLabel={exam.status === "upcoming"
+    ? m.contestDetail_clockUntilStart()
+    : exam.status === "running"
+      ? m.activityVisual_untilEnd()
+      : undefined}
+  footLabel={exam.status === "draft"
+    ? undefined
+    : exam.classStats
+      ? m.results_avgLabel()
+      : m.assignmentDetail_metaScore()}
   {showStatusIcon}
   {delay}
 >
@@ -54,7 +65,11 @@
     {/if}
   {/snippet}
   {#snippet foot()}
-    {#if exam.myStatus}
+    {#if exam.status === "draft"}
+      <span class="sr-only">{m.statusPill_exam_draft()}</span>
+    {:else if exam.classStats}
+      {exam.classStats.avgScore ?? "—"}
+    {:else if exam.myStatus}
       {exam.myStatus.score} / {exam.myStatus.totalPoints}
     {:else if exam.totalPoints != null}
       — / {exam.totalPoints}

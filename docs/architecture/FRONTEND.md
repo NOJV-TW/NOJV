@@ -64,6 +64,7 @@ Solve pages all render `ProblemSolveView` via `loadProblemSolveData` in `lib/ser
 | `/submissions/[submissionId]`                      | Verdict, subtask tree, source; staff review and student self-view                                                                                |
 | `/courses`                                         | Enrolled / Managing tabs; effective admins redirect to `/admin/courses`                                                                          |
 | `/courses/new`                                     | Teacher / admin                                                                                                                                  |
+| `/courses/new/from/[courseId]`                     | Teacher / admin: new-term schedule preview ([copy contract](../features/copy-course.md))                                                         |
 | `/courses/[courseId]`                              | Course home; sub-pages `settings`, `members`, `analytics`, `grades`, `problems`, `assignments[/new]`, `exams[/new]`; read-only when archived     |
 | `/courses/[courseId]/problems`                     | Course problem library (add from personal private or public problems)                                                                            |
 | `/courses/[courseId]/grades`                       | Gradebook: staff see all students + CSV export; students see their own row                                                                       |
@@ -194,7 +195,7 @@ Security headers, CSP and exam rules are specified in [Security Requirements](..
 - `MatrixView`: one grade matrix for contests, assignments and exams. Assignments and exams open `ScoreOverrideDrawer` (override + feedback lists/forms) from a cell; contests are read-only (ASM-17).
 - `AuditTimeline`: merged lifecycle, override and rejudge feed on the Audit tab (contests: rejudge only).
 - `ExamProctoringTab`: exam proctoring roster (sessions, IP violations, temporary passwords) with column-header filters (Bound IP when IP binding is on) and, when page lock is on, a leave-attempts sort (most first by default). `PlagiarismPairDiff`: pair diff page.
-- `AssessmentHero` + `StatRail`/`StatTile` for detail pages, `AssessmentRow` for lists; visuals in [Design Rules](DESIGN.md#assessment-surfaces).
+- `AssessmentHero` with `HeroStatus` and `HeroSchedule` for detail pages, `AssessmentRow` for lists; visuals in [Design Rules](DESIGN.md#assessment-surfaces).
 - Table filters and sorts: `TableTextColumnFilter`, `TableSelectColumnFilter` (Bits UI menus) and `TableSortButton` (UI-12; conventions in [Design Rules](DESIGN.md#components)); filter headers stay visible on empty results; tables scroll horizontally on narrow screens.
 - `ImageDropZone` for Markdown textareas (problem statement fields, announcements); `TagSelect` for problem tags.
 - `Skeleton` / `SkeletonTable` for loading states.

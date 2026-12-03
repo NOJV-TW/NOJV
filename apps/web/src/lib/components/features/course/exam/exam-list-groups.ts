@@ -5,7 +5,7 @@ export interface ExamListGroup<T extends { status: ExamListStatus }> {
   items: T[];
 }
 
-const GROUP_ORDER: readonly ExamListStatus[] = ["draft", "running", "upcoming", "ended"];
+const GROUP_ORDER: readonly ExamListStatus[] = ["running", "upcoming", "draft", "ended"];
 
 export function groupExamRows<T extends { status: ExamListStatus }>(
   exams: readonly T[],
