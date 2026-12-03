@@ -376,7 +376,7 @@
     </label>
   {/if}
 
-  <SamplesEditor bind:samples {judgeType} />
+  <SamplesEditor bind:samples {judgeType} {problemId} />
 
   <button
     type="button"

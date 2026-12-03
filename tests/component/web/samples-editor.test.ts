@@ -87,15 +87,19 @@ describe("SamplesEditor", () => {
     target.remove();
   });
 
-  it("edits the explanation as markdown with a preview toggle but no image upload", async () => {
+  it("edits the explanation as markdown with image upload and a preview toggle", async () => {
     const { target, component, samples } = mountEditor("standard");
 
     const label = labelled(target, m.admin_sampleExplanation())!;
     const field = label.querySelector("textarea")!;
     expect(field.value).toBe("**$n$** is small");
 
-    expect(label.querySelector(`button[aria-label="${m.imageUpload_button()}"]`)).toBeNull();
-    expect(label.querySelector(`button[aria-label="${m.imageUpload_fromUrl()}"]`)).toBeNull();
+    expect(
+      label.querySelector(`button[aria-label="${m.imageUpload_button()}"]`),
+    ).not.toBeNull();
+    expect(
+      label.querySelector(`button[aria-label="${m.imageUpload_fromUrl()}"]`),
+    ).not.toBeNull();
     label
       .querySelector<HTMLButtonElement>(`button[aria-label="${m.imageUpload_preview()}"]`)!
       .click();

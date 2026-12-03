@@ -15,9 +15,10 @@
   interface Props {
     samples: Sample[];
     judgeType?: JudgeType | undefined;
+    problemId?: string | undefined;
   }
 
-  let { samples = $bindable([]), judgeType }: Props = $props();
+  let { samples = $bindable([]), judgeType, problemId }: Props = $props();
 
   const uid = $props.id();
   const interactorHelpId = `${uid}-interactor-help`;
@@ -135,8 +136,8 @@
             <span>{m.admin_sampleExplanation()}</span>
             <ImageDropZone
               class="{inputClassName} min-h-16 resize-y"
-              imageUpload={false}
               maxlength={5000}
+              {problemId}
               placeholder={m.admin_sampleExplanationPlaceholder()}
               bind:value={
                 () => sample.explanation ?? "", (value) => updateExplanation(index, value)

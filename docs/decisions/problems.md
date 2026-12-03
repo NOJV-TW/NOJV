@@ -62,6 +62,7 @@ Editors upload a file or explicitly import an external URL via `POST /api/proble
 - Rule: png, jpeg, gif and webp only, at most 5 MB, magic bytes checked, problem-edit permission required.
 - Rule: problem image paths are publicly readable; never store secret material there.
 - Rule: existing images are inventoried before new uploads. Preserve existing over-quota content and reject increases; do not infer that removing a Markdown reference makes an image safe to delete. Forks share object keys and copy ownership records so deleting the source does not delete a fork's images.
+- Rule: the inventory and the dependent search read every Markdown field that takes problem image uploads: the statement fields, testcase-set and workspace-file descriptions, and sample explanations. Add a field to both before enabling upload on it.
 - Rule: user content images have a 50 MiB combined budget. Avatars are WebP, at most 1 MiB, with one current version and at most one replacement awaiting cleanup.
 - Rejected: unlimited image uploads; charging the first reader for a permanent external-image cache; deleting existing content just to satisfy the new budget.
 - Code: `packages/storage/src/images.ts`, `apps/web/src/routes/api/problems/[id]/images/+server.ts`
