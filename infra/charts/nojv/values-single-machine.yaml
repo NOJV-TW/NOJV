@@ -1,18 +1,18 @@
 release:
   # build-images.yml replaces this with the commit selected by the release tag.
-  sourceSha: ""
+  sourceSha: e40b7c4ae0edf1aa2be4fc398536bc82f0ebc106
 
 image:
   registry: ghcr.io
   repositoryPrefix: nojv-tw
-  tag: latest # Replaced with the stable vX.Y.Z release tag before Flux deploys.
+  tag: v1.4.0
   # The release workflow replaces these with Buildx's registry-returned digests
   # on the deploy branch. Empty values intentionally make direct renders fail.
   digests:
-    web: ""
-    worker: ""
-    sandbox: ""
-    migrator: ""
+    web: sha256:ed986da521c4bdcfd5666b80d37ab7c24924f724c35a92a9c718cd4641ada065
+    worker: sha256:b6d044d3e63bff9034d0cb2007e31a5a6e794febf7ada97bc22dd6d5759d8866
+    sandbox: sha256:bf3766f4e396105025d18e729f889f1f8015e239503e966eda7428a1156ec3b3
+    migrator: sha256:f12ce2ebd103d3b24ea2815a1fbbc0393529a1e3d67c7435ac592c4fac0335d1
   repositories:
     web: nojv-web
     worker: nojv-worker
@@ -86,7 +86,7 @@ seed:
 migrator:
   # build-images.yml sets this to false when the release adds no migration, so
   # the upgrade rolls out without draining the workloads.
-  releaseWindow: true
+  releaseWindow: false
 
 web:
   replicas: 1
