@@ -344,6 +344,48 @@ describe("owned image quota and durable cleanup", () => {
     ).resolves.toEqual(Buffer.from("123"));
   });
 
+  it("pins an image a legacy problem references only from a sample explanation", async () => {
+    const author = await createTestUser({ platformRole: "teacher" });
+    const source = await createTestProblem({
+      authorId: author.id,
+      status: "draft",
+      visibility: "private",
+    });
+    const key = `problems/${source.id}/images/graph.png`;
+    const pointer = await objects.putImmutableObject(
+      objects.createStorageClient(),
+      key,
+      Buffer.from("456"),
+    );
+    const legacy = await db.problem.create({
+      data: {
+        authorId: author.id,
+        title: "Legacy sample explanation",
+        status: "draft",
+        visibility: "private",
+        timeLimitMs: 1000,
+        memoryLimitMb: 256,
+        samples: [
+          {
+            input: "1 2",
+            output: "3",
+            explanation: `![graph](/api/storage/problem-images/${source.id}/graph.png)`,
+          },
+        ],
+      },
+    });
+    await problemDomain.deleteProblemRecord(actorOf(author), source.id);
+    expect(
+      await db.uploadedImage.findUnique({
+        where: { problemId_key: { problemId: legacy.id, key } },
+      }),
+    ).toMatchObject({ ready: true, size: 3 });
+    await cleanupUnreferencedStorageObject({ pointer });
+    await expect(
+      objects.getVerifiedObject(objects.createStorageClient(), pointer),
+    ).resolves.toEqual(Buffer.from("456"));
+  });
+
   it("rejects unauthorized target access before inventorying private source objects", async () => {
     const owner = await createTestUser({ platformRole: "teacher" });
     const student = await createTestUser();

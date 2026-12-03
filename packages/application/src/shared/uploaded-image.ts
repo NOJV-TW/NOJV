@@ -172,6 +172,18 @@ export function referencedProblemImageKeys(markdown: readonly string[]): string[
   return [...keys];
 }
 
+function sampleExplanations(samples: unknown): string[] {
+  if (!Array.isArray(samples)) return [];
+  return samples.flatMap((sample: unknown) =>
+    typeof sample === "object" &&
+    sample !== null &&
+    "explanation" in sample &&
+    typeof sample.explanation === "string"
+      ? [sample.explanation]
+      : [],
+  );
+}
+
 export async function ensureProblemImageInventory(problemId: string): Promise<void> {
   const problem = await prismaAdapterClient.problem.findUnique({
     where: { id: problemId },
@@ -190,6 +202,7 @@ export async function ensureProblemImageInventory(problemId: string): Promise<vo
     problem.statement?.interactionFormat ?? "",
     ...problem.testcaseSets.map(({ description }) => description),
     ...problem.workspaceFiles.map(({ description }) => description),
+    ...sampleExplanations(problem.samples),
   ];
   const inventory = await listImageObjectInventory(storage(), `problems/${problemId}/images/`);
   const known = new Set(inventory.map(({ pointer }) => pointer.key));
@@ -306,6 +319,18 @@ export async function ensureProblemImageDependents(problemId: string): Promise<v
       },
       select: { id: true },
     });
+    if (urls.length > 0) {
+      dependents.push(
+        ...(await prismaAdapterClient.$queryRaw<{ id: string }[]>`
+          SELECT id FROM "Problem"
+          WHERE "imageInventoryComplete" = false
+            AND EXISTS (
+              SELECT 1 FROM unnest(${urls}::text[]) AS url
+              WHERE position(url IN samples::text) > 0
+            )
+        `),
+      );
+    }
     for (const dependent of dependents) {
       await ensureProblemImageInventory(dependent.id);
       queue.push(dependent.id);
