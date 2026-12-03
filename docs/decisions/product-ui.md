@@ -222,3 +222,13 @@ One singleton driver.js engine serves student and teacher registries (teacher ke
 - Rule: on claim failure the client fails quietly with no fallback; only stored student/teacher roles can claim; manual replay keeps in-memory session progress only.
 - Rule: steps silently skip missing anchors, so verify new anchors manually.
 - Code: `apps/web/src/lib/onboarding/engine.ts`, `apps/web/src/routes/api/account/onboarding-tour`, `packages/db/prisma/schema/auth.prisma`
+
+### UI-23 Drafts are dashed outlines; a detail hero is one clock, a score and a timeline
+
+**Decided:** 2026-12 · **Source:** [#686](https://github.com/NOJV-TW/NOJV/pull/686)
+
+The 1.4 pass keeps the 1.3 palette and tokens and changes layout only. Assignment, exam and contest detail heroes show the one time that matters now and the score at the bottom left, and a full-height timeline on the right that fills as the server clock advances; duration and late-collection rules sit on the timeline. Draft state is a dashed outline on every draft surface instead of a badge, so state reads from shape and the status text is kept for screen readers only. A draft exam shows managers a Publish exam link where the clock would be.
+
+- Rejected: a row of four stat tiles under the hero (`StatRail`/`StatTile`, removed); status and draft badges; a per-problem progress bar and allowed languages in the hero; a separate draft-guidance panel under the exam hero; a new palette.
+- Rule: a new draft surface uses the dashed outline and drops the type stripe; do not add a draft badge.
+- Code: `apps/web/src/lib/components/features/coursework/AssessmentHero.svelte`, `HeroStatus.svelte`, `HeroSchedule.svelte`

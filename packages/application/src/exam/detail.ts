@@ -74,6 +74,7 @@ export interface ExamDetailPage {
   totalStudents: number | null;
   viewerScore: number | null;
   totalPoints: number;
+  allowedLanguages: Language[];
   gradingRevision: number;
   gradingPending: boolean;
   roster: ExamRosterEntry[] | null;
@@ -277,6 +278,7 @@ export async function getExamDetailPage(
     totalStudents: options.isManager ? students.length : null,
     viewerScore: viewerTotalScore,
     totalPoints,
+    allowedLanguages: exam.allowedLanguages,
     gradingRevision: exam.gradingRevision,
     gradingPending: (await gradingRepo.countPendingExam(exam.id, exam.gradingRevision)) > 0,
     roster: rosterMapped,

@@ -3,6 +3,7 @@ import { courseMembershipRepo, examRepo, ipViolationLogRepo } from "@nojv/db";
 import type { ActorContext } from "../shared/actor-context";
 import { ForbiddenError, NotFoundError } from "../shared/errors";
 import { aggregateExamClassStats, aggregateExamMyStatus } from "../shared/list-aggregations";
+import type { ClassStats, MyStatus } from "../shared/list-aggregations";
 import { canManageExam } from "./permissions";
 
 export type ExamStatusFilter = "all" | "upcoming" | "running" | "ended" | "draft";
@@ -19,21 +20,16 @@ export interface ExamListRow {
   id: string;
   title: string;
   status: ExamRowStatus;
-  startsAt: string | null;
-  endsAt: string | null;
+  startsAt: string;
+  endsAt: string;
   durationMinutes: number | null;
   scoringMode: "problem_count" | "point_sum";
   problemCount: number;
   proctoring: ExamProctoring;
   registeredCount: number | null;
   totalStudents: number | null;
-  classStats: { submittedUsers: number; totalStudents: number; avgScore: number } | null;
-  myStatus: {
-    solved: number;
-    total: number;
-    score: number;
-    totalPoints: number;
-  } | null;
+  classStats: ClassStats | null;
+  myStatus: MyStatus | null;
 }
 
 export interface ExamListCounts {
@@ -95,9 +91,9 @@ function mapExamRow(
     id: raw.id,
     title: raw.title,
     status,
-    startsAt: status === "draft" ? null : raw.startsAt.toISOString(),
-    endsAt: status === "draft" ? null : raw.endsAt.toISOString(),
-    durationMinutes: status === "draft" ? null : durationMinutes,
+    startsAt: raw.startsAt.toISOString(),
+    endsAt: raw.endsAt.toISOString(),
+    durationMinutes,
     scoringMode: raw.scoringMode,
     problemCount: raw._count.problems,
     proctoring: {

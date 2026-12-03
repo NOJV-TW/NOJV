@@ -21,13 +21,11 @@
   import AssessmentHero from "#lib/components/features/coursework/AssessmentHero.svelte";
   import LateSubmissionSummary from "#lib/components/features/course/LateSubmissionSummary.svelte";
   import HeroSchedule from "#lib/components/features/coursework/HeroSchedule.svelte";
-  import StatRail from "#lib/components/primitives/visual/StatRail.svelte";
-  import StatTile from "#lib/components/primitives/visual/StatTile.svelte";
+  import HeroStatus from "#lib/components/features/coursework/HeroStatus.svelte";
   import StatusPill from "#lib/components/features/coursework/StatusPill.svelte";
   import Countdown from "#lib/components/primitives/visual/Countdown.svelte";
   import DifficultyTick from "#lib/components/primitives/visual/DifficultyTick.svelte";
   import { deriveAssignmentLiveStatus } from "#lib/utils/assignment-status.js";
-  import { languageLabel } from "@nojv/core";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
@@ -155,6 +153,7 @@
     title={detail.title}
     summary={detail.summary}
     summaryId={`assignment-summary-${detail.id}`}
+    draft={detail.status === "draft"}
   >
     {#snippet aside(accent)}
       {#if detail.opensAt && targetIso}
@@ -164,11 +163,24 @@
           endIso={targetIso}
           startLabel={m.schedule_opens()}
           endLabel={m.lateSubmission_dueLabel()}
-        />
+          finalIso={detail.dueAt && detail.closesAt && detail.closesAt > detail.dueAt
+            ? detail.closesAt
+            : null}
+          finalLabel={m.lateSubmission_finalLabel()}
+          inactive={detail.status === "draft"}
+        >
+          {#snippet finalNote()}
+            <LateSubmissionSummary
+              dueAt={detail.dueAt}
+              finalAt={detail.closesAt}
+              latePenalty={detail.latePenalty}
+            />
+          {/snippet}
+        </HeroSchedule>
       {/if}
     {/snippet}
     {#snippet badges()}
-      <StatusPill {status} type="assignment" />
+      <span class="sr-only"><StatusPill {status} type="assignment" /></span>
       {#if data.mode === "teacher"}
         <span
           class="inline-flex items-center rounded-full px-2.5 py-1 text-micro font-mono uppercase tracking-wider"
@@ -178,40 +190,16 @@
         </span>
       {/if}
     {/snippet}
-    {#snippet meta()}
-      <StatRail>
-        <StatTile
-          embedded
-          label={detail.dueAt
-            ? m.assignmentDetail_metaDueAt()
-            : m.assignmentDetail_metaClosesAt()}
-        >
-          {#snippet value()}<Countdown iso={targetIso} />{/snippet}
-        </StatTile>
-        <StatTile embedded label={m.assignmentDetail_metaProgress()}>
-          {#snippet value()}
-            {solved}<span class="text-muted-foreground">
-              /{m.assignmentDetail_problemsCountWithUnit({ count: detail.problemCount })}
-            </span>
-          {/snippet}
-        </StatTile>
-        <StatTile embedded label={m.assignmentDetail_metaScore()}>
-          {#snippet value()}
-            {myScore}<span class="text-muted-foreground">/{detail.totalPoints}</span>
-          {/snippet}
-        </StatTile>
-        <StatTile embedded label={m.assignmentDetail_metaAllowedLanguages()}>
-          {#snippet value()}
-            <span class="text-title-sm">
-              {#if detail.allowedLanguages.length > 0}
-                {detail.allowedLanguages.map(languageLabel).join(" / ")}
-              {:else}
-                {m.assignmentDetail_metaAttemptsUnlimited2()}
-              {/if}
-            </span>
-          {/snippet}
-        </StatTile>
-      </StatRail>
+    {#snippet info()}
+      <HeroStatus
+        clockLabel={detail.dueAt
+          ? m.assignmentDetail_metaDueAt()
+          : m.assignmentDetail_metaClosesAt()}
+        score={data.mode === "teacher" ? null : myScore}
+        total={detail.totalPoints}
+      >
+        {#snippet clock()}<Countdown iso={targetIso} />{/snippet}
+      </HeroStatus>
     {/snippet}
   </AssessmentHero>
 
@@ -223,12 +211,6 @@
       {m.course_archivedReadOnly()}
     </p>
   {/if}
-
-  <LateSubmissionSummary
-    dueAt={detail.dueAt}
-    finalAt={detail.closesAt}
-    latePenalty={detail.latePenalty}
-  />
 
   {#if data.mode === "student"}
     <GlassPanel class="overflow-hidden">

@@ -184,7 +184,9 @@
       <div class="space-y-3">
         {#each data.announcements as ann (ann.id)}
           <article
-            class="rounded-md border border-border bg-[color:var(--color-panel-strong)] backdrop-blur-sm"
+            class="rounded-md border bg-[color:var(--color-panel-strong)] backdrop-blur-sm {ann.published
+              ? 'border-border'
+              : 'border-dashed border-border-strong'}"
             class:px-5={editingId === ann.id}
             class:py-4={editingId === ann.id}
           >
@@ -314,9 +316,7 @@
                       {/if}
                       <span class="truncate">{ann.title}</span>
                       {#if !ann.published}
-                        <Badge variant="outline" size="xs">
-                          {m.admin_announcementsDraft()}
-                        </Badge>
+                        <span class="sr-only">{m.admin_announcementsDraft()}</span>
                       {/if}
                       <Badge variant={audienceBadgeVariant(ann.audience)} size="xs">
                         {audienceLabel(ann.audience)}

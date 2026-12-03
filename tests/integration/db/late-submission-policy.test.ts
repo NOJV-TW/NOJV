@@ -1,3 +1,4 @@
+import { rolloverTarget } from "../../fixtures/course-rollover";
 import { readFileSync } from "node:fs";
 import { splitStatements } from "../../setup/sql-statements";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -247,10 +248,11 @@ describe("shared late submission policy", () => {
     expect(exam.examPasswordEnabled).toBe(true);
     expect(exam.dueAt).toEqual(due);
     expect(exam.adjustmentRules).toEqual([rule]);
+    const preview = await courseDomain.getCopyCoursePreview(actor(teacher), course.id);
     const copied = await courseDomain.copyCourse(
       actor(teacher),
       course.id,
-      "Copied late policy",
+      rolloverTarget("Copied late policy", preview.scheduleRevision),
     );
     const copiedExam = await testPrisma.exam.findFirstOrThrow({
       where: { courseId: copied.newCourseId },

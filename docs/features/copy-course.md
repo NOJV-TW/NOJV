@@ -1,6 +1,6 @@
 # Feature: Copy Course
 
-Acceptance spec for `copyCourse`: a single-transaction clone of a course's structure (assignments, exams and their problem attachments) into a new course owned by the actor, without roster, submissions or history. Started from the course Settings tab.
+Acceptance spec for `copyCourse`: a single-transaction clone of a course's structure (assignments, exams and their problem attachments) into a new course owned by the actor, without roster, submissions or history. Teachers start from Create course or from the source course’s Settings tab. Both open the same new-term schedule preview.
 
 ## Key code
 
@@ -9,7 +9,7 @@ Acceptance spec for `copyCourse`: a single-transaction clone of a course's struc
 - `packages/application/src/course/queries.ts` — `getCopyCoursePreview`
 - `packages/application/src/problem/fork.ts` — `resolveActivityProblems`
 - `packages/core/src/schemas/course.ts` — `copyCourseSchema`
-- `apps/web/src/routes/(app)/courses/[courseId]/settings/+page.server.ts` — `copyCourse` action
+- `apps/web/src/routes/(app)/courses/new/from/[courseId]/+page.server.ts` — authorized preview and rate-limited course creation
 - Tests: `tests/unit/application/course-copy.test.ts`
 
 ## Problem ownership
@@ -26,7 +26,7 @@ Rules from PRB-10.
 
 | Target              | Values                                                                                                                                                                                                                                                |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Course`            | `title = newTitle.trim()`, source `description`, `academicYear` and `semester` when set, `ownerId = actor`, not archived                                                                                                                              |
+| `Course`            | `title = newTitle.trim()`, source `description`, selected target `academicYear` and `semester`, `ownerId = actor`, not archived                                                                                                                       |
 | `CourseMembership`  | exactly one: actor as `teacher`, `status: active`, `addedByUserId = actor`                                                                                                                                                                            |
 | `Assessment`        | every source assignment as `draft`, `createdByUserId = actor`, new id; `title`, `summary`, `allowedLanguages`, `opensAt`, `dueAt`, `closesAt`, `totalPoints`, `maxAttemptsPerDay`, `attemptResetMinuteOfDay`, `adjustmentRules`                       |
 | `Exam`              | every source exam as `draft`, `createdByUserId = actor`, new id; `title`, `summary`, `startsAt`, `dueAt`, `endsAt`, `adjustmentRules`, `totalPoints`, `allowedLanguages`, `scoringMode`, `scoreboardMode`, `submitCooldownSec`, all proctoring fields |
@@ -44,8 +44,15 @@ Not copied: other memberships, library-only problems, submissions, participation
 
 ### Validation
 
-- `newTitle` is required and trimmed: blank → `ValidationError("New course title is required.")`; over 120 characters → `ValidationError("New course title must be 120 characters or fewer.")`.
+- The new title must contain 3–120 characters after trimming.
 - Unknown source: `NotFoundError(\`Course not found: ${sourceCourseId}\`)`.
+
+### Schedule preview
+
+- The preview lists each activity’s source opening, due and hard-close dates alongside its proposed dates in Taipei time.
+- Selecting corresponding days in both terms shifts all activity dates by their calendar-day difference. Each activity accepts a separate signed day adjustment; durations, late windows, times of day and absent optional due dates are preserved.
+- Teachers explicitly select the target term. An empty source course skips the scheduling controls.
+- The copy transaction compares the reviewed activity IDs, titles, attachment counts and schedule timestamps with the locked source activities. A changed schedule returns 409 and requires a new preview.
 
 ### Result
 
@@ -56,4 +63,4 @@ Not copied: other memberships, library-only problems, submissions, participation
 ### Concurrency and route
 
 - The source `Course` row is locked before authorization and reads, so concurrent copies serialize and each creates its own target course.
-- The Settings action is rate limited (`withAction`), validates the title with `copyCourseSchema` (400 `invalid_title` on failure), and redirects 303 to `/courses/${newCourseId}/settings`.
+- The creation action validates the term, schedule and title with `copyCourseSchema`. It returns 400 for invalid input and redirects to the new course overview on success.

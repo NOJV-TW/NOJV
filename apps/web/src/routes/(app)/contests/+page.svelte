@@ -22,7 +22,10 @@
   type Contest = (typeof data)["participable"][number];
 
   function decorate(c: Contest) {
-    const status = contestStatusFor(c.startsAt, c.endsAt);
+    const status =
+      "visibility" in c && c.visibility === "draft"
+        ? ("draft" as const)
+        : contestStatusFor(c.startsAt, c.endsAt);
     return {
       raw: c,
       status,
@@ -42,6 +45,7 @@
       .sort((a, b) => new Date(a.raw.startsAt).getTime() - new Date(b.raw.startsAt).getTime()),
   );
   const past = $derived(all.filter((x) => x.status === "ended"));
+  const drafts = $derived(all.filter((x) => x.status === "draft"));
 
   const currentTab = $derived(page.url.searchParams.get("tab") ?? "all");
 
@@ -67,6 +71,7 @@
       [
         { key: "live", label: m.contestsList_tabLive(), items: live, past: false },
         { key: "upcoming", label: m.contestsList_tabUpcoming(), items: upcoming, past: false },
+        { key: "draft", label: m.examsTop_filterDraft(), items: drafts, past: false },
         { key: "ended", label: m.contestsList_tabEnded(), items: past, past: true },
       ] as const
     ).filter((g) => g.items.length > 0),

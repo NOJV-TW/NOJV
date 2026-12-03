@@ -4,6 +4,7 @@ import {
   aggregateAssignmentClassStats,
   aggregateAssignmentMyStatus,
 } from "../shared/list-aggregations";
+import type { ClassStats, MyStatus } from "../shared/list-aggregations";
 
 export type AssignmentsTopStatusFilter = "all" | "open" | "upcoming" | "closed";
 
@@ -15,17 +16,13 @@ export interface AssignmentsTopRow {
   courseTitle: string;
   title: string;
   status: AssignmentsTopStatus;
-  opensAt: string | null;
-  closesAt: string | null;
+  opensAt: string;
+  dueAt: string | null;
+  closesAt: string;
   problemCount: number;
   totalPoints?: number;
-  myStatus: {
-    solved: number;
-    total: number;
-    score: number;
-    totalPoints: number;
-  } | null;
-  classStats: { submittedUsers: number; totalStudents: number; avgScore: number } | null;
+  myStatus: MyStatus | null;
+  classStats: ClassStats | null;
 }
 
 export interface AssignmentsTopCounts {
@@ -63,14 +60,16 @@ function deriveStatus(
 
 function rankRow(
   status: AssignmentsTopStatus,
-  opensAt: Date,
-  closesAt: Date,
+  row: { opensAt: Date; dueAt: Date | null; closesAt: Date },
   now: Date,
 ): number {
-  if (status === "open") return closesAt.getTime() - now.getTime();
-  if (status === "upcoming") return 1_000_000_000_000 + (opensAt.getTime() - now.getTime());
+  if (status === "open") {
+    const deadline = row.dueAt && row.dueAt >= now ? row.dueAt : row.closesAt;
+    return deadline.getTime() - now.getTime();
+  }
+  if (status === "upcoming") return 1_000_000_000_000 + (row.opensAt.getTime() - now.getTime());
   if (status === "draft") return 2_000_000_000_000;
-  return 3_000_000_000_000 - closesAt.getTime();
+  return 3_000_000_000_000 - row.closesAt.getTime();
 }
 
 export async function listAssignmentsAcrossCoursesForUser(
@@ -113,8 +112,9 @@ export async function listAssignmentsAcrossCoursesForUser(
       courseTitle: raw.course.title,
       title: raw.title,
       status,
-      opensAt: status === "draft" ? null : raw.opensAt.toISOString(),
-      closesAt: status === "draft" ? null : raw.closesAt.toISOString(),
+      opensAt: raw.opensAt.toISOString(),
+      dueAt: raw.dueAt?.toISOString() ?? null,
+      closesAt: raw.closesAt.toISOString(),
       problemCount: raw._count.problems,
       totalPoints: Number(raw.totalPoints),
       myStatus: null,
@@ -122,7 +122,7 @@ export async function listAssignmentsAcrossCoursesForUser(
     };
     return {
       row,
-      rank: rankRow(status, raw.opensAt, raw.closesAt, now),
+      rank: rankRow(status, raw, now),
     };
   });
 

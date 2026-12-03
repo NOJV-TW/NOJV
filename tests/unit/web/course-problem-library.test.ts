@@ -4,6 +4,7 @@ import type * as Application from "@nojv/application";
 
 const mocks = vi.hoisted(() => ({
   header: vi.fn(),
+  visibleCounts: vi.fn(),
   library: vi.fn(),
   editable: vi.fn(),
   picker: vi.fn(),
@@ -32,6 +33,7 @@ vi.mock("@nojv/application", async (original) => {
     courseDomain: {
       ...actual.courseDomain,
       getCourseHeaderById: mocks.header,
+      getVisibleCourseActivityCounts: mocks.visibleCounts,
       getCourseProblemLibrary: mocks.library,
       addCourseProblems: mocks.add,
       removeCourseProblem: mocks.remove,
@@ -82,6 +84,10 @@ const courseHeader = {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.header.mockResolvedValue(courseHeader);
+  mocks.visibleCounts.mockImplementation((_id: string, staff: boolean) => ({
+    assessments: staff ? 2 : 0,
+    exams: staff ? 1 : 0,
+  }));
   mocks.library.mockResolvedValue({
     course: { id: "course_1", title: "Course", archived: false },
     problems: [],
@@ -96,7 +102,10 @@ beforeEach(() => {
 
 describe("course library server authorization", () => {
   it("recognizes an active bound TA with a student platform role", async () => {
-    await expect(layoutLoad(event())).resolves.toMatchObject({ isManager: true });
+    await expect(layoutLoad(event())).resolves.toMatchObject({
+      isManager: true,
+      counts: { assignments: 2, exams: 1 },
+    });
     await expect(load(event())).resolves.toMatchObject({ library: { problems: [] } });
     expect(mocks.library).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "u1", platformRole: "student" }),
@@ -115,7 +124,10 @@ describe("course library server authorization", () => {
       memberships: [membership],
     });
     if (membership.role === "student") {
-      await expect(layoutLoad(event())).resolves.toMatchObject({ isManager: false });
+      await expect(layoutLoad(event())).resolves.toMatchObject({
+        isManager: false,
+        counts: { assignments: 0, exams: 0 },
+      });
     } else {
       await expect(layoutLoad(event())).rejects.toMatchObject({ status: 403 });
     }

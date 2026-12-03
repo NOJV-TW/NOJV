@@ -57,7 +57,7 @@ describe("weighted activity list aggregates", () => {
       groupByActivity.mockResolvedValue([]);
       expect(
         (await aggregate([{ id: "a1", courseId: "c1", problemCount: 2 }])).get("a1")?.avgScore,
-      ).toBe(0);
+      ).toBeNull();
     },
   );
   it.each([aggregateAssignmentMyStatus, aggregateExamMyStatus])(
@@ -74,18 +74,39 @@ describe("weighted activity list aggregates", () => {
         },
       ]);
       expect((await aggregate("u1", [{ id: "a1", problemCount: 2 }])).get("a1")).toEqual({
+        hasOverride: true,
         solved: 1,
         total: 2,
         score: 70,
         totalPoints: 100,
       });
       groupByActivity.mockResolvedValue([]);
-      findCourseOverrides.mockResolvedValue([]);
-      expect((await aggregate("u1", [{ id: "a1", problemCount: 2 }])).get("a1")).toEqual({
-        solved: 0,
-        total: 2,
+      expect((await aggregate("u1", [{ id: "a1", problemCount: 2 }])).get("a1")).toMatchObject({
+        score: 40,
+        hasOverride: true,
+      });
+      findCourseOverrides.mockResolvedValue([
+        {
+          assessmentId: "a1",
+          examId: "a1",
+          membership: { userId: "u1" },
+          courseMembershipId: "m1",
+          problemId: "p1",
+          overrideScore: 0,
+        },
+      ]);
+      expect((await aggregate("u1", [{ id: "a1", problemCount: 2 }])).get("a1")).toMatchObject({
         score: 0,
-        totalPoints: 100,
+        hasOverride: true,
+      });
+      findCourseOverrides.mockResolvedValue([]);
+      expect((await aggregate("u1", [{ id: "a1", problemCount: 2 }])).has("a1")).toBe(false);
+      groupByActivity.mockResolvedValue([
+        { assessmentId: "a1", examId: "a1", userId: "u1", problemId: "p1", _max: { score: 0 } },
+      ]);
+      expect((await aggregate("u1", [{ id: "a1", problemCount: 2 }])).get("a1")).toMatchObject({
+        score: 0,
+        hasOverride: false,
       });
     },
   );
@@ -138,7 +159,7 @@ describe("weighted activity list aggregates", () => {
         "u1",
         ["a1", "a2", "a3"].map((id) => ({ id, problemCount: 1 })),
       );
-      expect([...result.values()].map((row) => row.score)).toEqual([90, 70, 0]);
+      expect([...result.values()].map((row) => row.score)).toEqual([90, 70]);
       expect(findCourseOverrides).toHaveBeenCalledWith(type, ["a1", "a2", "a3"], "u1");
       expect(groupByActivity).toHaveBeenCalledTimes(1);
     },

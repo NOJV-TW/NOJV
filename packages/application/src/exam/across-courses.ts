@@ -2,6 +2,7 @@ import { courseMembershipRepo, examRepo } from "@nojv/db";
 import type { ContestScoringMode } from "@nojv/core";
 
 import { aggregateExamMyStatus } from "../shared/list-aggregations";
+import type { MyStatus } from "../shared/list-aggregations";
 
 export type ExamAcrossStatus = "running" | "upcoming" | "ended";
 
@@ -19,12 +20,7 @@ export interface ExamAcrossRow {
   scoringMode: ContestScoringMode;
   problemCount: number;
   totalPoints: number;
-  myStatus: {
-    solved: number;
-    total: number;
-    score: number;
-    totalPoints: number;
-  } | null;
+  myStatus: MyStatus | null;
 }
 
 export interface ExamAcrossCounts {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { Calendar, CalendarCheck2, CalendarClock, ChevronRight, Radio } from "@lucide/svelte";
+  import { CalendarCheck2, CalendarClock, ChevronRight, Pencil, Radio } from "@lucide/svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { cn } from "#lib/utils/css.js";
   import { taipeiWallDate, TAIPEI_ZONE } from "#lib/utils/taipei-time.js";
@@ -12,13 +12,15 @@
     href: string;
     kind: CourseworkKind;
     typeLabel: string;
-    context?: string;
+    context?: string | undefined;
     title: string;
     status: string;
     startsAt?: string | null;
     endsAt?: string | null;
     timing?: Snippet;
+    timingLabel?: string | undefined;
     foot?: Snippet;
+    footLabel?: string | undefined;
     showStatusIcon?: boolean;
     delay?: number;
     class?: string;
@@ -34,7 +36,9 @@
     startsAt,
     endsAt,
     timing,
+    timingLabel,
     foot,
+    footLabel,
     showStatusIcon = true,
     delay = 0,
     class: className,
@@ -89,16 +93,22 @@
 <a
   {href}
   class={cn(
-    "group glass hover-lift relative flex flex-wrap items-center gap-x-5 gap-y-3 overflow-hidden rounded-xl px-5 py-4 text-foreground no-underline shadow-rest",
+    "group hover-lift relative flex flex-wrap items-center gap-x-5 gap-y-3 overflow-hidden rounded-xl px-5 py-4 text-foreground no-underline",
+    "shadow-rest",
+    status === "draft"
+      ? "border border-dashed border-border-strong bg-[color:var(--color-panel)]"
+      : "glass",
     className,
   )}
   style="animation-delay: {delay}ms;"
 >
-  <span
-    class="pointer-events-none absolute inset-y-0 left-0 w-1.5"
-    style="background: {accent};"
-    aria-hidden="true"
-  ></span>
+  {#if status !== "draft"}
+    <span
+      class="pointer-events-none absolute inset-y-0 left-0 w-1.5"
+      style="background: {accent};"
+      aria-hidden="true"
+    ></span>
+  {/if}
 
   {#if showStatusIcon}
     <div class="flex min-w-[2rem] shrink-0 items-center">
@@ -108,7 +118,7 @@
         {:else if status === "ended" || status === "closed" || status === "submitted"}
           <CalendarCheck2 class="size-5 text-muted-foreground" aria-label={statusLabel()} />
         {:else if status === "draft"}
-          <Calendar class="size-5 text-muted-foreground" aria-label={statusLabel()} />
+          <Pencil class="size-5 text-muted-foreground" aria-label={statusLabel()} />
         {:else}
           <CalendarClock class="size-5 text-primary" aria-label={statusLabel()} />
         {/if}
@@ -166,15 +176,25 @@
   </div>
 
   <div class="flex basis-full items-center justify-between gap-4 sm:basis-auto sm:justify-end">
-    <div class="flex min-w-0 items-baseline gap-5 sm:gap-7">
+    <div class="flex min-w-0 items-end gap-5 sm:gap-7">
       {#if timing}
-        <div class="min-w-[8rem] text-right font-mono text-title-sm font-semibold tabular-nums">
-          {@render timing()}
+        <div class="min-w-[8rem] text-right">
+          {#if timingLabel}
+            <div class="text-micro text-muted-foreground">{timingLabel}</div>
+          {/if}
+          <div class="font-mono text-title-sm font-semibold tabular-nums">
+            {@render timing()}
+          </div>
         </div>
       {/if}
       {#if foot}
-        <div class="min-w-[5rem] text-right font-mono text-title-sm font-semibold tabular-nums">
-          {@render foot()}
+        <div class="min-w-[5rem] text-right">
+          {#if footLabel}
+            <div class="text-micro text-muted-foreground">{footLabel}</div>
+          {/if}
+          <div class="font-mono text-title-sm font-semibold tabular-nums">
+            {@render foot()}
+          </div>
         </div>
       {/if}
     </div>

@@ -10,12 +10,11 @@
   import Crumbs from "#lib/components/primitives/visual/Crumbs.svelte";
   import Countdown from "#lib/components/primitives/visual/Countdown.svelte";
   import GlassPanel from "#lib/components/primitives/visual/GlassPanel.svelte";
-  import StatRail from "#lib/components/primitives/visual/StatRail.svelte";
-  import StatTile from "#lib/components/primitives/visual/StatTile.svelte";
   import PageContainer from "#lib/components/primitives/layout/PageContainer.svelte";
   import AssessmentHero from "#lib/components/features/coursework/AssessmentHero.svelte";
   import AssessmentManageTabs from "#lib/components/features/coursework/AssessmentManageTabs.svelte";
   import { parseAssessmentSubTab } from "#lib/components/features/coursework/assessment-tab-state.js";
+  import HeroStatus from "#lib/components/features/coursework/HeroStatus.svelte";
   import HeroSchedule from "#lib/components/features/coursework/HeroSchedule.svelte";
   import LiveSubmissionsFeed from "#lib/components/features/coursework/LiveSubmissionsFeed.svelte";
   import StatusPill from "#lib/components/features/coursework/StatusPill.svelte";
@@ -160,10 +159,12 @@
     title={contest.title}
     summary={contest.summary}
     summaryId={`contest-summary-${contest.id}`}
+    draft={contest.visibility === "draft"}
   >
     {#snippet aside(accent)}
       <HeroSchedule
         {accent}
+        inactive={contest.visibility === "draft"}
         startIso={contest.startsAt}
         endIso={contest.endsAt}
         startLabel={m.schedule_starts()}
@@ -171,38 +172,32 @@
       />
     {/snippet}
     {#snippet badges()}
-      <StatusPill {status} type="contest" />
+      <span class="sr-only"><StatusPill {status} type="contest" /></span>
     {/snippet}
-    {#snippet meta()}
-      <StatRail>
-        <StatTile
-          embedded
-          label={isLive
-            ? m.contestDetail_clockRunning()
-            : isPast
-              ? m.contestDetail_clockEnded()
-              : m.contestDetail_clockUntilStart()}
-        >
-          {#snippet value()}
-            {#if isPast}
-              <span class="font-mono">{fmtDate(contest.startsAt)}</span>
-            {:else}
-              <Countdown iso={isLive ? contest.endsAt : contest.startsAt} />
-            {/if}
-          {/snippet}
-        </StatTile>
-        <StatTile embedded label={m.contestDetail_participantsLabel()}>
-          {#snippet value()}
-            {m.contestDetail_participantsCount({ count: contest.participantCount })}
-          {/snippet}
-        </StatTile>
-        <StatTile embedded label={m.contestDetail_scoringLabel()}>
-          {#snippet value()}{scoringLabel}{/snippet}
-        </StatTile>
-        <StatTile embedded label={m.contestDetail_scoreboardLabel()}>
-          {#snippet value()}{scoreboardModeLabel}{/snippet}
-        </StatTile>
-      </StatRail>
+    {#snippet info()}
+      <HeroStatus
+        clockLabel={isLive
+          ? m.contestDetail_clockRunning()
+          : isPast
+            ? m.contestDetail_clockEnded()
+            : m.contestDetail_clockUntilStart()}
+        facts={[
+          {
+            label: m.contestDetail_participantsLabel(),
+            value: m.contestDetail_participantsCount({ count: contest.participantCount }),
+          },
+          { label: m.contestDetail_scoringLabel(), value: scoringLabel },
+          { label: m.contestDetail_scoreboardLabel(), value: scoreboardModeLabel },
+        ]}
+      >
+        {#snippet clock()}
+          {#if isPast}
+            <span class="font-mono">{fmtDate(contest.startsAt)}</span>
+          {:else}
+            <Countdown iso={isLive ? contest.endsAt : contest.startsAt} />
+          {/if}
+        {/snippet}
+      </HeroStatus>
     {/snippet}
   </AssessmentHero>
 

@@ -1,3 +1,5 @@
+import { courseRolloverDays, shiftCourseDate, type CourseRollover } from "@nojv/core";
+import { courseScheduleRevision } from "./schedule-revision";
 import { ensurePublicProblemImageInventories } from "../shared/uploaded-image";
 import { assertEffectiveTimeWindow } from "../shared/effective-time-window";
 import { assertLateSubmissionPolicy } from "../shared/late-submission-policy";
@@ -201,15 +203,8 @@ export async function setCourseArchived(
 export async function copyCourse(
   actor: ActorContext,
   sourceCourseId: string,
-  newTitle: string,
+  rollover: CourseRollover,
 ): Promise<{ newCourseId: string }> {
-  const trimmedTitle = newTitle.trim();
-  if (trimmedTitle.length === 0) {
-    throw new ValidationError("New course title is required.");
-  }
-  if (trimmedTitle.length > 120) {
-    throw new ValidationError("New course title must be 120 characters or fewer.");
-  }
   assertCanCreateCourse(actor);
 
   await runTransaction(async (tx) => {
@@ -238,9 +233,9 @@ export async function copyCourse(
     const newCourse = await courseRepo.withTx(tx).create({
       description: source.description,
       ownerId: owner.id,
-      title: trimmedTitle,
-      ...(source.academicYear != null ? { academicYear: source.academicYear } : {}),
-      ...(source.semester != null ? { semester: source.semester } : {}),
+      title: rollover.newTitle,
+      academicYear: rollover.academicYear,
+      semester: rollover.semester,
     });
 
     await courseMembershipRepo.withTx(tx).create({
@@ -257,6 +252,12 @@ export async function copyCourse(
       .listByCourseIdAllWithProblems(source.id);
 
     const sourceExams = await examRepo.withTx(tx).listByCourseIdAllWithProblems(source.id);
+    const days = courseRolloverDays(rollover.sourceStart, rollover.targetStart);
+    if (rollover.scheduleRevision !== courseScheduleRevision(sourceAssignments, sourceExams)) {
+      throw new ConflictError(
+        "The source schedule changed. Reload the preview before creating the course.",
+      );
+    }
     const sourceProblemIds = [
       ...new Set(
         [...sourceAssignments, ...sourceExams].flatMap((activity) =>
@@ -273,13 +274,14 @@ export async function copyCourse(
     );
 
     for (const a of sourceAssignments) {
+      const shift = days + (rollover.adjustments[`assignment:${a.id}`] ?? 0);
       const created = await assessmentRepo.withTx(tx).create({
         allowedLanguages: a.allowedLanguages,
-        closesAt: a.closesAt,
+        closesAt: shiftCourseDate(a.closesAt, shift),
         courseId: newCourse.id,
         createdByUserId: owner.id,
-        dueAt: a.dueAt,
-        opensAt: a.opensAt,
+        dueAt: a.dueAt ? shiftCourseDate(a.dueAt, shift) : null,
+        opensAt: shiftCourseDate(a.opensAt, shift),
         status: "draft",
         summary: a.summary,
         title: a.title,
@@ -304,12 +306,13 @@ export async function copyCourse(
     }
 
     for (const e of sourceExams) {
+      const shift = days + (rollover.adjustments[`exam:${e.id}`] ?? 0);
       const created = await examRepo.withTx(tx).create({
         allowedLanguages: e.allowedLanguages,
         courseId: newCourse.id,
         createdByUserId: owner.id,
-        endsAt: e.endsAt,
-        dueAt: e.dueAt,
+        endsAt: shiftCourseDate(e.endsAt, shift),
+        dueAt: e.dueAt ? shiftCourseDate(e.dueAt, shift) : null,
         ...(e.adjustmentRules != null ? { adjustmentRules: e.adjustmentRules } : {}),
         ipBindingEnabled: e.ipBindingEnabled,
         ipViolationMode: e.ipViolationMode,
@@ -318,7 +321,7 @@ export async function copyCourse(
         pageLockEnabled: e.pageLockEnabled,
         scoreboardMode: e.scoreboardMode,
         scoringMode: e.scoringMode,
-        startsAt: e.startsAt,
+        startsAt: shiftCourseDate(e.startsAt, shift),
         status: "draft",
         submitCooldownSec: e.submitCooldownSec,
         summary: e.summary,

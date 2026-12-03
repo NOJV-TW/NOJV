@@ -3,7 +3,6 @@
   import type { Snippet } from "svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { cn } from "#lib/utils/css.js";
-  import GlassPanel from "#lib/components/primitives/visual/GlassPanel.svelte";
   import DotGrid from "#lib/components/primitives/visual/DotGrid.svelte";
   import { typeAccentVar } from "./type-accent.js";
   import type { CourseworkKind } from "./StatusPill.svelte";
@@ -17,6 +16,8 @@
     summaryId: string;
     badges?: Snippet;
     meta?: Snippet;
+    info?: Snippet;
+    draft?: boolean | undefined;
     aside?: Snippet<[string]>;
     class?: string;
   }
@@ -28,6 +29,8 @@
     summaryId,
     badges,
     meta,
+    info,
+    draft = false,
     aside,
     class: className,
   }: Props = $props();
@@ -66,20 +69,33 @@
   });
 </script>
 
-<GlassPanel class={cn("relative overflow-hidden p-7 lg:p-9", className)}>
-  <span
-    class="pointer-events-none absolute inset-y-0 left-0 w-1.5"
-    style="background: {accent};"
-    aria-hidden="true"
-  ></span>
-  <span
-    class="pointer-events-none absolute inset-0"
-    style="background: radial-gradient(120% 80% at 0% 0%, color-mix(in oklab, {accent} 9%, transparent), transparent 55%);"
-    aria-hidden="true"
-  ></span>
+<div
+  class={cn(
+    "relative overflow-hidden rounded-xl p-7 shadow-rest lg:p-9",
+    draft ? "border border-dashed border-border-strong bg-[color:var(--color-panel)]" : "glass",
+    className,
+  )}
+>
+  {#if !draft}
+    <span
+      class="pointer-events-none absolute inset-y-0 left-0 w-1.5"
+      style="background: {accent};"
+      aria-hidden="true"
+    ></span>
+    <span
+      class="pointer-events-none absolute inset-0"
+      style="background: radial-gradient(120% 80% at 0% 0%, color-mix(in oklab, {accent} 9%, transparent), transparent 55%);"
+      aria-hidden="true"
+    ></span>
+  {/if}
   <DotGrid opacity={0.12} />
-  <div class="relative flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-    <div class="min-w-0 flex-1">
+  <div
+    class={cn(
+      "relative flex flex-col gap-6 sm:flex-row sm:justify-between",
+      info ? "sm:items-stretch sm:gap-10" : "sm:items-start",
+    )}
+  >
+    <div class="flex min-w-0 flex-1 flex-col">
       {#if badges}
         <div class="flex flex-wrap items-center gap-3">
           {@render badges()}
@@ -116,9 +132,15 @@
           {/if}
         </div>
       {/if}
+
+      {#if info}
+        <div class="mt-auto pt-8">
+          {@render info()}
+        </div>
+      {/if}
     </div>
     {#if aside}
-      <div class="shrink-0">
+      <div class="flex shrink-0">
         {@render aside(accent)}
       </div>
     {/if}
@@ -128,4 +150,4 @@
       {@render meta()}
     </div>
   {/if}
-</GlassPanel>
+</div>

@@ -1,3 +1,4 @@
+import { rolloverTarget } from "../../fixtures/course-rollover";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -255,7 +256,12 @@ describe("archived course writes (real DB)", () => {
 
   it("still lets staff copy and unarchive the course, then write again", async () => {
     const f = await archivedCourse();
-    const { newCourseId } = await courseDomain.copyCourse(f.teacher, f.course.id, "Next term");
+    const preview = await courseDomain.getCopyCoursePreview(f.teacher, f.course.id);
+    const { newCourseId } = await courseDomain.copyCourse(
+      f.teacher,
+      f.course.id,
+      rolloverTarget("Next term", preview.scheduleRevision),
+    );
     expect(
       await testPrisma.course.findUniqueOrThrow({ where: { id: newCourseId } }),
     ).toMatchObject({ archived: false });

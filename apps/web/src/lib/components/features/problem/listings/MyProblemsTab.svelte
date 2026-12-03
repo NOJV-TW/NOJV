@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cn } from "#lib/utils/css.js";
   import { m } from "#lib/paraglide/messages.js";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
@@ -216,7 +217,10 @@
     <Card
       variant="surface"
       size="lg"
-      class="grid gap-x-8 gap-y-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_7rem_8rem_6rem_6rem_auto] sm:items-center"
+      class={cn(
+        "grid gap-x-8 gap-y-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_7rem_8rem_6rem_6rem_auto] sm:items-center",
+        problem.status === "draft" && "border-dashed border-border-strong",
+      )}
     >
       <div class="flex min-w-0 items-start gap-2">
         <span

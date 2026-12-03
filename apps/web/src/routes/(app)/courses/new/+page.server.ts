@@ -16,8 +16,11 @@ export const load: PageServerLoad = async (event) => {
   if (!canCreateCourse(actor.platformRole)) {
     redirect(303, "/courses");
   }
-  const form = await superValidate(zod4(courseCreateSchema));
-  return { form };
+  const [form, sources] = await Promise.all([
+    superValidate(zod4(courseCreateSchema)),
+    courseDomain.listCopySources(actor),
+  ]);
+  return { form, sources };
 };
 
 export const actions = {

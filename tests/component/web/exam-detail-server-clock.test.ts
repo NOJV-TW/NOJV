@@ -24,6 +24,7 @@ const data = {
     dueAt: null,
     latePenalty: null,
     totalPoints: 100,
+    allowedLanguages: ["cpp17"],
     viewerScore: null,
     gradingPending: false,
     pageLockEnabled: false,

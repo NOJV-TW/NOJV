@@ -42,9 +42,9 @@ describe("exam list groups", () => {
   it("keeps drafts in their own group instead of upcoming", () => {
     const groups = groupExamRows(rows);
 
-    expect(groups.map((group) => group.key)).toEqual(["draft", "upcoming"]);
-    expect(groups[0]?.items.map((exam) => exam.id)).toEqual(["draft"]);
-    expect(groups[1]?.items.map((exam) => exam.id)).toEqual(["upcoming"]);
+    expect(groups.map((group) => group.key)).toEqual(["upcoming", "draft"]);
+    expect(groups[0]?.items.map((exam) => exam.id)).toEqual(["upcoming"]);
+    expect(groups[1]?.items.map((exam) => exam.id)).toEqual(["draft"]);
   });
 });
 
@@ -59,6 +59,7 @@ const managerDraftData = {
     dueAt: null,
     latePenalty: null,
     totalPoints: 100,
+    allowedLanguages: ["cpp17"],
     viewerScore: null,
     gradingPending: false,
     gradingRevision: 0,
@@ -84,6 +85,12 @@ const managerDraftData = {
   settingsForm: null,
 };
 
+function publishLink(target: HTMLElement) {
+  return [...target.querySelectorAll("a")].find(
+    (link) => link.textContent.trim() === m.examDetail_draftPublishAction(),
+  );
+}
+
 it("shows draft publish guidance to managers and uses the draft status", async () => {
   page.url = new URL("http://localhost/exams/exam_draft");
   const target = document.body.appendChild(document.createElement("div"));
@@ -94,14 +101,8 @@ it("shows draft publish guidance to managers and uses the draft status", async (
   await tick();
 
   expect(target.textContent).toContain(m.statusPill_exam_draft());
-  expect(target.textContent).toContain(m.examDetail_draftPublishTitle());
-  expect(target.textContent).toContain(m.examDetail_draftPublishDescription());
-  expect(target.textContent).toContain(m.examDetail_clockDraftValue());
   expect(target.querySelector(".text-title.font-bold")).toBeNull();
-  expect(
-    target.querySelector('[role="status"] a[href="/exams/exam_draft?tab=settings"]')
-      ?.textContent,
-  ).toContain(m.examDetail_draftPublishAction());
+  expect(publishLink(target)?.getAttribute("href")).toBe("/exams/exam_draft?tab=settings");
 
   await unmount(component);
   target.remove();
@@ -119,7 +120,8 @@ it("keeps publish guidance hidden from non-managers", async () => {
   });
   await tick();
 
-  expect(target.textContent).not.toContain(m.examDetail_draftPublishTitle());
+  expect(publishLink(target)).toBeUndefined();
+  expect(target.textContent).toContain(m.examDetail_clockDraftValue());
 
   await unmount(component);
   target.remove();
@@ -137,11 +139,8 @@ it("does not offer a publish action for drafts in archived courses", async () =>
   });
   await tick();
 
-  expect(target.textContent).toContain(m.examDetail_draftPublishTitle());
   expect(target.textContent).toContain(m.course_archivedReadOnly());
-  expect(
-    target.querySelector('[role="status"] a[href="/exams/exam_draft?tab=settings"]'),
-  ).toBeNull();
+  expect(publishLink(target)).toBeUndefined();
 
   await unmount(component);
   target.remove();
@@ -163,7 +162,7 @@ it("keeps a published future exam in the scheduled state", async () => {
   await tick();
 
   expect(target.textContent).toContain(m.statusPill_exam_scheduled());
-  expect(target.textContent).not.toContain(m.examDetail_draftPublishTitle());
+  expect(publishLink(target)).toBeUndefined();
   expect(target.querySelector(".text-title.font-bold")).not.toBeNull();
 
   await unmount(component);
@@ -214,8 +213,8 @@ it("shows draft exams in their own course-list section", async () => {
   expect(text).toContain(m.examsTop_filterUpcoming());
   expect(text).toContain("Draft exam");
   expect(text).toContain("Published upcoming exam");
-  expect(text.indexOf(m.examsTop_filterDraft())).toBeLessThan(
-    text.indexOf(m.examsTop_filterUpcoming()),
+  expect(text.indexOf(m.examsTop_filterUpcoming())).toBeLessThan(
+    text.indexOf(m.examsTop_filterDraft()),
   );
 
   await unmount(component);

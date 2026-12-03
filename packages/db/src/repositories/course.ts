@@ -5,9 +5,38 @@ import { userPublicSelect } from "./selects";
 
 type TxClient = TransactionClient;
 
+function activityCounts(managedCourseIds: string[]) {
+  const where = {
+    OR: [
+      { status: "published" as const },
+      { status: "draft" as const, courseId: { in: managedCourseIds } },
+    ],
+  };
+  return { assessments: { where }, exams: { where } };
+}
+
 export const courseRepo = {
   findById(id: string) {
     return prisma.course.findUnique({ where: { id } });
+  },
+
+  listCopySources(userId: string, isAdmin: boolean) {
+    return prisma.course.findMany({
+      where: isAdmin
+        ? {}
+        : {
+            memberships: {
+              some: { userId, status: "active", role: { in: ["teacher", "ta"] } },
+            },
+          },
+      select: { id: true, title: true, academicYear: true, semester: true },
+      orderBy: [
+        { academicYear: "desc" },
+        { semester: "desc" },
+        { title: "asc" },
+        { id: "asc" },
+      ],
+    });
   },
 
   listCards(userId?: string) {
@@ -73,15 +102,21 @@ export const courseRepo = {
         _count: {
           select: {
             memberships: { where: { role: "student", status: "active" } },
-            assessments: { where: { status: "published" } },
-            exams: { where: { status: "published" } },
           },
         },
       },
     });
   },
 
-  findManyForCards(courseIds: string[]) {
+  async countVisibleActivities(courseId: string, includeDrafts: boolean) {
+    const course = await prisma.course.findUniqueOrThrow({
+      where: { id: courseId },
+      select: { _count: { select: activityCounts(includeDrafts ? [courseId] : []) } },
+    });
+    return course._count;
+  },
+
+  findManyForCards(courseIds: string[], managedCourseIds: string[]) {
     if (courseIds.length === 0) return Promise.resolve([]);
     return prisma.course.findMany({
       where: { id: { in: courseIds } },
@@ -91,8 +126,7 @@ export const courseRepo = {
         _count: {
           select: {
             memberships: { where: { role: "student", status: "active" } },
-            assessments: { where: { status: "published" } },
-            exams: { where: { status: "published" } },
+            ...activityCounts(managedCourseIds),
           },
         },
       },

@@ -7,8 +7,7 @@
   import AssessmentHero from "#lib/components/features/coursework/AssessmentHero.svelte";
   import LateSubmissionSummary from "#lib/components/features/course/LateSubmissionSummary.svelte";
   import HeroSchedule from "#lib/components/features/coursework/HeroSchedule.svelte";
-  import StatRail from "#lib/components/primitives/visual/StatRail.svelte";
-  import StatTile from "#lib/components/primitives/visual/StatTile.svelte";
+  import HeroStatus from "#lib/components/features/coursework/HeroStatus.svelte";
   import StatusPill from "#lib/components/features/coursework/StatusPill.svelte";
   import Countdown from "#lib/components/primitives/visual/Countdown.svelte";
   import GlassPanel from "#lib/components/primitives/visual/GlassPanel.svelte";
@@ -67,6 +66,8 @@
   });
 
   const past = $derived(liveStatus === "ended");
+  const canPublishDraft = $derived(liveStatus === "draft" && isManager && writable);
+  const showViewerScore = $derived(detail.viewerScore !== null && !isManager);
 
   function pillStatus(s: LiveStatus): string {
     if (s === "running") return "in_progress";
@@ -77,9 +78,7 @@
 
   const examCode = $derived(`EX-${detail.id.slice(-6).toUpperCase()}`);
 
-  const allowedLanguages = $derived(
-    detail.manager?.allowedLanguages ?? ["cpp17", "python311", "java17"],
-  );
+  const allowedLanguages = $derived(detail.allowedLanguages);
 
   const rules = $derived.by(() => {
     const list: string[] = [
@@ -172,18 +171,31 @@
     title={detail.title}
     summary={detail.summary}
     summaryId={`exam-summary-${detail.id}`}
+    draft={liveStatus === "draft"}
   >
     {#snippet aside(accent)}
       <HeroSchedule
-        accent={liveStatus === "draft" ? "var(--muted-foreground)" : accent}
+        {accent}
+        inactive={liveStatus === "draft"}
+        spanNote={`${m.examDetail_clockDurationLabel()} ${m.examDetail_durationMinutes({ count: durationMinutes })}`}
         startIso={detail.startsAt}
         endIso={detail.dueAt ?? detail.endsAt}
         startLabel={m.schedule_starts()}
         endLabel={m.lateSubmission_dueLabel()}
-      />
+        finalIso={detail.dueAt && detail.endsAt > detail.dueAt ? detail.endsAt : null}
+        finalLabel={m.lateSubmission_finalLabel()}
+      >
+        {#snippet finalNote()}
+          <LateSubmissionSummary
+            dueAt={detail.dueAt}
+            finalAt={detail.endsAt}
+            latePenalty={detail.latePenalty}
+          />
+        {/snippet}
+      </HeroSchedule>
     {/snippet}
     {#snippet badges()}
-      <StatusPill status={pillStatus(liveStatus)} type="exam" />
+      <span class="sr-only"><StatusPill status={pillStatus(liveStatus)} type="exam" /></span>
       {#if past && !isManager && detail.viewerScore !== null}
         <div
           class="flex items-baseline gap-1.5 rounded-full px-3 py-1 font-mono text-caption tabular-nums"
@@ -199,63 +211,45 @@
         </div>
       {/if}
     {/snippet}
-    {#snippet meta()}
-      <StatRail>
-        <StatTile
-          embedded
-          label={past
-            ? m.examDetail_clockHeld()
-            : liveStatus === "draft"
-              ? m.examDetail_clockDraft()
-              : liveStatus === "running"
-                ? m.examDetail_clockRunning()
-                : m.examDetail_clockUntilStart()}
-        >
-          {#snippet value()}
-            {#if past}
-              <span class="font-mono">{fmtDate(detail.startsAt)}</span>
-            {:else if liveStatus === "draft"}
-              <span class="text-title-sm">{m.examDetail_clockDraftValue()}</span>
-            {:else if liveStatus === "running"}
-              <Countdown iso={detail.endsAt} />
-            {:else}
-              <Countdown iso={detail.startsAt} />
-            {/if}
-          {/snippet}
-        </StatTile>
-        <StatTile embedded label={m.examDetail_clockDurationLabel()}>
-          {#snippet value()}{m.examDetail_durationMinutes({ count: durationMinutes })}{/snippet}
-        </StatTile>
-        <StatTile embedded label={m.examDetail_pointsLabel()}>
-          {#snippet value()}{detail.totalPoints}{/snippet}
-        </StatTile>
-        {#if past && !isManager && detail.viewerScore !== null}
-          <StatTile embedded label={m.examDetail_scoreLabel()}>
-            {#snippet value()}
-              <span style="color: var(--primary);">{detail.viewerScore}</span>
-              <span class="text-body-sm text-muted-foreground"> / {detail.totalPoints}</span>
-            {/snippet}
-          </StatTile>
-        {:else}
-          <StatTile embedded label={m.examDetail_settingsSectionProctoring()}>
-            {#snippet value()}
-              {#if detail.pageLockEnabled || detail.ipBindingEnabled || detail.ipWhitelistEnabled}
-                <span class="text-title-sm">
-                  {[
-                    detail.pageLockEnabled ? m.examDetail_featurePageLock() : null,
-                    detail.ipBindingEnabled ? m.examDetail_featureIpBinding() : null,
-                    detail.ipWhitelistEnabled ? m.examDetail_featureIpWhitelist() : null,
-                  ]
-                    .filter(Boolean)
-                    .join(m.examDetail_featuresSeparator())}
-                </span>
-              {:else}
-                <span class="text-muted-foreground">—</span>
-              {/if}
-            {/snippet}
-          </StatTile>
-        {/if}
-      </StatRail>
+    {#snippet info()}
+      <HeroStatus
+        clockLabel={past
+          ? m.examDetail_clockHeld()
+          : liveStatus === "draft"
+            ? canPublishDraft
+              ? m.statusPill_exam_draft()
+              : m.examDetail_clockDraft()
+            : liveStatus === "running"
+              ? m.examDetail_clockRunning()
+              : m.examDetail_clockUntilStart()}
+        score={showViewerScore ? detail.viewerScore : null}
+        total={detail.totalPoints}
+      >
+        {#snippet clock()}
+          {#if past}
+            <span class="font-mono">{fmtDate(detail.startsAt)}</span>
+          {:else if canPublishDraft}
+            <a
+              href={assessmentSubTabHref(new URL(page.url.href), "settings")}
+              class="group inline-flex items-center gap-1 text-primary no-underline"
+            >
+              <span class="underline-offset-4 group-hover:underline">
+                {m.examDetail_draftPublishAction()}
+              </span>
+              <ChevronRight
+                aria-hidden="true"
+                class="size-5 transition-transform duration-fast group-hover:translate-x-0.5"
+              />
+            </a>
+          {:else if liveStatus === "draft"}
+            {m.examDetail_clockDraftValue()}
+          {:else if liveStatus === "running"}
+            <Countdown iso={detail.endsAt} />
+          {:else}
+            <Countdown iso={detail.startsAt} />
+          {/if}
+        {/snippet}
+      </HeroStatus>
     {/snippet}
   </AssessmentHero>
 
@@ -268,47 +262,12 @@
     </p>
   {/if}
 
-  <LateSubmissionSummary
-    dueAt={detail.dueAt}
-    finalAt={detail.endsAt}
-    latePenalty={detail.latePenalty}
-  />
-
   {#if form?.error}
     <div
       role="alert"
       class="rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-body-sm text-warning"
     >
       {form.error}
-    </div>
-  {/if}
-
-  {#if isManager && liveStatus === "draft"}
-    <div role="status">
-      <GlassPanel
-        class="border-warning/35 bg-warning/[0.04] p-5 shadow-rest sm:flex sm:items-center sm:justify-between sm:gap-6"
-      >
-        <div class="min-w-0">
-          <h2 class="text-title-sm font-semibold text-foreground">
-            {m.examDetail_draftPublishTitle()}
-          </h2>
-          <p class="mt-1 max-w-3xl text-body-sm text-muted-foreground">
-            {m.examDetail_draftPublishDescription()}
-          </p>
-        </div>
-        {#if writable}
-          <a
-            href={assessmentSubTabHref(new URL(page.url.href), "settings")}
-            class="mt-4 inline-flex shrink-0 items-center justify-center rounded-md bg-primary px-4 py-2.5 text-body-sm font-semibold text-primary-foreground no-underline transition-opacity hover:opacity-95 sm:mt-0"
-          >
-            {m.examDetail_draftPublishAction()}
-          </a>
-        {:else}
-          <span class="mt-4 shrink-0 text-body-sm text-muted-foreground sm:mt-0">
-            {m.course_archivedReadOnly()}
-          </span>
-        {/if}
-      </GlassPanel>
     </div>
   {/if}
 

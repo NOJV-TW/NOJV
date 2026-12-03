@@ -6,7 +6,7 @@
   interface Props {
     href: string;
     scoringLabel: string;
-    status: "upcoming" | "live" | "ended";
+    status: "draft" | "upcoming" | "live" | "ended";
     title: string;
     summary: string;
     startsAt: string;
@@ -47,7 +47,9 @@
   {delay}
 >
   {#snippet timing()}
-    <Countdown iso={isLive ? endsAt : startsAt} isCompact />
+    {#if status !== "draft"}
+      <Countdown iso={isLive ? endsAt : startsAt} isCompact />
+    {/if}
   {/snippet}
   {#snippet foot()}
     {score == null ? `— / ${totalPoints}` : `${score} / ${totalPoints}`}
