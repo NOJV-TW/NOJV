@@ -55,7 +55,7 @@ Testcase input/output/aux files and workspace file contents live in `@nojv/stora
 
 ### PRB-05 Problem images are public objects referenced from Markdown
 
-**Decided:** 2026-04, revised 2026-10 · **Source:** [2026-04-06-image-upload-design](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-04-06-image-upload-design.md), [#628](https://github.com/NOJV-TW/NOJV/pull/628)
+**Decided:** 2026-04, revised 2026-10 · **Source:** [2026-04-06-image-upload-design](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-04-06-image-upload-design.md), [#628](https://github.com/NOJV-TW/NOJV/pull/628), [#687](https://github.com/NOJV-TW/NOJV/pull/687)
 
 Editors upload a file or explicitly import an external URL via `POST /api/problems/[id]/images`; the owned, public object URL goes into Markdown. Content/discussion images belong to the uploading user. `UploadedImage` records ownership and reserves capacity before storage writes, including interrupted writes until cleanup confirms deletion. Permanent copies consume the author's budget, never the reader's.
 
@@ -69,7 +69,7 @@ Editors upload a file or explicitly import an external URL via `POST /api/proble
 
 ### PRB-06 Author uploads have a per-problem budget and safe bundle import
 
-**Decided:** 2026-05, revised 2026-10 · **Source:** [2026-05-28-storage-unification-and-uploads](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-05-28-storage-unification-and-uploads.md), [#628](https://github.com/NOJV-TW/NOJV/pull/628)
+**Decided:** 2026-05, revised 2026-10 · **Source:** [2026-05-28-storage-unification-and-uploads](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-05-28-storage-unification-and-uploads.md), [#628](https://github.com/NOJV-TW/NOJV/pull/628), [#687](https://github.com/NOJV-TW/NOJV/pull/687)
 
 Upload routes require API auth, problem-edit access and the write rate limiter; each problem has a shared 50 MiB budget for images, testcases, workspace files and checker/interactor. Capacity checks run under the problem lock before accepting an increase, so simultaneous file and image writes cannot bypass the total. Zip bundles hold only testcases, workspace files and checker/interactor, with at most 200 entries and 50 MiB uncompressed, rejecting `..` and absolute paths. Author convenience without resource exhaustion or path traversal.
 
