@@ -196,20 +196,6 @@
     {/snippet}
     {#snippet badges()}
       <span class="sr-only"><StatusPill status={pillStatus(liveStatus)} type="exam" /></span>
-      {#if past && !isManager && detail.viewerScore !== null}
-        <div
-          class="flex items-baseline gap-1.5 rounded-full px-3 py-1 font-mono text-caption tabular-nums"
-          style="background: color-mix(in oklab, var(--primary) 10%, transparent);"
-        >
-          <span class="text-micro uppercase tracking-wider text-muted-foreground">
-            {m.examDetail_scoreLabel()}
-          </span>
-          <span class="font-semibold" style="color: var(--primary);">
-            {detail.viewerScore}
-          </span>
-          <span class="text-muted-foreground">/ {detail.totalPoints}</span>
-        </div>
-      {/if}
     {/snippet}
     {#snippet info()}
       <HeroStatus

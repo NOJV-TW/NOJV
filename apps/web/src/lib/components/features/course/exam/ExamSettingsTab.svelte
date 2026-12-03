@@ -179,6 +179,8 @@
             >
               {#if detail.manager?.examPasswordLockedAt}
                 {m.examPassword_locked()}
+              {:else if detail.status === "draft"}
+                {m.examPassword_draftHint()}
               {:else}
                 {m.examPassword_settingsHint()}
               {/if}
