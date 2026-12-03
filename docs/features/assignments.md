@@ -103,7 +103,7 @@ Rules come from PRB-10 and PRB-11; data model in [Database](../architecture/DATA
 
 - Students (`includeDrafts=false`) never see drafts and get `counts.draft === null`; staff (`includeDrafts=true`) see drafts and counts. Staff lists show drafts in their own Draft group.
 - Staff rows carry `classStats` (submitted students, total students, average score) and `myStatus === null`; student rows carry `myStatus` (solved/total) and `classStats === null`.
-- `/courses` cards carry `draftAssignments` only for courses the viewer manages; enrolled-course cards get `null`.
+- `/courses` cards carry `draftAssignments` only for courses the viewer manages; enrolled-course cards get `null`. Card and course-navigation activity counts include drafts for courses the viewer manages and count published activities only for everyone else.
 - A student's gradebook keeps columns for activities that have not opened or started, with their total but no problems, using the detail pages' rule (`hidesProblemsBeforeStart`); the start instant reveals them.
 - `listAssignmentsAcrossCoursesForUser` for a user without active memberships returns `hasNoCourses === true` with zeroed rows and counts.
 

@@ -204,7 +204,7 @@ describe("course queries (real DB)", () => {
       expect(card.openAssignments).toBe(1);
       expect(card.draftAssignments).toBe(1);
       expect(card.upcomingExams).toBe(1);
-      expect(card.assignmentCount).toBe(1); // only `published`
+      expect(card.assignmentCount).toBe(2);
       expect(card.examCount).toBe(1);
     });
 
