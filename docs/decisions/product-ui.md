@@ -225,7 +225,7 @@ One singleton driver.js engine serves student and teacher registries (teacher ke
 
 ### UI-23 Drafts are dashed outlines; a detail hero is one clock, a score and a timeline
 
-**Decided:** 2026-12 · **Source:** PR pending
+**Decided:** 2026-12 · **Source:** [#686](https://github.com/NOJV-TW/NOJV/pull/686)
 
 The 1.4 pass keeps the 1.3 palette and tokens and changes layout only. Assignment, exam and contest detail heroes show the one time that matters now and the score at the bottom left, and a full-height timeline on the right that fills as the server clock advances; duration and late-collection rules sit on the timeline. Draft state is a dashed outline on every draft surface instead of a badge, so state reads from shape and the status text is kept for screen readers only. A draft exam shows managers a Publish exam link where the clock would be.
 
