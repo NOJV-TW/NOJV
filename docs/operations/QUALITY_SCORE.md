@@ -68,6 +68,7 @@ Work that is known, not done, and not covered by an in-flight plan. Remove an it
 - The admin audit log's actor, action and target columns have no filters; adding them needs server-side filtering in `adminAuditLogRepo.listPaged` (UI-12).
 - Browser Test (WASM-OJ) deferred scope: official Submit from the browser, Advanced problems and limit calibration stay server-only until decided otherwise (JDG-15).
 - JavaScript and TypeScript contestants on interactive problems wait for streaming QuickJS stdin upstream (JDG-15).
+- [scriptc](https://github.com/vercel-labs/scriptc) (Vercel Labs, TypeScript/JavaScript to native or WASI) was evaluated on 2026-12-08 and not adopted: it is experimental and compiles only a subset of the language and Node APIs, so valid contestant code could get CE or diverge from Node, and the sandbox image would need LLVM and a linker. Revisit as an extra language option, never a replacement for the Node runtime, once it leaves experimental status with a published Node conformance suite; first run `scriptc coverage` over the seed JavaScript and TypeScript solutions.
 - Every official checker or interactive stage recompiles its judge program. Precompiling native judge programs once per source, language and sandbox image is open; measure the C++ per-stage compile cost first (on 2026-10-04 every production judge program was Python, which needs no compile).
 
 ## Evidence rules
