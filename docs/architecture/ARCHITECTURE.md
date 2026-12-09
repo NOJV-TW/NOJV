@@ -15,6 +15,7 @@ flows. Judge internals live in [Judge Pipeline](./JUDGE_PIPELINE.md); schema in
 - `packages/temporal/src/{dispatch,task-queues,orchestration-adapter}.ts` — start/query helpers, queue names, port adapter
 - `packages/application/src/shared/orchestration.ts` — `DomainOrchestrationAdapter` port
 - `packages/application/src/index.ts` — domain namespaces (`problemDomain`, `submissionDomain`, …)
+- `packages/core/src/api/` — oRPC contract of the HTTP API; `apps/web/src/lib/server/api/` — its handlers
 - `tests/unit/infra/package-boundaries.test.ts` — enforces the package import rules below
 
 ## Layers
@@ -27,6 +28,7 @@ flows. Judge internals live in [Judge Pipeline](./JUDGE_PIPELINE.md); schema in
 | Persistence    | `@nojv/db` repositories                                                  | Prisma queries; raw client only for better-auth    |
 | Infrastructure | `@nojv/core`, `redis`, `storage`, `temporal`, `mailer`, `sandbox-docker` | Contracts, connections, key registries, dispatch   |
 | Data           | PostgreSQL 18, Redis 8, S3-compatible storage, Temporal                  | PostgreSQL is the source of truth (DAT-10)         |
+| Client         | `packages/cli` (`nojv` on npm)                                           | CLI commands, SDK, local workspace and credentials |
 
 Layering rationale: ENG-02, DAT-01, DAT-14. Per-package responsibilities and
 public entries are in each package README ([index](../../packages/README.md)).
@@ -50,6 +52,7 @@ the `DomainOrchestrationAdapter` port; `apps/web` and `apps/worker` call
 | `web`            | `core`, `application`, `mailer`; `temporal`/`storage`/`redis`/`db` per exceptions below | worker, workflow code                                    |
 | `worker`         | all packages                                                                            | web                                                      |
 | `sandbox-runner` | `core`                                                                                  | everything else (JDG-18)                                 |
+| `cli`            | `core`, only the `@nojv/core/api` entry, bundled into the published package (ENG-10)    | everything else; it is the only published package        |
 
 `apps/web` exceptions, enforced by `no-restricted-imports` in
 `apps/web/eslint.config.mjs` (the source of truth for the allow-list):
@@ -71,15 +74,23 @@ abandoned objects (DAT-06, PRB-04).
 
 ## Runtime processes
 
-| Process          | Port                       | Role                                                                                               |
-| ---------------- | -------------------------- | -------------------------------------------------------------------------------------------------- |
-| `apps/web`       | 5173 dev / 3000 prod       | SSR pages, form actions, `/api/**`, SSE, better-auth; OpenAPI docs at `/docs` and `/docs/internal` |
-| `apps/worker`    | 8080 (`PORT`, health only) | Temporal workers; runs sandboxes via Docker or Kubernetes (`EXECUTION_BACKEND`)                    |
-| `sandbox-runner` | none                       | Runs untrusted code inside the hardened sandbox; see [Security](../operations/SECURITY.md)         |
+| Process          | Port                       | Role                                                                                                        |
+| ---------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `apps/web`       | 5173 dev / 3000 prod       | SSR pages, form actions, `/api/**`, SSE, better-auth; `nojv` guide at `/docs`, API reference at `/docs/api` |
+| `apps/worker`    | 8080 (`PORT`, health only) | Temporal workers; runs sandboxes via Docker or Kubernetes (`EXECUTION_BACKEND`)                             |
+| `sandbox-runner` | none                       | Runs untrusted code inside the hardened sandbox; see [Security](../operations/SECURITY.md)                  |
 
-The OpenAPI documents (`/api/openapi.{public,internal}.json`) describe existing
-routes only; they are assembled in `apps/web/src/lib/server/openapi/` and guarded
-against route drift by `tests/unit/openapi-contract.test.ts` (ENG-05).
+The HTTP API serves NOJV's own clients only: the web app, the `nojv` CLI and its
+SDK (ENG-05). Contract operations are declared with oRPC in `@nojv/core/api` and
+served by `routes/api/[...rest]`, whose procedure middleware requires a session
+or CLI credential (except the device-flow endpoints), applies the API or write
+rate limit and maps domain errors to problem details; each handler calls the
+same `@nojv/application` function as the page that does the same thing. Other
+`/api` routes are plain `+server.ts` files. `/api/openapi.json` merges the
+generated contract document with hand-written entries for those routes; the
+committed `packages/core/openapi.json` and `tests/unit/openapi-contract.test.ts`
+guard drift. Route table and request pipeline: [Frontend](./FRONTEND.md#api-routes);
+credential rules: [Security](../operations/SECURITY.md#authentication-and-sessions).
 
 ### Worker modes and task queues
 

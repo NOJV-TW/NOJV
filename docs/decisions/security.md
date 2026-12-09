@@ -1,6 +1,6 @@
 # Authentication and security decisions
 
-Durable decisions for identity, sign-in, MFA and step-up, admin privilege, API tokens, request-boundary hardening, data exposure and Advanced-mode output capture. Sandbox isolation lives in judge.md. Read the relevant entries before planning a change here; a change that contradicts an entry must say so and update or replace the entry in the same PR. Current mechanics live in [Security](../operations/SECURITY.md) and [Threat Model](../operations/THREAT_MODEL.md).
+Durable decisions for identity, sign-in, MFA and step-up, admin privilege, CLI credentials, request-boundary hardening, data exposure and Advanced-mode output capture. Sandbox isolation lives in judge.md. Read the relevant entries before planning a change here; a change that contradicts an entry must say so and update or replace the entry in the same PR. Current mechanics live in [Security](../operations/SECURITY.md) and [Threat Model](../operations/THREAT_MODEL.md).
 
 ### SEC-01 Third-party login only; no public sign-up; admins bootstrapped from env
 
@@ -72,27 +72,32 @@ The UI never shows "super admin"; only a super admin may disable, delete or chan
 - Rule: power decisions use the effective `actor.platformRole`, never the stored session role. Disabling a user atomically revokes all sessions; direct Auth API calls reject disabled users before dispatch.
 - Code: `packages/application/src/user/mutations.ts`, `apps/web/src/routes/(app)/admin/users/+page.server.ts`, `packages/db/prisma/schema/ops.prisma`
 
-### SEC-07 API tokens: hashed bearer secrets gated by whitelist, scope and owner role
+### SEC-07 CLI credentials: hashed bearer secrets for `nojv` sign-in, accepted only by contract operations marked for the CLI
 
-**Decided:** 2026-06 · **Source:** [2026-06-09-api-token-auth](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-06-09-api-token-auth.md), [2026-06-24-passwordless-stepup-2fa](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-06-24-passwordless-stepup-2fa.md), [Security remediation PR #628](https://github.com/NOJV-TW/NOJV/pull/628)
+**Decided:** 2026-06, revised 2026-12 · **Source:** [2026-06-09-api-token-auth](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-06-09-api-token-auth.md), [2026-06-24-passwordless-stepup-2fa](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-06-24-passwordless-stepup-2fa.md), [Security remediation PR #628](https://github.com/NOJV-TW/NOJV/pull/628), TBD-PR
 
-Tokens (`nojv_live_<prefix>.<secret>`) are stored as prefix plus `sha256` hash, shown once, and must expire (30/90/365 days). A request must pass the central method/path whitelist, then the token scope, then the owner's role; domain checks still enforce object access. Only whitelisted routes accept tokens and skip the CSRF header.
+A credential (`nojv_live_<prefix>.<secret>`, stored as prefix plus `sha256` hash, mandatory expiry) is a sign-in for `nojv` (ENG-05), obtained by browser authorization or by pasting a token from the account page, modelled on `hf auth login`. Both grant the same thing: what the account may do in `nojv`. There are no scopes; an operation accepts credentials or it does not (`credentials` in the contract meta, read through `findApiOperation`), and the owner's role and domain object checks decide the rest. Browser authorization follows the RFC 8628 device flow: pending requests are `DeviceAuthorization` rows with the device code stored as a `sha256` hash, a 15-minute expiry, eight-letter user codes from a consonant-only alphabet, single-use exchange, and a 30-day credential. A credential request must also identify a supported client with `X-NOJV-Client`. Participants cannot use a credential for a running exam or contest (`exam_cli_forbidden`, `contest_cli_forbidden`); the server enforces this for every credential request, whatever program sends it. The migration that removed scopes revoked every existing token, so no restricted token was silently widened.
 
-- Rejected: implicit token access for documented routes; never-expiring tokens. Earlier: HMAC with `API_TOKEN_PEPPER` — removed as redundant for 256-bit secrets (CodeQL `js/insufficient-password-hash` is a false positive).
-- Rule: appearing in docs does not grant token access; internal APIs stay session-only unless whitelisted. Whitelisted bearer attempts consume a strict IP rate limit before token database lookup.
+- Rejected: Earlier: selectable per-token scopes checked after a hand-maintained method/path whitelist in `acl.ts` (2026-06) — replaced by the contract flag and one grant. Earlier: HMAC with `API_TOKEN_PEPPER` — removed as redundant for 256-bit secrets (CodeQL `js/insufficient-password-hash` is a false positive).
+- Rejected: implicit credential access for documented routes; never-expiring credentials; keeping pending device authorizations in Redis (Redis holds only rebuildable state, DAT-10; the rows give conditional single-use transitions and record who decided); admin elevation through a credential (an admin's credential acts with teacher permissions, SEC-05); a per-assignment switch to disable CLI submission (a student can paste the same code into the browser).
+- Rule: appearing in docs does not grant credential access; an operation accepts credentials only when the contract marks it, and every other request with a bearer credential gets 403 `credential_not_accepted`. Bearer attempts consume a strict IP rate limit before the credential lookup.
+- Rule: a credential request without a valid `X-NOJV-Client` header gets 400 `client_required`; a version below `MIN_CLIENT_VERSION` gets 426 `upgrade_required`.
+- Rule: requests with a bearer credential skip the CSRF checks (they carry no cookies); a valid `X-NOJV-Client` header satisfies the custom-header requirement in place of `X-Requested-With: fetch`, which the anonymous device-flow endpoints rely on.
+- Rule: while the owner has an active page-locked exam session, every credential request is refused; a credential never submits in an exam or virtual-contest context, never reads or submits a problem of a running contest the caller does not manage, never asks an exam clarification, and reaches exam management only as course staff.
+- Rule: CLI writes use the shared write rate limiter; no separate CLI quota.
 - Rule: no pepper for high-entropy secrets; low-entropy secrets need attempt caps and TTLs.
-- Code: `packages/application/src/api-token/acl.ts`, `packages/application/src/api-token/lifecycle.ts`
+- Code: `packages/core/src/api/`, `apps/web/src/hooks.server.ts` (`authenticateApiToken`), `apps/web/src/lib/server/api/participant-block.ts`, `packages/application/src/api-token/lifecycle.ts`, `packages/application/src/api-token/device.ts`
 
-### SEC-08 API token management requires fresh step-up on every action
+### SEC-08 CLI sign-in management requires fresh step-up on every action
 
-**Decided:** 2026-06 · **Source:** [2026-06-23-api-token-step-up-2fa-design](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-06-23-api-token-step-up-2fa-design.md), [2026-06-23-api-token-step-up-2fa-implementation](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-06-23-api-token-step-up-2fa-implementation.md)
+**Decided:** 2026-06, revised 2026-12 · **Source:** [2026-06-23-api-token-step-up-2fa-design](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-06-23-api-token-step-up-2fa-design.md), [2026-06-23-api-token-step-up-2fa-implementation](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-06-23-api-token-step-up-2fa-implementation.md), TBD-PR
 
-Viewing or changing tokens needs a fresh step-up (SEC-04), checked on page load and on every create/update/rotate/revoke; users without a factor are sent to enroll. A stolen session must not mint long-lived bearer tokens, and load-only checks are bypassable by direct POST.
+The account page "CLI sign-ins" (`/account/cli`, formerly "API tokens") lists one row per device or pasted token. Viewing it needs a factor and a page proof; creating a token or signing out a row needs a fresh step-up (SEC-04) on every action; users without a factor are sent to enroll. Approving or denying a browser sign-in at `/device` needs a signed-in session and, when the account has a factor, a fresh step-up. A stolen session must not mint long-lived bearer credentials, and load-only checks are bypassable by direct POST.
 
-- Rejected: `trustDevice`; per-token step-up; step-up to use a token (bearer by design).
-- Rule: the verify route itself never requires step-up (redirect loop).
-- Rule: temporary exam-password sessions can never manage API tokens.
-- Code: `apps/web/src/routes/(app)/account/cli/+page.server.ts`, `apps/web/src/routes/api/api-token-access/+server.ts`
+- Rejected: `trustDevice`; per-credential step-up; step-up to use a credential (bearer by design); managing credentials from the CLI itself.
+- Rule: the verify route itself never requires step-up (redirect loop); it returns only to `/account/cli`, a `/device` path, or `/admin` for admin mode.
+- Rule: temporary exam-password sessions can never manage CLI sign-ins.
+- Code: `apps/web/src/routes/(app)/account/cli/+page.server.ts`, `apps/web/src/routes/(app)/device/+page.server.ts`, `apps/web/src/lib/server/cli-step-up.ts`, `apps/web/src/routes/api/api-token-access/+server.ts`
 
 ### SEC-09 Client IP comes only from the trusted edge
 

@@ -14,6 +14,7 @@ describe("temporary exam sign-in security boundary", () => {
     ["/api/api-token-access", "GET"],
     ["/api/admin-mode", "POST"],
     ["/users/student", "POST"],
+    ["/device", "POST"],
   ])("blocks permanent account authority via %s %s", (path, method) => {
     expect(isExamPasswordSecurityRequest(path, method)).toBe(true);
   });

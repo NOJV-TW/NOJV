@@ -49,16 +49,20 @@ Route tests import the real `hooks.server.handle` and route handlers, drive them
 - Rejected: `new Server(manifest)` (no stable public export, breaks on patch releases); a built node adapter on an ephemeral port (heavy, conflicts with the test DB model, duplicates Playwright); avoiding `@temporalio/testing` (reversed — it now backs `tests/integration/temporal/`).
 - Code: `tests/integration/http/_harness.ts`, `.github/workflows/nightly-sandbox.yml`
 
-### ENG-05 The HTTP API is documented, not duplicated
+### ENG-05 The HTTP API is defined by one contract and serves only NOJV's own clients
 
-**Decided:** 2026-06 · **Source:** [2026-06-03-public-internal-api-docs](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-06-03-public-internal-api-docs.md)
+**Decided:** 2026-06, revised 2026-12 · **Source:** [2026-06-03-public-internal-api-docs](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-06-03-public-internal-api-docs.md), TBD-PR
 
-OpenAPI 3.1 documents render with Scalar (public at `/docs`, internal at `/docs/internal`, specs at `/api/openapi.{public,internal}.json`). The public spec is conservative; the internal one is a curated reference with no compatibility promise. Existing `@nojv/core` Zod schemas are reused where they match, never forced onto an endpoint. An earlier unused `/api/v1` skeleton did not reflect real behavior.
+NOJV has three layers with different promises: `nojv` commands and the SDK exports follow semver (ENG-10); the HTTP API under `/api` promises nothing to outsiders, only that supported `nojv` versions keep working. A credential signs in to `nojv`; it is not an invitation to call endpoints with other tools, and since the server cannot tell `nojv` from a program that sends the same headers, this is a product boundary, not a security control (SEC-07). Operations are declared contract-first with oRPC 1.x in `@nojv/core/api`: method, path, Zod input and output, and `meta` with `credentials` (accepted from the CLI) and `public` (all `false`). `routes/api/[...rest]` mounts oRPC's `OpenAPIHandler`; SvelteKit matches specific `+server.ts` routes first, so a route moves into the contract by deleting its file and declaring the same path. The same contract generates the credential allowlist, the API reference and the typed client the CLI and SDK use. Routes outside the contract keep hand-written OpenAPI entries until they move. Clients identify themselves with `X-NOJV-Client`, and a minimum client version replaces URL versioning.
 
-- Rejected: a duplicate `/api/v1/**` endpoint set.
-- Rule: CI fails when a route is undocumented without an allowlist entry, or a documented path has no handler.
-- Rule: a request body validated by a route lives in `@nojv/core`; the route parses it and the OpenAPI component derives from it with `zodToOpenApiSchema(schema, "input")` instead of a hand-written copy.
-- Code: `apps/web/src/routes/docs/`, `apps/web/src/lib/server/openapi/`, `tests/unit/openapi-contract.test.ts`
+- Rejected: Earlier: a conservative public OpenAPI document and token API page at `/docs` beside a curated internal one (2026-06) — the HTTP API is no longer offered to third parties; `/docs` is the `nojv` guide and `/docs/api` the generated reference. Earlier: a hand-maintained per-route OpenAPI document as the only description (2026-06) — contract operations are generated.
+- Rejected: a duplicate `/api/v1/**` endpoint set or any URL version prefix; a generic `nojv api` command; publishing the HTTP API as a product; the RFC 8628 snake_case field names on the device-flow endpoints (they use camelCase `deviceCode`, `userCode`, `verificationUri`, `expiresIn`, like every other operation; only the error `code` values follow RFC 8628).
+- Rule: every operation follows the API design rules of RFC 9110, 9457 and 6750: plural resource nouns, methods with their HTTP meaning, lists that return `items` (cursor lists take `limit` and `cursor` and return `nextCursor`), camelCase fields, RFC 3339 times, errors as `application/problem+json` with a stable `code` that clients branch on. No operation keeps an old status code or error shape for convenience.
+- Rule: an operation's `public` flag starts `false`; setting it starts a compatibility promise for that operation only.
+- Rule: the generated contract document is committed as `packages/core/openapi.json`; `tests/unit/openapi-contract.test.ts` fails when it drifts (`UPDATE_OPENAPI=1` rewrites it), when a route outside the contract is undocumented, or when a documented path has no handler.
+- Rule: raising `MIN_CLIENT_VERSION` ships with a web release, after the `nojv` version it requires is published.
+- Rule: a request body validated by a route outside the contract lives in `@nojv/core`; its OpenAPI component derives from it with `zodToOpenApiSchema(schema, "input")` instead of a hand-written copy.
+- Code: `packages/core/src/api/`, `apps/web/src/lib/server/api/`, `apps/web/src/routes/api/[...rest]/+server.ts`, `apps/web/src/lib/server/openapi/`, `packages/core/openapi.json`, `tests/unit/openapi-contract.test.ts`
 
 ### ENG-06 Audit findings are re-verified against code before acting
 
@@ -99,3 +103,15 @@ Cold installs recompiled native addons and every job rebuilt unchanged packages.
 - Rejected: exact-lockfile-only store cache (every Renovate bump is a full cold install); uploading build artifacts between jobs (serializes parallel jobs).
 - Rule: a file a Turborepo task reads outside its package is listed in `turbo.json` `globalDependencies`, and every file it writes matches its `outputs`.
 - Code: `.github/actions/setup/action.yml`, `.github/workflows/ci.yml`, `turbo.json`
+
+### ENG-10 `nojv` ships the CLI and SDK in one package with its own semver, released by Changesets
+
+**Decided:** 2026-12 · **Source:** TBD-PR
+
+`packages/cli` is published to npm as `nojv`: the CLI binary and the SDK (`createClient`) in one package, as Hugging Face ships `hf` inside its SDK. It lives in this repository and bundles `@nojv/core/api`, because the contract and the server change together and every other workspace package is private. Its version is independent of the web release: Vercel (`packages/cli`) and Cloudflare (`wrangler`) keep a TypeScript CLI in a monorepo with its own version and release it with Changesets; no surveyed CLI follows its server's deploy version. Versions start at `0.x`; `1.0.0` marks feature completeness. A PR that changes what `nojv` users get adds a changeset; `release-cli.yml` keeps a "Release nojv CLI" version PR open on `main`, and merging it publishes from GitHub Actions with npm trusted publishing (OIDC) and provenance.
+
+- Rejected: a separate CLI repository (the contract would have to be published or copied); following the web version (the CLI would release on every web deploy); separate CLI and SDK packages; a long-lived npm token in repository secrets; publishing `@nojv/core` so the CLI can depend on it.
+- Rule: only `nojv` is versioned by Changesets; private workspace packages never get changesets.
+- Rule: `nojv` imports only `@nojv/core/api` from the workspace, and bundles it.
+- Rule: a release never requires a web deploy, and a web deploy never requires a CLI release, except when raising `MIN_CLIENT_VERSION` (ENG-05).
+- Code: `packages/cli/`, `.changeset/`, `.github/workflows/release-cli.yml`, [CLI release](../runbooks/cli-release.md)

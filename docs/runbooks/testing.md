@@ -7,7 +7,7 @@ contract, the Kubernetes suite and the judge capacity benchmark.
 
 - `vitest.config.ts` (projects, coverage thresholds), `tests/e2e/playwright.config.ts`
 - `tests/setup/` (global setup, destructive-database guard, K8s target guard, test binaries)
-- `.github/workflows/ci.yml`, `.github/workflows/nightly-sandbox.yml`
+- `.github/workflows/ci.yml`, `.github/workflows/nightly-sandbox.yml`, `.github/workflows/release-cli.yml`
 - `scripts/judge-benchmark.ts`
 
 ## Layers
@@ -31,6 +31,8 @@ Choosing a layer:
 - One component's keyboard, loading, empty or error state → `tests/component/web/`.
 - Anything touching Prisma, a SvelteKit action or loader, or an HTTP route → integration, against the real database (never mock it; ENG-04 for the HTTP harness).
 - A user-visible flow → E2E.
+- An HTTP API contract operation → an integration test through the harness; for a credential-accepting one, also with a CLI credential and `X-NOJV-Client` (`tests/integration/http/cli-*.test.ts`). A contract change regenerates the committed document with `UPDATE_OPENAPI=1 pnpm exec vitest run --project unit tests/unit/openapi-contract.test.ts`.
+- The `nojv` package (`packages/cli`) → unit tests in `tests/unit/cli/` for modules such as local judging, plus `pnpm --filter nojv build`, `typecheck` and `lint`; there are no end-to-end command tests yet ([Quality Ledger](../operations/QUALITY_SCORE.md#code-and-product)).
 - Unit tests never need PostgreSQL, Redis or Temporal.
 
 Coverage thresholds for `packages/{application,core}` and `apps/{worker,sandbox-runner}` are in `vitest.config.ts`. Every application mutation needs a unit test of its pure logic; every API route or form action that touches the database needs an integration test for the golden path and a likely failure.
@@ -53,7 +55,7 @@ pnpm ci:verify                # local gate without services
 
 `ci:verify` runs Prettier, the repository guards (`lint:repo`), package builds, typechecks, ESLint, test typechecks, unit and component tests. ESLint covers workspace packages only; `tests/` is deliberately outside it and is checked by Prettier and `pnpm typecheck:tests`. It starts no database and runs no integration, Playwright, migration-to-schema comparison, schema-doc generation or Helm rendering.
 
-CI (`ci.yml`) additionally runs `pnpm lint:helm`, integration tests with the coverage gate, Temporal integration, the S3 conformance test against Versity (`storage-conformance` job) and a core Playwright browser smoke. The scheduled sandbox workflow (`nightly-sandbox.yml`, weekly) runs the sandbox isolation suite and the K8s suite on a k3d cluster. A green `ci:verify` proves only its own scope.
+CI (`ci.yml`) additionally runs `pnpm lint:helm`, integration tests with the coverage gate, Temporal integration, the S3 conformance test against Versity (`storage-conformance` job) and a core Playwright browser smoke. The scheduled sandbox workflow (`nightly-sandbox.yml`, weekly) runs the sandbox isolation suite and the K8s suite on a k3d cluster. `release-cli.yml` builds `nojv`, runs its `--version` and `--help` and dry-runs the publish on PRs that touch the package, the contract or `.changeset/` ([CLI release](cli-release.md)). A green `ci:verify` proves only its own scope.
 
 CI jobs restore the pnpm store by lockfile hash, falling back to the newest store from the same month. Repository checks restore and save the Turborepo cache (`.turbo/cache`, pruned to the task hashes of that run); the browser smoke restores it. A cache hit skips the task and restores its outputs, so a file a task reads outside its package must be listed in `turbo.json` `globalDependencies`, and every file it writes must match its `outputs`.
 

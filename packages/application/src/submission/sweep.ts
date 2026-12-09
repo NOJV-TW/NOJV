@@ -4,6 +4,7 @@ import {
 } from "@nojv/core";
 import {
   authCleanupRepo,
+  deviceAuthorizationRepo,
   submissionRejudgeLogRepo,
   submissionRepo,
   prismaAdapterClient as db,
@@ -95,6 +96,7 @@ export async function sweepStaleSubmissions(): Promise<SweepStaleSubmissionsResu
   const now = new Date();
   const expiredSessions = await authCleanupRepo.deleteExpiredSessions(now);
   const expiredVerifications = await authCleanupRepo.deleteExpiredVerifications(now);
+  await deviceAuthorizationRepo.deleteExpired(now);
 
   return {
     scanned: stale.length,

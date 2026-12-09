@@ -24,20 +24,20 @@ Production migration and schema-contract fences:
 
 ## Domain model
 
-| Area               | Models (schema file)                                                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Identity and auth  | `User`, `Session`, `Account`, `Verification`, `TwoFactor`, `Passkey`, `ApiToken`, `RegistryCredential`, `SchoolVerificationToken` (`auth`) |
-| Exam credentials   | `ExamCredential`, `ExamCredentialSession` (`exam-credential`)                                                                              |
-| Problems           | `Problem`, `ProblemStatement`, `TestcaseSet`, `Testcase`, `ProblemWorkspaceFile`, `ProblemBookmark` (`problem`)                            |
-| Uploaded images    | `UploadedImage`, `UploadedImageKind` (`uploaded-image`); owned by a `User` or `Problem`                                                    |
-| Submissions        | `Submission`, `JudgeExecution`, `JudgeExecutionObject`, `JudgeStage`, `SubmissionRejudgeLog`, `CodeDraft` (`submission`)                   |
-| Grading            | `ScoreOverride`, `ScoreOverrideAuditLog`, `SubmissionFeedback`, `SubmissionFeedbackAuditLog` (`submission`)                                |
-| Community          | `ProblemPost`, `PostVote`, `PostComment`, `ContentReport` (`submission`)                                                                   |
-| Contests and exams | `Contest`, `ContestProblem`, `Exam`, `ExamProblem`, `Participation`, `ActiveExamSession`, `ExamSessionEvent`, `IpViolationLog` (`contest`) |
-| Courses            | `Course`, `CourseMembership`, `CourseProblem`, `Assessment`, `AssessmentProblem`, `AssessmentAuditLog` (`course`)                          |
-| Q&A, notifications | `Clarification` (`clarification`); `Notification`, `NotificationPreference` (`notification`)                                               |
-| Plagiarism         | `PlagiarismPairFlag`, `PlagiarismTriggerLog` (`plagiarism`); latest report is inline on `Assessment` / `Exam` / `Contest`                  |
-| Operations         | `DurableWork`, `Announcement`, `AnnouncementTranslation`, `PlatformSetting`, `AdminAuditLog` (`ops`)                                       |
+| Area               | Models (schema file)                                                                                                                                              |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity and auth  | `User`, `Session`, `Account`, `Verification`, `TwoFactor`, `Passkey`, `ApiToken`, `DeviceAuthorization`, `RegistryCredential`, `SchoolVerificationToken` (`auth`) |
+| Exam credentials   | `ExamCredential`, `ExamCredentialSession` (`exam-credential`)                                                                                                     |
+| Problems           | `Problem`, `ProblemStatement`, `TestcaseSet`, `Testcase`, `ProblemWorkspaceFile`, `ProblemBookmark` (`problem`)                                                   |
+| Uploaded images    | `UploadedImage`, `UploadedImageKind` (`uploaded-image`); owned by a `User` or `Problem`                                                                           |
+| Submissions        | `Submission`, `JudgeExecution`, `JudgeExecutionObject`, `JudgeStage`, `SubmissionRejudgeLog`, `CodeDraft` (`submission`)                                          |
+| Grading            | `ScoreOverride`, `ScoreOverrideAuditLog`, `SubmissionFeedback`, `SubmissionFeedbackAuditLog` (`submission`)                                                       |
+| Community          | `ProblemPost`, `PostVote`, `PostComment`, `ContentReport` (`submission`)                                                                                          |
+| Contests and exams | `Contest`, `ContestProblem`, `Exam`, `ExamProblem`, `Participation`, `ActiveExamSession`, `ExamSessionEvent`, `IpViolationLog` (`contest`)                        |
+| Courses            | `Course`, `CourseMembership`, `CourseProblem`, `Assessment`, `AssessmentProblem`, `AssessmentAuditLog` (`course`)                                                 |
+| Q&A, notifications | `Clarification` (`clarification`); `Notification`, `NotificationPreference` (`notification`)                                                                      |
+| Plagiarism         | `PlagiarismPairFlag`, `PlagiarismTriggerLog` (`plagiarism`); latest report is inline on `Assessment` / `Exam` / `Contest`                                         |
+| Operations         | `DurableWork`, `Announcement`, `AnnouncementTranslation`, `PlatformSetting`, `AdminAuditLog` (`ops`)                                                              |
 
 `Assessment` is the course assignment (homework) model; UI and APIs call it
 "assignment". Contests are standalone; exams are course-embedded and carry all
@@ -246,6 +246,21 @@ erDiagram
 - `Notification` is one row per event per recipient; the UI renders text from
   `(type, params)`; `readAt IS NULL` means unread. `NotificationPreference`
   holds email opt-ins and lead days (UI-03, WEB-04).
+
+### CLI sign-ins
+
+- `ApiToken` is one CLI credential (SEC-07): unique `prefix` and `tokenHash`
+  (`sha256` of the whole token), mandatory `expiresAt`, `status`
+  `active` | `revoked` with `revokedAt` / `revokedById`, and the last use
+  (`lastUsedAt`, `lastUsedIp`, `lastUsedClient` from `X-NOJV-Client`). It has no
+  scopes; migration `20261209120000_cli_sign_ins` dropped them and revoked every
+  active token.
+- `DeviceAuthorization` is one pending browser sign-in: unique `deviceCodeHash`
+  (`sha256`) and `userCode`, the client name, `expiresAt` (15 minutes) and
+  `lastPolledAt`. `status` moves `pending` → `approved` | `denied`, and
+  `approved` → `consumed` when the credential is issued; each move is a
+  conditional update, so a code is decided and exchanged once. `userId` is set
+  by the deciding user. Expired rows are not deleted.
 
 ### Operations
 

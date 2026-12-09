@@ -66,7 +66,8 @@ jobs:
       - name: Open the version PR or publish to npm
         uses: changesets/action@66d7d1ddafddf1ef45f98ee51a7496f9cdadb2f4 # v2.1.2
         with:
-          title: "Release nojv CLI"
-          commit: "Release nojv CLI"
+          publish-script: pnpm changeset publish
+          pr-title: "Release nojv CLI"
+          commit-message: "Release nojv CLI"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

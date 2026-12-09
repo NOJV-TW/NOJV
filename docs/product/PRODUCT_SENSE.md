@@ -7,6 +7,7 @@ NOJV is a single-institution online judge for university programming courses: pr
 - `apps/web/src/routes/(app)/` — signed-in product surface (`problems`, `submissions`, `courses`, `assignments`, `exams`, `contests`, `dashboard`, `settings`, `admin`)
 - `apps/web/src/routes/(public)/` — home, public profiles, about/legal, guides, verdicts; `apps/web/src/routes/(auth)/` — sign-in, onboarding, admin sign-in, school verification
 - `packages/application/src/<domain>/` — business rules per domain
+- `packages/cli/` — the `nojv` command-line interface and SDK
 
 ## Users
 
@@ -82,7 +83,13 @@ NOJV is a single-institution online judge for university programming courses: pr
 - Linked provider accounts are the login identity; `User.email` is the fixed security mailbox and never merges accounts; it receives all mail, including notifications and temporary exam passwords (SEC-02).
 - Username is chosen once at onboarding (school-ID formats reserved); only school verification replaces it with the verified student ID (SEC-03).
 - Factors, admin mode and super-admin login: [Login and security](../features/login-security.md).
-- Personal API tokens with scopes and step-up (SEC-07, SEC-08).
+- CLI sign-ins by browser authorization or a pasted token, managed with step-up on the account page (SEC-07, SEC-08).
+
+### Command line
+
+- `nojv` on npm is the text interface beside the web app, for people and coding agents: sign-in, what is due, courses, assignments, problem browsing, problem workspaces, local judging, submission with the verdict, submission history, notifications, contests, clarifications, discussions and editorials; for staff also exam setup and proctoring, contest organisation and plagiarism review. Every command has `--json` output and never prompts (UI-25, [spec](../features/cli.md)).
+- The same package is a typed JavaScript SDK. The HTTP API itself is internal (ENG-05).
+- The CLI never takes an exam or a running contest, and never reaches temporary exam passwords, `/admin` or account security (UI-25). Course management, problem authoring, grading and rejudging are web-only for now.
 
 ### Platform
 
@@ -107,3 +114,4 @@ NOJV is a single-institution online judge for university programming courses: pr
 - CSV user import or submission zip export.
 - Problem review queues or moderation of student-authored problems (PRB-11).
 - Remote proctoring (webcam, screen recording, lockdown browser).
+- A public HTTP API: third parties build on the `nojv` SDK; no URL is promised to other clients (ENG-05).

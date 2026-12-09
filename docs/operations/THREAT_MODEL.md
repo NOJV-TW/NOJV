@@ -47,7 +47,7 @@ Docker client (registry) ----|---> /api/registry/token ---> in-cluster registry
 | Boundary                         | Risk     | Notes                                                                        |
 | -------------------------------- | -------- | ---------------------------------------------------------------------------- |
 | Internet ↔ origin                | High     | Only via Cloudflare; client IP trust depends on it                           |
-| Browser ↔ web                    | High     | All input untrusted; cookie and bearer-token auth                            |
+| Browser, CLI ↔ web               | High     | All input untrusted; cookie and CLI bearer-credential auth                   |
 | Student code ↔ sandbox           | Critical | Arbitrary code, highest-risk input                                           |
 | Teacher image ↔ sandbox          | High     | Semi-trusted authors; grade images hold answers                              |
 | Worker ↔ Docker daemon / K8s API | High     | Worker creates workloads; its credentials are privileged                     |
@@ -64,7 +64,7 @@ Docker client (registry) ----|---> /api/registry/token ---> in-cluster registry
 | Examinee                  | Student inside an exam session; wants other machines, other accounts or outside material |
 | Course staff / author     | Legitimate edit access to some problems and courses; may overreach                       |
 | Advanced image author     | Supplies run/grade/service images that run in the sandbox                                |
-| Session or token thief    | Holds a stolen cookie, API token, backup code or mailbox                                 |
+| Session or token thief    | Holds a stolen cookie, CLI credential, backup code or mailbox                            |
 | Compromised component     | Code execution in a sandbox, worker or web pod                                           |
 | Local/dev process         | Access to loopback services on a developer machine                                       |
 
@@ -99,7 +99,9 @@ Each item names the mitigating control; _Residual_ is what remains.
 - **Disabled account uses direct Auth API settings** — Disable atomically deletes sessions; the Auth route checks the current disabled state before Better Auth dispatch.
 - **Recycled school mailbox takes over the previous owner's account** — `disableImplicitLinking`; `User.email` never selects an account ([Authentication](SECURITY.md#authentication-and-sessions)).
 - **Stolen session redirects security mail** — Gated `/change-email` with current-mailbox confirmation and factor unlock. _Residual:_ Accounts with no factor rely on the current-mailbox confirmation only.
-- **Stolen session mints long-lived API tokens** — Fresh step-up on every token action (SEC-08).
+- **Stolen session mints long-lived CLI credentials** — Fresh step-up on every create or sign-out on `/account/cli` (SEC-08). _Residual:_ approving a device sign-in at `/device` needs step-up only when the account has a factor; without one, the session alone approves.
+- **Leaked CLI credential (credentials file, CI log, shell history)** — The CLI stores it with mode `0600`, binds it to its server origin and refuses non-HTTPS servers except loopback; it expires (30 days from the browser flow, 30/90/365 days for a pasted token), is revocable on `/account/cli`, which shows last use, IP and client, and reaches only credential-accepting operations, never admin mode (SEC-07). _Residual:_ valid until it expires or is revoked; the owner notices misuse only from the account page.
+- **Device-code phishing (an attacker starts `nojv auth login` and gets a victim to approve the code)** — `/device` requires the victim's signed-in session, shows the requesting client's name and the expiry, and asks for a fresh step-up when the account has a factor; codes expire after 15 minutes and are exchanged once. _Residual:_ the client name is chosen by the requester, so a victim who approves an unexpected request hands over a 30-day credential.
 - **Student → admin escalation** — Effective `actor.platformRole`; admin mode and super-admin proof ([Authentication](SECURITY.md#authentication-and-sessions)).
 - **Stolen backup code or mailbox recovers a super admin** — Recovery requires the password first and grants setup-only access.
 - **Temporary exam password used beyond the exam or for staff access** — Session marker + revision checks; staff ineligible; hard expiry at exam end.
@@ -158,6 +160,7 @@ Controls: [Exam and Contest Integrity](SECURITY.md#exam-and-contest-integrity).
 - **Submitting after close or rapid-fire submissions** — Server-side window checks; per-problem cooldown with a platform minimum in every context, under advisory lock (PRB-22).
 - **Reading the previous user's code on a shared lab computer** — Owner-only server drafts; per-user sealed local edits; legacy v1 exam drafts deleted on the first draft load. _Residual:_ Unsynced local entries expose metadata (user id, context, problem); a legacy v1 exam draft stays in plaintext on a computer where nobody has opened a problem workspace since.
 - **Seeing the live scoreboard during a freeze** — Freeze applied at read time from Postgres ([Contests](../features/contests.md#scoreboard-freeze--unfreeze)).
+- **Taking an exam or a running contest from the CLI** — Every credential request is refused during a page-locked exam session; credentials never submit in exam or virtual-contest contexts or in a running contest the caller does not manage (UI-25). _Residual:_ during an exam without page lock a credential can still read the owner's courses and assignments; a participant can also paste code written elsewhere into the browser.
 - **Tampering with Redis to change scores or cooldowns** — Scores and cooldowns live in Postgres; Redis only nudges (DAT-10, DAT-11). _Residual:_ Forged pub/sub nudges can trigger refetches.
 
 ### Infrastructure

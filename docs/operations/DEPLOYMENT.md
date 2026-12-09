@@ -274,6 +274,14 @@ unsupported.
 Secrets are rotated out-of-band in the runtime Secret, then the affected
 Deployments are restarted.
 
+### `nojv` CLI
+
+The `nojv` npm package is released by `release-cli.yml` and Changesets,
+independently of image tags and Flux (ENG-10); procedure and npm setup are in
+[CLI release](../runbooks/cli-release.md). A web release that raises
+`MIN_CLIENT_VERSION` must follow the publish of that CLI version, or older
+clients get 426 `upgrade_required` with no version to upgrade to.
+
 ## Database migrations
 
 | Command            | Runs                    | Use                        |

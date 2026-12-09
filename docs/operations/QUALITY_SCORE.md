@@ -69,6 +69,10 @@ Work that is known, not done, and not covered by an in-flight plan. Remove an it
 - Browser Test (WASM-OJ) deferred scope: official Submit from the browser, Advanced problems and limit calibration stay server-only until decided otherwise (JDG-15).
 - JavaScript and TypeScript contestants on interactive problems wait for streaming QuickJS stdin upstream (JDG-15).
 - [scriptc](https://github.com/vercel-labs/scriptc) (Vercel Labs, TypeScript/JavaScript to native or WASI) was evaluated on 2026-12-08 and not adopted: it is experimental and compiles only a subset of the language and Node APIs, so valid contestant code could get CE or diverge from Node, and the sandbox image would need LLVM and a linker. Revisit as an extra language option, never a replacement for the Node runtime, once it leaves experimental status with a published Node conformance suite; first run `scriptc coverage` over the seed JavaScript and TypeScript solutions.
+- `nojv` has no course management, problem authoring or upload, grading or rejudge commands yet, and the remaining web-only `/api` routes still have to move into the contract (after which the web app uses the contract client) (ENG-05, UI-25).
+- Local judging builds the WASM-OJ native runtime with `cargo` on first use because `@wasm-oj/server` publishes no prebuilt binaries, so `nojv test` needs Rust on the user's machine.
+- No test runs `nojv` commands end to end: the integration tests call the contract with a credential and `tests/unit/cli/` covers local judging modules, but nothing runs the built CLI with `--json` against the integration server or snapshots the SDK's exported types.
+- Expired `DeviceAuthorization` rows are never deleted; `deviceAuthorizationRepo.deleteExpired` exists but nothing calls it (SEC-07).
 - Every official checker or interactive stage recompiles its judge program. Precompiling native judge programs once per source, language and sandbox image is open; measure the C++ per-stage compile cost first (on 2026-10-04 every production judge program was Python, which needs no compile).
 
 ## Evidence rules
