@@ -167,10 +167,16 @@ catalogs:
     '@opentelemetry/api':
       specifier: ^1.10.0
       version: 1.10.0
+    '@orpc/client':
+      specifier: 1.17.3
+      version: 1.17.3
     '@orpc/contract':
       specifier: 1.17.3
       version: 1.17.3
     '@orpc/openapi':
+      specifier: 1.17.3
+      version: 1.17.3
+    '@orpc/openapi-client':
       specifier: 1.17.3
       version: 1.17.3
     '@orpc/server':
@@ -705,6 +711,28 @@ importers:
       '@types/unzipper':
         specifier: ^0.10.11
         version: 0.10.11
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(tsx@4.23.15)(typescript@6.0.3)(unrun@0.2.39)
+
+  packages/cli:
+    dependencies:
+      '@orpc/client':
+        specifier: 'catalog:'
+        version: 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/contract':
+        specifier: 'catalog:'
+        version: 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/openapi-client':
+        specifier: 'catalog:'
+        version: 1.17.3(@opentelemetry/api@1.10.0)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@nojv/core':
+        specifier: workspace:*
+        version: link:../core
       tsdown:
         specifier: 'catalog:'
         version: 0.23.7(tsx@4.23.15)(typescript@6.0.3)(unrun@0.2.39)
