@@ -150,6 +150,7 @@ Durable decisions for NOJV, grouped by area. Each entry records what was decided
 - UI-21 About and legal pages are public and reached from the footer
 - UI-22 Onboarding tours: one engine, role registries, server-side seen state
 - UI-23 Drafts are dashed outlines; a detail hero is one clock, a score and a timeline
+- UI-24 Google Analytics loads only after the visitor consents
 
 ## [Data, cache and workflows](data.md)
 
