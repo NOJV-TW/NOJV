@@ -79,7 +79,7 @@ describe("listProblemCards — status filter + counts", () => {
       problemId: attempted.id,
       status: "wrong_answer",
     });
-    await problemDomain.toggleBookmark(user.id, untried.id);
+    await problemDomain.setBookmark(user.id, untried.id, true);
 
     const solvedR = await problemDomain.listProblemCards({ userId: user.id, status: "solved" });
     expect(idsOf(solvedR)).toEqual(new Set([solved.id]));
@@ -123,7 +123,7 @@ describe("listProblemCards — per-card bookmarked flag", () => {
     const user = await createTestUser();
     const other = await createTestUser();
     const problem = await createTestProblem();
-    await problemDomain.toggleBookmark(user.id, problem.id);
+    await problemDomain.setBookmark(user.id, problem.id, true);
 
     const mine = await problemDomain.listProblemCards({ userId: user.id });
     expect(mine.problems.find((p) => p.id === problem.id)?.bookmarked).toBe(true);

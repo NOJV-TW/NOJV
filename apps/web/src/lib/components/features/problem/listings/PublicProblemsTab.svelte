@@ -101,15 +101,16 @@
     loadingMore = true;
     try {
       const params = new URLSearchParams(currentUrl.searchParams);
-      params.set("page", String(publicResult.page + pagesLoaded + 1));
+      params.delete("page");
+      params.set("cursor", String(publicResult.page + pagesLoaded + 1));
       const res = await fetch(`/api/problems?${params.toString()}`);
       if (!res.ok) return;
-      const body = (await res.json()) as { problems: ProblemCard[] };
-      if (body.problems.length === 0) {
+      const body = (await res.json()) as { items: ProblemCard[] };
+      if (body.items.length === 0) {
         exhausted = true;
         return;
       }
-      extra = [...extra, ...body.problems];
+      extra = [...extra, ...body.items];
       pagesLoaded += 1;
     } finally {
       loadingMore = false;

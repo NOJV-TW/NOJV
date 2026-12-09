@@ -27,7 +27,9 @@
     override = !previous;
     try {
       const res = await fetchWithCsrf(`/api/problems/${problemId}/bookmark`, {
-        method: "POST",
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ bookmarked: !previous }),
       });
       if (!res.ok) throw new Error("toggle failed");
       const body = (await res.json()) as { bookmarked: boolean };

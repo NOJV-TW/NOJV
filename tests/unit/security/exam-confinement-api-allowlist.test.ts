@@ -17,7 +17,11 @@ const REVIEWED_GET_ROUTES: Record<string, ExamClassification> = {
   "/api/admin/healthz": "exam-safe",
   "/api/api-token-access": "exam-safe",
   "/api/auth/[...path]": "exam-safe",
+  "/api/assignments": "exam-confined",
+  "/api/assignments/[assignmentId]": "exam-confined",
   "/api/clarifications": "exam-safe",
+  "/api/courses": "exam-confined",
+  "/api/courses/[courseId]": "exam-confined",
   "/api/drafts": "exam-scoped",
   "/api/contests/[id]/scoreboard": "exam-confined",
   "/api/contests/[id]/scoreboard/chart": "exam-confined",
@@ -36,6 +40,7 @@ const REVIEWED_GET_ROUTES: Record<string, ExamClassification> = {
   "/api/posts/[id]": "exam-confined",
   "/api/posts/[id]/comments": "exam-confined",
   "/api/problems": "exam-safe",
+  "/api/problems/[id]": "exam-confined",
   "/api/problems/[id]/bundle": "exam-safe",
   "/api/problems/[id]/judge-program": "exam-scoped",
   "/api/problems/[id]/posts": "exam-confined",
@@ -58,6 +63,7 @@ const REVIEWED_GET_ROUTES: Record<string, ExamClassification> = {
   "/api/submissions/status": "exam-scoped",
   "/api/submissions/[id]": "exam-scoped",
   "/api/submissions/[id]/source": "exam-scoped",
+  "/api/upcoming": "exam-confined",
 };
 
 function serverDirToUrl(dir: string): string {

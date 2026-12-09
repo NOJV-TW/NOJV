@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { ForbiddenError, submissionDomain, type ActorContext } from "@nojv/application";
+import { TooManyRequestsError, submissionDomain, type ActorContext } from "@nojv/application";
 
 import {
   createTestContest,
@@ -95,6 +95,6 @@ describe("submission cooldown floor (real DB)", () => {
 
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     const rejected = results.find((r) => r.status === "rejected");
-    expect(rejected?.reason).toBeInstanceOf(ForbiddenError);
+    expect(rejected?.reason).toBeInstanceOf(TooManyRequestsError);
   });
 });

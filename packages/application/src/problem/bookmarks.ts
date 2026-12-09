@@ -7,18 +7,19 @@ export async function isBookmarked(userId: string, problemId: string): Promise<b
   return row !== null;
 }
 
-export async function toggleBookmark(
+export async function setBookmark(
   userId: string,
   problemId: string,
+  bookmarked: boolean,
 ): Promise<{ bookmarked: boolean }> {
   const problem = await problemRepo.findById(problemId);
   if (!problem) throw new NotFoundError(`Problem not found: ${problemId}`);
-
-  const existing = await problemBookmarkRepo.isBookmarked(userId, problemId);
-  if (existing) {
+  if (bookmarked) {
+    if (!(await problemBookmarkRepo.isBookmarked(userId, problemId))) {
+      await problemBookmarkRepo.add(userId, problemId);
+    }
+  } else {
     await problemBookmarkRepo.remove(userId, problemId);
-    return { bookmarked: false };
   }
-  await problemBookmarkRepo.add(userId, problemId);
-  return { bookmarked: true };
+  return { bookmarked };
 }
