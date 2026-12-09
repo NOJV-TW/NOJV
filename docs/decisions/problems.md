@@ -65,7 +65,7 @@ Editors upload a file or explicitly import an external URL via `POST /api/proble
 - Rule: the inventory and the dependent search read every Markdown field that takes problem image uploads: the statement fields, testcase-set and workspace-file descriptions, and sample explanations. Add a field to both before enabling upload on it.
 - Rule: user content images have a 50 MiB combined budget. Avatars are WebP, at most 1 MiB, with one current version and at most one replacement awaiting cleanup.
 - Rejected: unlimited image uploads; charging the first reader for a permanent external-image cache; deleting existing content just to satisfy the new budget.
-- Code: `packages/storage/src/images.ts`, `apps/web/src/routes/api/problems/[id]/images/+server.ts`
+- Code: `packages/storage/src/images.ts`, `apps/web/src/lib/server/api/router/problems.ts`
 
 ### PRB-06 Author uploads have a per-problem budget and safe bundle import
 
@@ -120,7 +120,7 @@ Every problem has one personal owner (`authorId`, `ON DELETE RESTRICT`). `Course
 
 - Rejected: course-owned problems; a generic ACL, per-problem collaborator lists or library roles; fork synchronization, merge or pending-review systems; auto-reassigning owners.
 - Rule: authorization uses separate can-read, can-edit, owner-only management and target-course-usable checks; co-edit never grants sharing, self-fork, visibility or consent changes, bundle export or deletion. Pending roster rows grant nothing.
-- Rule: the testcase ZIP download (`GET /api/problems/[id]/testcases/download`) follows content read access like single-testcase reads, so it includes staff of an archived course that shares the problem; it is not bundle export, which stays owner/admin-only.
+- Rule: the testcase ZIP download (`GET /api/problems/{id}/testcase-archive`) follows content read access like single-testcase reads, so it includes staff of an archived course that shares the problem; it is not bundle export, which stays owner/admin-only.
 - Rule: content mutations recheck the actor inside the transaction, locking Course, CourseMembership, CourseProblem before Problem; fork + library + activity writes commit atomically, and storage-reference accounting stays consistent on rollback.
 - Rule: `resolveActivityProblems` keeps existing DB references (never client-claimed IDs), never re-forks an actor-owned problem, and reuses existing private copies.
 - Rule: unsharing is refused while activities reference the problem; account deletion requires explicit ownership handover.

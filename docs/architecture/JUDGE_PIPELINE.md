@@ -31,7 +31,7 @@ fixed **Standard Mode** (`standard` / `checker` / `interactive`, JDG-01) or
 | Dispatch API, task queues                         | `packages/temporal/src/dispatch.ts`, `task-queues.ts`                                                                                                                                                                   |
 | Browser Test                                      | `apps/web/src/lib/services/browser-local-run.ts`, `apps/web/src/lib/services/judge-program.ts`, `apps/web/src/lib/components/features/problem/editors/use-editor-run.svelte.ts`, `packages/core/src/judge/local-run.ts` |
 | `nojv test`, `nojv problems check`                | `packages/cli/src/judge/`, `packages/cli/src/commands/judge.ts`, `packages/core/src/judge/local-run.ts`                                                                                                                 |
-| Judge program for Test                            | `packages/application/src/problem/judge-program.ts`, `apps/web/src/routes/api/problems/[id]/judge-program/+server.ts`, `packages/core/src/judge/test-judge-program.ts`, `test-judge-verdict.ts`                         |
+| Judge program for Test                            | `packages/application/src/problem/judge-program.ts`, `apps/web/src/lib/server/api/router/problems.ts` (`problems.judgeProgram`), `packages/core/src/judge/test-judge-program.ts`, `test-judge-verdict.ts`               |
 
 ## Durable execution and recovery
 

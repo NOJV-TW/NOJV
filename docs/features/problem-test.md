@@ -8,7 +8,7 @@ Acceptance spec for the solving workspace's **Test** button: running the student
 - `apps/web/src/lib/components/features/problem/editors/Editor.svelte`, `EditorActionBar.svelte`, `EditorBottomPanel.svelte` — preparation and button state, case panel, results and transcript
 - `apps/web/src/lib/services/browser-local-run.ts` — engine queue, compile, runs, `runBrowserChecker`, `runBrowserInteraction`
 - `apps/web/src/lib/services/judge-program.ts` — `prepareJudgeProgram`
-- `apps/web/src/routes/api/problems/[id]/judge-program/+server.ts`, `packages/application/src/problem/judge-program.ts` — `getJudgeProgramSource`
+- `apps/web/src/lib/server/api/router/problems.ts` (`judgeProgram`), `packages/application/src/problem/judge-program.ts` — `getJudgeProgramSource`
 - `packages/core/src/judge/local-run.ts` — run options and result mapping shared by browser Test and `nojv test`; `test-judge-program.ts`, `test-judge-verdict.ts`, `python-judge-wrappers.ts`, `test-capability.ts`
 - `packages/cli/src/judge/`, `packages/cli/src/commands/judge.ts` — `nojv test` and `nojv problems check`
 - Authoring and display: `apps/web/src/lib/components/features/problem/statement/SamplesEditor.svelte`, `tabs/BasicInfoTab.svelte`, `left-panel/ProblemDescriptionPanel.svelte`
