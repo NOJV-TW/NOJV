@@ -3,6 +3,7 @@
   import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
   import type { ProblemSubmissionEntry } from "#lib/types/index.js";
   import {
+    formatJudgeOutput,
     isSubmissionPending,
     type SubmissionResult,
     type SubmissionContext,
@@ -16,7 +17,7 @@
   } from "#lib/services/submission-tracker.js";
   import { onDestroy, untrack } from "svelte";
   import { formatSmartTimestamp } from "#lib/utils/datetime.js";
-  import { formatJudgeOutput, formatMemoryKb } from "#lib/utils/judge-output.js";
+  import { formatMemoryKb } from "#lib/utils/judge-output.js";
   import { formatVerdictLabel, verdictTone } from "#lib/utils/verdict-style.js";
   import { m } from "#lib/paraglide/messages.js";
   import { fetchWithCsrf } from "#lib/services/http.js";

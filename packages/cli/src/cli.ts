@@ -121,7 +121,7 @@ async function main(): Promise<number> {
   );
   const result = await command.run(ctx, parsed.values as Values, parsed.positionals);
   if (global.json) process.stdout.write(`${JSON.stringify(result ?? null, null, 2)}\n`);
-  return 0;
+  return ctx.exitCode;
 }
 
 const json = process.argv.includes("--json");

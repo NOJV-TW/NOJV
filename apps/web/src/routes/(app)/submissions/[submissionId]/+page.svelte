@@ -4,9 +4,9 @@
   import { m } from "#lib/paraglide/messages.js";
   import { watchSubmissionStates } from "#lib/services/submission-tracker.js";
   import { formatDateTime } from "#lib/utils/datetime.js";
-  import { formatJudgeOutput, formatMemoryKb } from "#lib/utils/judge-output.js";
+  import { formatMemoryKb } from "#lib/utils/judge-output.js";
   import { verdictTone } from "#lib/utils/verdict-style.js";
-  import { languageLabel } from "@nojv/core";
+  import { formatJudgeOutput, languageLabel } from "@nojv/core";
   import { formatProblemDisplayName } from "#lib/utils/format-problem-display-name.js";
   import { flattenSourcesForDisplay } from "#lib/utils/submission-source-display.js";
   import SubtaskResultTree from "#lib/components/features/submission/SubtaskResultTree.svelte";
