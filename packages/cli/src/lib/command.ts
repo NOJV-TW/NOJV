@@ -3,7 +3,7 @@ import type { ParseArgsOptionsConfig } from "node:util";
 import { createClient, DEFAULT_URL, type NojvClient } from "../sdk/client";
 import { version } from "../../package.json";
 import { loadProfile, type Profile } from "./config";
-import { CliError, EXIT } from "./errors";
+import { CliError, EXIT, UsageError } from "./errors";
 
 export type Values = Record<string, string | boolean | string[] | undefined>;
 
@@ -41,12 +41,19 @@ export class Context {
   }
 
   async url(): Promise<string> {
-    return (
-      this.urlFlag ??
-      process.env.NOJV_URL ??
-      (await this.loadProfile())?.url ??
-      DEFAULT_URL
-    ).replace(/\/+$/, "");
+    const raw =
+      this.urlFlag ?? process.env.NOJV_URL ?? (await this.loadProfile())?.url ?? DEFAULT_URL;
+    let url: URL;
+    try {
+      url = new URL(raw);
+    } catch {
+      throw new UsageError(`Invalid server URL: ${raw}`);
+    }
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if (url.protocol !== "https:" && !(url.protocol === "http:" && local)) {
+      throw new UsageError(`The server must use https (http only for localhost): ${raw}`);
+    }
+    return url.origin;
   }
 
   async anonClient(): Promise<NojvClient> {
@@ -54,10 +61,18 @@ export class Context {
   }
 
   async client(): Promise<NojvClient> {
-    const token = process.env.NOJV_TOKEN ?? (await this.loadProfile())?.token;
+    const url = await this.url();
+    const profile = await this.loadProfile();
+    const stored = profile && new URL(profile.url).origin === url ? profile.token : undefined;
+    const token = process.env.NOJV_TOKEN ?? stored;
     if (!token) {
-      throw new CliError("Not signed in. Run `nojv auth login`.", EXIT.auth, "unauthenticated");
+      const hint = profile ? ` The stored sign-in belongs to ${profile.url}.` : "";
+      throw new CliError(
+        `Not signed in to ${url}. Run \`nojv auth login\`.${hint}`,
+        EXIT.auth,
+        "unauthenticated",
+      );
     }
-    return createClient({ url: await this.url(), token, client: CLIENT_ID });
+    return createClient({ url, token, client: CLIENT_ID });
   }
 }

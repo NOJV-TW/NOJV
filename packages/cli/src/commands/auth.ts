@@ -13,13 +13,22 @@ async function readStdin(): Promise<string> {
   return Buffer.concat(chunks).toString("utf8").trim();
 }
 
-function openBrowser(url: string): void {
+function openBrowser(target: string, server: string): void {
+  let url: URL;
+  try {
+    url = new URL(target);
+  } catch {
+    return;
+  }
+  if (!["http:", "https:"].includes(url.protocol) || url.origin !== new URL(server).origin)
+    return;
+  const href = url.href;
   const [cmd, args] =
     process.platform === "darwin"
-      ? ["open", [url]]
+      ? ["open", [href]]
       : process.platform === "win32"
-        ? ["cmd", ["/c", "start", "", url]]
-        : ["xdg-open", [url]];
+        ? ["rundll32", ["url.dll,FileProtocolHandler", href]]
+        : ["xdg-open", [href]];
   try {
     spawn(cmd, args, { detached: true, stdio: "ignore" })
       .on("error", () => undefined)
@@ -34,7 +43,9 @@ async function deviceLogin(ctx: Context, noBrowser: boolean): Promise<string> {
   const grant = await anon.deviceAuthorizations.start({ clientName: `nojv on ${hostname()}` });
   ctx.info(`Open ${grant.verificationUri} and enter the code ${grant.userCode}`);
   ctx.info(`Or go straight to ${grant.verificationUriComplete}`);
-  if (!noBrowser && process.stdout.isTTY) openBrowser(grant.verificationUriComplete);
+  if (!noBrowser && process.stdout.isTTY) {
+    openBrowser(grant.verificationUriComplete, await ctx.url());
+  }
   ctx.info("Waiting for approval...");
   let interval = grant.interval;
   const deadline = Date.now() + grant.expiresIn * 1000;
