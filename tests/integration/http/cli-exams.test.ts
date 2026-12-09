@@ -1,6 +1,6 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { apiTokenDomain, configureDomainOrchestration } from "@nojv/application";
+import { apiTokenDomain } from "@nojv/application";
 
 import {
   createTestCourse,
@@ -9,7 +9,7 @@ import {
   createTestUser,
   testPrisma,
 } from "../../fixtures/factories";
-import { callRoute } from "./_harness";
+import { callRoute, stubDomainOrchestration } from "./_harness";
 
 vi.mock("#lib/auth.server.js", () => ({
   getAuth: () => ({
@@ -84,11 +84,8 @@ function iso(offsetMs: number) {
   return new Date(Date.now() + offsetMs).toISOString();
 }
 
-beforeAll(() => {
-  configureDomainOrchestration({
-    ensureExamAutoClose: async () => undefined,
-    replaceExamAutoClose: async () => undefined,
-  } as never);
+beforeEach(async () => {
+  await stubDomainOrchestration();
 });
 
 describe("exam management from the CLI", () => {

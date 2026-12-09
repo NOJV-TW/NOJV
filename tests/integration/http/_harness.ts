@@ -1,5 +1,7 @@
 import type { RequestEvent } from "@sveltejs/kit";
 
+import { configureDomainOrchestration } from "@nojv/application";
+
 const ORIGIN = "http://localhost:5173";
 
 function isRedirectThrow(e: unknown): e is { status: number; location: string } {
@@ -107,4 +109,13 @@ export async function callRoute(opts: CallRouteOptions): Promise<Response> {
     }
     throw err;
   }
+}
+
+export async function stubDomainOrchestration(): Promise<void> {
+  await import("../../../apps/web/src/hooks.server");
+  configureDomainOrchestration(
+    new Proxy({}, { get: () => async () => undefined }) as Parameters<
+      typeof configureDomainOrchestration
+    >[0],
+  );
 }

@@ -9,13 +9,14 @@ import {
   testPrisma,
 } from "../../fixtures/factories";
 import { createClient } from "../../../packages/cli/src/sdk/client";
-import { callRoute } from "./_harness";
+import { callRoute, stubDomainOrchestration } from "./_harness";
 
 vi.setConfig({ testTimeout: 60_000 });
 
 const catchAll = await import("../../../apps/web/src/routes/api/[...rest]/+server");
 
-beforeEach(() => {
+beforeEach(async () => {
+  await stubDomainOrchestration();
   vi.stubEnv("SANDBOX_IMAGE", `sandbox@sha256:${"a".repeat(64)}`);
 });
 
