@@ -162,6 +162,18 @@ describe("enforceCsrf — /api routes", () => {
   });
 });
 
+describe("enforceCsrf — CLI credentials", () => {
+  it("allows a bodyless credential DELETE without Origin or content type", () => {
+    const event = makeEvent({
+      method: "DELETE",
+      path: "/api/contests/c1/registration",
+      apiToken: { tokenId: "t1" },
+    });
+    event.request.headers.delete("content-type");
+    expect(enforceCsrf(event, "/api/contests/c1/registration")).toBeNull();
+  });
+});
+
 describe("enforceCsrf — /api/registry/token exemption", () => {
   it("allows the docker/containerd OAuth2 form POST (no Origin, form content type)", () => {
     const res = run({

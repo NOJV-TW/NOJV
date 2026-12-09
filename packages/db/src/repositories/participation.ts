@@ -169,6 +169,12 @@ export const participationRepo = {
         });
       },
 
+      deleteContestRegistration(contestId: string, userId: string) {
+        return tx.participation.deleteMany({
+          where: { type: "contest", contestId, userId, status: "registered" },
+        });
+      },
+
       findContestParticipation(contestId: string, userId: string) {
         return tx.participation.findUnique({
           where: { type_contestId_userId: { type: "contest", contestId, userId } },

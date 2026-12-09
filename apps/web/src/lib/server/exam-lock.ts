@@ -41,7 +41,12 @@ export async function getActiveExamContext(userId: string): Promise<ActiveExamCo
 }
 
 const EXAM_FORBIDDEN_API_PREFIXES = ["/api/contests/", "/api/posts/", "/api/comments/"];
-const EXAM_FORBIDDEN_API_ROOTS = ["/api/courses", "/api/assignments", "/api/upcoming"];
+const EXAM_FORBIDDEN_API_ROOTS = [
+  "/api/contests",
+  "/api/courses",
+  "/api/assignments",
+  "/api/upcoming",
+];
 const PROBLEM_POINT_PATTERN = /^\/api\/problems\/[^/]+$/;
 const EXAM_FORBIDDEN_PROBLEM_POSTS_PATTERN = /^\/api\/problems\/[^/]+\/posts(?:\/|$)/;
 const SUBMISSION_POINT_PATTERN = /^\/api\/submissions\/[^/]+$/;

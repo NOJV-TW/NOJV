@@ -94,12 +94,13 @@ export const problems = {
       method: "GET",
       path: "/problems/{id}",
       tags,
-      summary: "Read a problem, alone or as part of an assignment",
+      summary: "Read a problem, alone or as part of an assignment or contest",
     })
     .input(
       z.object({
         id: problemRef,
         assignmentId: z.string().trim().min(1).max(128).optional(),
+        contestId: z.string().trim().min(1).max(128).optional(),
       }),
     )
     .output(problemSchema),

@@ -4,7 +4,7 @@ Acceptance spec for standalone contests (`Contest`, routes `/contests/[contestId
 
 ## Key code
 
-- `packages/application/src/contest/mutations.ts` — `createContestRecord`, `updateContestRecord`, `publishContest`, `deleteContestDraft`, `joinContest`, `joinContestByCode`, `ensureContestParticipation`, lifecycle steps `activateContest`, `freezeContestBoard`, `finalizeContest`
+- `packages/application/src/contest/mutations.ts` — `createContestRecord`, `updateContestRecord`, `publishContest`, `deleteContestDraft`, `joinContest`, `joinContestByCode`, `withdrawContestRegistration`, `ensureContestParticipation`, lifecycle steps `activateContest`, `freezeContestBoard`, `finalizeContest`
 - `packages/application/src/contest/queries.ts` — `getContestDetail`, `getContestWorkspaceData`, `canAccessContest`, `findViewerContestParticipation`, `unfreezeContest`
 - `packages/application/src/contest/scoring.ts` — `updateContestScores`, `getScoreboard`, `getScoreboardChart`
 - `packages/application/src/scoring/` — pure builders `buildScoreboard`, `buildScoreboardChartSeries`, `computeProblemCountPenalty`
@@ -13,11 +13,13 @@ Acceptance spec for standalone contests (`Contest`, routes `/contests/[contestId
 - `packages/core/src/schemas/contest.ts`; `packages/db/prisma/schema/contest.prisma` (`Contest`, `ContestProblem`, `Participation`)
 - Worker: `apps/worker/src/workflows/contest-lifecycle.ts`
 - Routes: `apps/web/src/routes/(app)/contests/` (list, `joinByCode`), `contests/new/`, `contests/[contestId]/` (detail, `joinContest`, manager tabs), `[contestId]/scoreboard/`, `[contestId]/problems/[problemId]/`, `[contestId]/upsolve/`, `[contestId]/virtual/`
+- API and CLI: `packages/core/src/api/contract/contests.ts`, `contract/clarifications.ts`; handlers `apps/web/src/lib/server/api/router/contests.ts`, `router/clarifications.ts`; participant block `apps/web/src/lib/server/api/participant-block.ts`; commands `packages/cli/src/commands/contests.ts`
+- Tests: `tests/integration/http/cli-contests.test.ts`
 - Tests: `tests/unit/application/contest-permissions.test.ts`, `tests/unit/application/scoring/`, `tests/unit/application/proctoring-gate.test.ts`
 
 ## Model
 
-- `visibility` is `draft | published`; there is no archive state. "Ended" is `endsAt < now`. `createContestRecord` inserts contests as `published`; `publishContest`/`deleteContestDraft` handle `draft` rows.
+- `visibility` is `draft | published`; there is no archive state. "Ended" is `endsAt < now`. `createContestRecord` inserts contests as `published` (the web form) or as a `draft` when asked (`nojv contests create --draft`); `publishContest`/`deleteContestDraft` handle `draft` rows. A draft starts no lifecycle workflow until it is published.
 - A contest is public when `inviteCode` is null and private (invite-only) otherwise. The create form requires an invite code for private contests; none is generated.
 - Settings: time window, `scoringMode`, `scoreboardMode` (`hidden | live | frozen`), `frozenAt`, `submitCooldownSec` (up to 3600; forms start at and require at least `SUBMIT_COOLDOWN_MIN_SEC`), `penaltyMinutesPerWrong` (0–1440, default 20), `allowedLanguages`, 1–32 problems.
 - Participants are `Participation` rows with `type = contest` and status `registered` (joined) or `active` (submitted) (DAT-04).
@@ -56,7 +58,8 @@ Out of scope: proctoring, course membership gating, score overrides and feedback
 
 ### Joining
 
-- Public contest: `?/joinContest` → `joinContest` upserts a `registered` participation before or during the contest. A contest with an invite code rejects it (`"This contest requires an invite code to join."`); at or after `endsAt`, `"Contest has ended."`.
+- Public contest: `?/joinContest` → `joinContest` upserts a `registered` participation before or during the contest. A contest with an invite code rejects it unless the matching code is given (`403 invite_code_required`, `"This contest requires an invite code to join."`); at or after `endsAt`, `"Contest has ended."`. Joining again returns the existing participation.
+- `withdrawContestRegistration` deletes a `registered` participation before `startsAt`; withdrawing without one is a no-op, and after the start it fails with `409 window_closed`.
 - Private contest: `joinByCode` with a matching published contest's code registers the user and redirects to `/contests/[contestId]`. An empty code fails 400 (`contestsList_codeErrorEmpty`); an unknown code fails 404 (`contestsList_codeErrorInvalid`).
 - The detail CTA is "Join contest" for non-managers who have not joined an upcoming or running contest, and "Enter contest" otherwise; `hasJoined` is any participation row.
 
@@ -94,6 +97,15 @@ Out of scope: proctoring, course membership gating, score overrides and feedback
 ### Clarifications
 
 Shared with assignments and exams; see [Exams — Clarifications](exams.md#clarifications).
+
+### CLI
+
+Students: `nojv contests list`, `show`, `register [--code]`, `unregister`, `scoreboard`, and `problems` (after the end it shows the viewer's solve status from `GET /api/contests/[id]/upsolve`). Organisers: `create [--draft]`, `update` (settings, `--problems`, `--scoreboard`, `--freeze-at`, `--unfreeze`), `problems --set`, `publish`, `delete --yes`. Clarifications: `nojv clarifications list | ask | answer | dismiss | delete --yes` for any context. Rejudging a contest is `POST /api/rejudges`.
+
+- A credential request from a non-manager against a running contest gets `403 contest_cli_forbidden` for reading its problems (`GET /api/problems/[id]?contestId=`), submitting to it, and listing, reading, asking or deleting its clarifications. Managers and admins are exempt. Detail, registration and the scoreboard stay available.
+- After `endsAt`, `GET /api/problems/[id]?contestId=` follows the practice-after-close rule and upsolving is a practice submission (`nojv submit` with no contest context); a contest-context submission is refused with `"Contest has ended."`.
+- Before `startsAt`, the scoreboard returns `403 window_not_open` to non-managers and contest problems are 404.
+- Web-only: running the contest (problem pages, submitting, asking while it runs), virtual contests, the live submissions table, plagiarism and the audit timeline.
 
 ### Audit timeline
 

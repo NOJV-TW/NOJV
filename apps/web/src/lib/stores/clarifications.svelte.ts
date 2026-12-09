@@ -33,8 +33,8 @@ export interface ClarificationsStore {
 }
 
 async function answer(id: string, answerText: string, isPublic: boolean): Promise<void> {
-  const r = await fetchWithCsrf(`/api/clarifications/${id}`, {
-    method: "PATCH",
+  const r = await fetchWithCsrf(`/api/clarifications/${id}/answer`, {
+    method: "PUT",
     body: JSON.stringify({ answerText, isPublic }),
   });
   if (!r.ok) throw new Error("Answer failed");
@@ -52,9 +52,9 @@ async function canned(
   id: string,
   templateKey: "noComment" | "readProblem" | "yes" | "no",
 ): Promise<void> {
-  const r = await fetchWithCsrf(`/api/clarifications/${id}/replies`, {
-    method: "POST",
-    body: JSON.stringify({ templateKey }),
+  const r = await fetchWithCsrf(`/api/clarifications/${id}/answer`, {
+    method: "PUT",
+    body: JSON.stringify({ template: templateKey }),
   });
   if (!r.ok) throw new Error("Canned reply failed");
 }
@@ -75,10 +75,7 @@ export function createClarificationsStore(
   async function init(signal?: AbortSignal): Promise<void> {
     if (!browser) return;
     const initialRevision = revision;
-    const params = new URLSearchParams({ type: contextType });
-    if (contextType === "assignment") params.set("assignmentId", contextId);
-    if (contextType === "exam") params.set("examId", contextId);
-    if (contextType === "contest") params.set("contestId", contextId);
+    const params = new URLSearchParams({ [`${contextType}Id`]: contextId });
     const r = await fetch(
       `/api/clarifications?${params.toString()}`,
       signal ? { signal } : undefined,

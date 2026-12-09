@@ -1,8 +1,4 @@
 import {
-  clarificationCannedReplySchema,
-  clarificationContextSchema,
-  clarificationCreateSchema,
-  clarificationPatchSchema,
   contentReportSchema,
   contestScoringModeSchema,
   feedbackUpsertSchema,
@@ -111,27 +107,6 @@ export const internalSchemas = {
     },
     required: ["updated"],
   },
-  ClarificationContext: zodToOpenApiSchema(clarificationContextSchema, "input"),
-  ClarificationItem: {
-    type: "object",
-    additionalProperties: true,
-    description: "Clarification row projected for the current viewer.",
-  },
-  ClarificationListResponse: {
-    type: "object",
-    properties: {
-      items: {
-        type: "array",
-        items: {
-          $ref: "#/components/schemas/ClarificationItem",
-        },
-      },
-    },
-    required: ["items"],
-  },
-  CreateClarificationRequest: zodToOpenApiSchema(clarificationCreateSchema, "input"),
-  PatchClarificationRequest: zodToOpenApiSchema(clarificationPatchSchema, "input"),
-  CannedClarificationReplyRequest: zodToOpenApiSchema(clarificationCannedReplySchema, "input"),
   PostItem: {
     type: "object",
     additionalProperties: true,

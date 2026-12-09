@@ -300,10 +300,7 @@ export async function listContestParticipantsWithUser(contestId: string) {
   return participationRepo.listContestParticipantsWithUser(contestId);
 }
 
-export async function findViewerContestParticipation(
-  userId: string,
-  contestId: string,
-): Promise<{ status: string } | null> {
+export async function findViewerContestParticipation(userId: string, contestId: string) {
   const p = await participationRepo.findContestParticipation(contestId, userId);
   return p ? { status: p.status } : null;
 }

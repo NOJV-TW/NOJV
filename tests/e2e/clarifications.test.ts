@@ -8,13 +8,11 @@ const PROBLEM_ID = "problem_warmup-sum";
 
 test.describe("Clarifications API", () => {
   test("unauthenticated GET is rejected", async ({ page }) => {
-    const res = await page.request.get(
-      `/api/clarifications?type=assignment&assignmentId=${HW1_ID}`,
-    );
+    const res = await page.request.get(`/api/clarifications?assignmentId=${HW1_ID}`);
     expect(res.status()).toBe(401);
   });
 
-  test("listing requires contextType and contextId", async ({ browser }) => {
+  test("listing requires exactly one context id", async ({ browser }) => {
     const context = await browser.newContext({ storageState: studentAuth });
     const page = await context.newPage();
     const res = await page.request.get(`/api/clarifications`);
@@ -22,11 +20,11 @@ test.describe("Clarifications API", () => {
     await context.close();
   });
 
-  test("contextType is validated against the enum", async ({ browser }) => {
+  test("listing rejects two context ids at once", async ({ browser }) => {
     const context = await browser.newContext({ storageState: studentAuth });
     const page = await context.newPage();
     const res = await page.request.get(
-      `/api/clarifications?type=galaxy&assignmentId=${HW1_ID}`,
+      `/api/clarifications?assignmentId=${HW1_ID}&contestId=${HW1_ID}`,
     );
     expect(res.status()).toBe(400);
     await context.close();
@@ -35,9 +33,7 @@ test.describe("Clarifications API", () => {
   test("student can list clarifications for an enrolled assignment", async ({ browser }) => {
     const context = await browser.newContext({ storageState: studentAuth });
     const page = await context.newPage();
-    const res = await page.request.get(
-      `/api/clarifications?type=assignment&assignmentId=${HW1_ID}`,
-    );
+    const res = await page.request.get(`/api/clarifications?assignmentId=${HW1_ID}`);
     expect(res.ok()).toBe(true);
     const body = await res.json();
     expect(Array.isArray(body.items)).toBe(true);
@@ -79,12 +75,12 @@ test.describe("Clarifications API", () => {
     await context.close();
   });
 
-  test("PATCH on unknown id returns 4xx", async ({ browser }) => {
+  test("answering an unknown id returns 4xx", async ({ browser }) => {
     const context = await browser.newContext({ storageState: teacherAuth });
     const page = await context.newPage();
-    const res = await page.request.fetch(`/api/clarifications/nonexistent-id`, {
-      method: "PATCH",
-      data: { kind: "answer", answerText: "answer" },
+    const res = await page.request.fetch(`/api/clarifications/nonexistent-id/answer`, {
+      method: "PUT",
+      data: { answerText: "answer" },
       headers: apiWriteHeaders,
     });
     expect(res.status()).toBeGreaterThanOrEqual(400);
@@ -92,12 +88,12 @@ test.describe("Clarifications API", () => {
     await context.close();
   });
 
-  test("PATCH validates the discriminated payload", async ({ browser }) => {
+  test("PATCH only accepts the dismissed state", async ({ browser }) => {
     const context = await browser.newContext({ storageState: teacherAuth });
     const page = await context.newPage();
     const res = await page.request.fetch(`/api/clarifications/some-id`, {
       method: "PATCH",
-      data: { kind: "neither", answerText: "irrelevant" },
+      data: { state: "answered" },
       headers: apiWriteHeaders,
     });
     expect(res.status()).toBe(400);

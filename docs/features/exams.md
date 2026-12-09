@@ -165,3 +165,4 @@ One board for assignments, exams and contests (`ClarificationContext`); decision
 - `answer(id, { isPublic })` stores `Clarification.isPublic` (default false). Public answers broadcast an `updated` SSE event on the public channel; private ones go to the staff channel. The asker gets one `clarification_answered` notification on the first answer; edits and dismissals notify nobody. Canned replies are always public.
 - Non-staff `listForViewer` returns their own questions plus public ones, flagged `isMine`; the author is removed for non-staff.
 - Asking pushes nothing to peers; the question goes live only to staff.
+- `nojv` (a CLI credential) cannot ask in an exam, and only exam staff can list or read its clarifications from it; candidates get `403 exam_cli_forbidden`. Contest rules are in [Contests — CLI](contests.md#cli).

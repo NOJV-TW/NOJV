@@ -1,8 +1,8 @@
-import { contestDomain, ForbiddenError } from "@nojv/application";
+import { clarificationDomain, contestDomain, ForbiddenError } from "@nojv/application";
 import type { SubmissionContext } from "@nojv/core";
 import type { RequestEvent } from "@sveltejs/kit";
 
-import type { ActorContext } from "#lib/server/auth.js";
+import type { ActorContext, CompletedActorContext } from "#lib/server/auth.js";
 
 export function isCredentialRequest(event: Pick<RequestEvent, "locals">): boolean {
   return event.locals.apiToken !== null;
@@ -43,6 +43,22 @@ export async function assertCliAllowedForSubmission(
     throw new ForbiddenError("Virtual contests cannot be run from the CLI. Use the browser.", {
       code: "contest_cli_forbidden",
     });
+  }
+  if (context.type === "contest") await assertCliContestAccess(event, actor, context.contestId);
+}
+
+export async function assertCliClarificationAccess(
+  event: Pick<RequestEvent, "locals">,
+  actor: CompletedActorContext,
+  context: clarificationDomain.ClarificationContext,
+  action: "read" | "ask",
+): Promise<void> {
+  if (!isCredentialRequest(event)) return;
+  if (context.type === "exam") {
+    if (action === "ask" || !(await clarificationDomain.canSeeAuthor(actor, context))) {
+      throw examCliForbidden();
+    }
+    return;
   }
   if (context.type === "contest") await assertCliContestAccess(event, actor, context.contestId);
 }
