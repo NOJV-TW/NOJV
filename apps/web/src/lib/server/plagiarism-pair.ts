@@ -12,8 +12,13 @@ import type { RequestEvent } from "@sveltejs/kit";
 import { getCoursePermissionRole, requireApiAuth } from "#lib/server/auth.js";
 import type { PlagiarismPairDiffData } from "#lib/types/plagiarism-pair.js";
 
-const { buildPairKey, findPlagiarismReport, getPlagiarismSourceCode, listFlagsForContext } =
-  plagiarismDomain;
+const {
+  buildPairKey,
+  findPlagiarismReport,
+  getPlagiarismSourceCode,
+  listFlagsForContext,
+  parseSimilarityPairs,
+} = plagiarismDomain;
 
 export async function assertCanManagePlagiarism(
   event: RequestEvent,
@@ -31,43 +36,6 @@ export async function assertCanManagePlagiarism(
   if (!role || !canManageCourse(role)) {
     throw new ForbiddenError(denialMessage);
   }
-}
-
-interface RawPair {
-  userId1: string;
-  userId2: string;
-  problemId: string;
-  similarity: number;
-  longest: number;
-  overlap: number;
-}
-
-function parsePairs(raw: unknown): RawPair[] {
-  if (!raw || typeof raw !== "object") return [];
-  const obj = raw as { pairs?: unknown };
-  if (!Array.isArray(obj.pairs)) return [];
-  return obj.pairs
-    .map((p: unknown): RawPair | null => {
-      if (!p || typeof p !== "object") return null;
-      const o = p as Record<string, unknown>;
-      if (
-        typeof o.userId1 !== "string" ||
-        typeof o.userId2 !== "string" ||
-        typeof o.problemId !== "string" ||
-        typeof o.similarity !== "number"
-      ) {
-        return null;
-      }
-      return {
-        userId1: o.userId1,
-        userId2: o.userId2,
-        problemId: o.problemId,
-        similarity: o.similarity,
-        longest: typeof o.longest === "number" ? o.longest : 0,
-        overlap: typeof o.overlap === "number" ? o.overlap : 0,
-      };
-    })
-    .filter((p): p is RawPair => p !== null);
 }
 
 interface LoadPlagiarismPairInput {
@@ -104,7 +72,7 @@ export async function loadPlagiarismPair(
   ]);
 
   const pair = report
-    ? (parsePairs(report.results).find(
+    ? (parseSimilarityPairs(report.results).find(
         (p) => buildPairKey(p.userId1, p.userId2, p.problemId) === canonicalPairKey,
       ) ?? null)
     : null;

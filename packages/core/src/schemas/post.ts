@@ -40,27 +40,5 @@ export const postCommentSubmitSchema = z.object({
   parentId: z.string().nullish(),
 });
 
-const postEntrySchema = z.looseObject({
-  id: z.string(),
-  type: problemPostTypeSchema,
-  title: z.string(),
-  content: z.string(),
-  createdAt: z.string(),
-  voteScore: z.number(),
-  viewerVote: z.number(),
-  commentCount: z.number(),
-  author: z.object({
-    username: z.string().nullable(),
-    name: z.string(),
-  }),
-});
-
-export const postListResponseSchema = z.object({
-  items: z.array(postEntrySchema),
-  total: z.number(),
-  page: z.number(),
-  pageSize: z.number(),
-});
-
 export type ProblemPostType = z.infer<typeof problemPostTypeSchema>;
 export type PostListSort = z.infer<typeof postListSortSchema>;

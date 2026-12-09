@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Lock } from "@lucide/svelte";
-  import { postListResponseSchema, type PostListSort, type ProblemPostType } from "@nojv/core";
+  import type { PostListSort, ProblemPostType } from "@nojv/core";
+  import { postListPageSchema } from "@nojv/core/api";
   import { page } from "$app/state";
   import { m } from "#lib/paraglide/messages.js";
   import EmptyState from "#lib/components/primitives/ui/EmptyState.svelte";
@@ -46,21 +47,21 @@
     loading = true;
     try {
       const res = await fetch(
-        `/api/problems/${problemId}/posts?type=${type}&page=${target}&pageSize=${pageSize}&sort=${sort}`,
+        `/api/problems/${problemId}/posts?type=${type}&cursor=${target}&limit=${pageSize}&sort=${sort}`,
       );
       if (seq !== requestSeq) return;
       if (res.ok) {
-        const parsed = postListResponseSchema.safeParse(await res.json());
+        const parsed = postListPageSchema.safeParse(await res.json());
         if (seq !== requestSeq) return;
         if (parsed.success) {
-          const lastPage = Math.max(1, Math.ceil(parsed.data.total / pageSize));
-          if (parsed.data.items.length === 0 && parsed.data.page > lastPage) {
+          const lastPage = Math.max(1, Math.ceil(parsed.data.totalCount / pageSize));
+          if (parsed.data.items.length === 0 && target > lastPage) {
             void loadList(lastPage);
             return;
           }
           items = parsed.data.items;
-          total = parsed.data.total;
-          pageNum = parsed.data.page;
+          total = parsed.data.totalCount;
+          pageNum = target;
           loadFailed = false;
         } else {
           loadFailed = true;

@@ -3,18 +3,11 @@ import {
   clarificationContextSchema,
   clarificationCreateSchema,
   clarificationPatchSchema,
-  contentReportSchema,
   contestScoringModeSchema,
   feedbackUpsertSchema,
   ipViolationTypeSchema,
   notificationMarkAllReadSchema,
   notificationMarkReadSchema,
-  plagiarismFlagCreateSchema,
-  postCommentSubmitSchema,
-  postSubmitSchema,
-  postUpdateSchema,
-  postVoteSchema,
-  problemPostTypeSchema,
   rejudgeBatchSchema,
   scoreboardModeSchema,
   scoreOverrideCreateSchema,
@@ -132,132 +125,6 @@ export const internalSchemas = {
   CreateClarificationRequest: zodToOpenApiSchema(clarificationCreateSchema, "input"),
   PatchClarificationRequest: zodToOpenApiSchema(clarificationPatchSchema, "input"),
   CannedClarificationReplyRequest: zodToOpenApiSchema(clarificationCannedReplySchema, "input"),
-  PostItem: {
-    type: "object",
-    additionalProperties: true,
-    description:
-      "Post row returned by the domain layer, including voteScore and viewerVote where available.",
-  },
-  PostListPageResponse: {
-    type: "object",
-    properties: {
-      items: {
-        type: "array",
-        items: { $ref: "#/components/schemas/PostItem" },
-      },
-      total: { type: "integer" },
-      page: { type: "integer" },
-      pageSize: { type: "integer" },
-    },
-    required: ["items", "total", "page", "pageSize"],
-  },
-  PostCreateRequest: zodToOpenApiSchema(
-    postSubmitSchema.extend({ type: problemPostTypeSchema }),
-  ),
-  PostUpdateRequest: {
-    ...zodToOpenApiSchema(postUpdateSchema),
-    description: "At least one field (title or content) is required.",
-  },
-  PostVoteRequest: {
-    ...zodToOpenApiSchema(postVoteSchema),
-    description: "value=1 upvotes, value=-1 downvotes, and value=0 clears the vote.",
-  },
-  PostVoteResponse: {
-    type: "object",
-    properties: {
-      score: {
-        type: "integer",
-      },
-      viewerVote: {
-        type: "integer",
-        enum: [1, -1, 0],
-      },
-    },
-    required: ["score", "viewerVote"],
-  },
-  PostCommentSubmitRequest: {
-    ...zodToOpenApiSchema(postCommentSubmitSchema),
-    description: "parentId targets a top-level comment; replies cannot be nested deeper.",
-  },
-  PostCommentItem: {
-    type: "object",
-    additionalProperties: true,
-    description:
-      "Comment row returned by the domain layer. Deleted comments have deleted=true and empty content.",
-  },
-  ContentReportRequest: zodToOpenApiSchema(contentReportSchema),
-  ContentReportItem: {
-    type: "object",
-    additionalProperties: true,
-    description: "Content report row returned by the domain layer.",
-  },
-  PlagiarismReportItem: {
-    type: "object",
-    additionalProperties: true,
-    description: "Plagiarism report summary returned by the domain layer.",
-  },
-  PlagiarismReportListResponse: {
-    type: "object",
-    properties: {
-      reports: {
-        type: "array",
-        items: { $ref: "#/components/schemas/PlagiarismReportItem" },
-      },
-    },
-    required: ["reports"],
-  },
-  CreatePlagiarismReportResponse: {
-    type: "object",
-    properties: {
-      targetId: {
-        type: "string",
-      },
-      status: {
-        type: "string",
-        enum: ["pending"],
-      },
-    },
-    required: ["targetId", "status"],
-  },
-  PlagiarismSourceFile: {
-    type: "object",
-    properties: {
-      path: { type: "string" },
-      content: { type: "string" },
-    },
-    required: ["path", "content"],
-  },
-  PlagiarismSourceResponse: {
-    type: "object",
-    properties: {
-      submissionId: { type: ["string", "null"] },
-      files: {
-        oneOf: [
-          {
-            type: "array",
-            items: { $ref: "#/components/schemas/PlagiarismSourceFile" },
-          },
-          { type: "null" },
-        ],
-      },
-    },
-    required: ["submissionId", "files"],
-  },
-  CreatePlagiarismFlagRequest: zodToOpenApiSchema(plagiarismFlagCreateSchema, "input"),
-  PlagiarismFlagItem: {
-    type: "object",
-    additionalProperties: true,
-    description: "Plagiarism flag row returned by the domain layer.",
-  },
-  CreatePlagiarismFlagResponse: {
-    type: "object",
-    properties: {
-      flag: {
-        $ref: "#/components/schemas/PlagiarismFlagItem",
-      },
-    },
-    required: ["flag"],
-  },
   ExamIpViolationUser: {
     type: "object",
     properties: {

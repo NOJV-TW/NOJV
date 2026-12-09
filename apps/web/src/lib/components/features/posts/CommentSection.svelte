@@ -55,8 +55,8 @@
         loadFailed = true;
         return;
       }
-      const rows: PostCommentEntry[] = await res.json();
-      comments = rows.map((row) => ({
+      const { items }: { items: PostCommentEntry[] } = await res.json();
+      comments = items.map((row) => ({
         id: row.id,
         parentId: row.parentId,
         content: row.content,

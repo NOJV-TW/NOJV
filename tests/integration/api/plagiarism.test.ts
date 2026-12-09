@@ -122,7 +122,7 @@ async function setupFlag() {
 }
 
 describe("plagiarism API permission gates (real DB)", () => {
-  describe("POST /api/plagiarism/[assignmentId]/reports gate", () => {
+  describe("POST /api/plagiarism/[contextId]/reports gate", () => {
     it("rejects a student in the same course with ForbiddenError", async () => {
       const teacher = await createTestUser({ platformRole: "teacher" });
       const course = await createTestCourse({ ownerId: teacher.id });
@@ -214,7 +214,7 @@ describe("plagiarism API permission gates (real DB)", () => {
     });
   });
 
-  describe("GET /api/plagiarism/[assignmentId]/sources gate", () => {
+  describe("GET /api/plagiarism/[contextId]/sources gate", () => {
     it("rejects a same-course student with ForbiddenError", async () => {
       const teacher = await createTestUser({ platformRole: "teacher" });
       const course = await createTestCourse({ ownerId: teacher.id });

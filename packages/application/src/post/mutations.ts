@@ -29,11 +29,14 @@ export async function assertCanInteractWithPosts(
   if (!(await contextGateOpen(context))) {
     throw new ForbiddenError(
       "Posts are unavailable until the active contest, assignment, or exam ends.",
+      { code: "posts_locked" },
     );
   }
   const allowed = await canViewPosts(userId, problemId, type);
   if (!allowed) {
-    throw new ForbiddenError(message);
+    throw new ForbiddenError(message, {
+      code: type === "editorial" ? "editorial_locked" : "posts_locked",
+    });
   }
   return problem;
 }

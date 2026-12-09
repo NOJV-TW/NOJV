@@ -58,6 +58,10 @@ export function enforceCsrf(event: HandleEvent, cleanPath: string): Response | n
     return null;
   }
 
+  if (event.locals.apiToken && cleanPath.startsWith("/api/")) {
+    return null;
+  }
+
   const origin = event.request.headers.get("origin");
 
   // Framework-parity origin CSRF for every other route: block any cross-origin
@@ -69,10 +73,6 @@ export function enforceCsrf(event: HandleEvent, cleanPath: string): Response | n
   }
 
   if (!cleanPath.startsWith("/api/")) {
-    return null;
-  }
-
-  if (event.locals.apiToken) {
     return null;
   }
 

@@ -1508,6 +1508,1861 @@
         ]
       }
     },
+    "/api/plagiarism/{contextId}/reports": {
+      "get": {
+        "operationId": "plagiarism.listReports",
+        "summary": "Similarity report of an assignment, exam or contest",
+        "tags": [
+          "Plagiarism"
+        ],
+        "parameters": [
+          {
+            "name": "contextId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "contextType",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "assessment",
+                "exam",
+                "contest"
+              ],
+              "type": "string"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "enum": [
+                              "pending",
+                              "running",
+                              "completed",
+                              "failed"
+                            ],
+                            "type": "string"
+                          },
+                          "reportUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "triggeredAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "completedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "pairs": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "pairKey": {
+                                  "type": "string"
+                                },
+                                "problemId": {
+                                  "type": "string"
+                                },
+                                "userId1": {
+                                  "type": "string"
+                                },
+                                "userId2": {
+                                  "type": "string"
+                                },
+                                "similarity": {
+                                  "type": "number"
+                                },
+                                "longest": {
+                                  "type": "number"
+                                },
+                                "overlap": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "pairKey",
+                                "problemId",
+                                "userId1",
+                                "userId2",
+                                "similarity",
+                                "longest",
+                                "overlap"
+                              ]
+                            }
+                          },
+                          "flags": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "pairKey": {
+                                  "type": "string"
+                                },
+                                "flaggedBy": {
+                                  "type": "string"
+                                },
+                                "flaggedAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "note": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "pairKey",
+                                "flaggedBy",
+                                "flaggedAt",
+                                "note"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "reportUrl",
+                          "triggeredAt",
+                          "completedAt",
+                          "pairs",
+                          "flags"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      },
+      "post": {
+        "operationId": "plagiarism.run",
+        "summary": "Run similarity detection over the accepted submissions",
+        "tags": [
+          "Plagiarism"
+        ],
+        "parameters": [
+          {
+            "name": "contextId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "contextType": {
+                    "enum": [
+                      "assessment",
+                      "exam",
+                      "contest"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "contextType"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "OK",
+            "headers": {
+              "location": {
+                "schema": {
+                  "type": "string"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "contextType": {
+                      "enum": [
+                        "assessment",
+                        "exam",
+                        "contest"
+                      ],
+                      "type": "string"
+                    },
+                    "contextId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": "pending"
+                    }
+                  },
+                  "required": [
+                    "contextType",
+                    "contextId",
+                    "status"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/plagiarism/{contextId}/sources/{userId}/{problemId}": {
+      "get": {
+        "operationId": "plagiarism.source",
+        "summary": "Source a student's report entry was compared on",
+        "tags": [
+          "Plagiarism"
+        ],
+        "parameters": [
+          {
+            "name": "contextId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "problemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "contextType",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "assessment",
+                "exam",
+                "contest"
+              ],
+              "type": "string"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "submissionId": {
+                      "type": "string"
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "content": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "content"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "submissionId",
+                    "files"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/plagiarism-flags": {
+      "post": {
+        "operationId": "plagiarism.flag",
+        "summary": "Flag a pair as reviewed, with an optional note",
+        "tags": [
+          "Plagiarism"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "contextType": {
+                    "enum": [
+                      "assessment",
+                      "exam",
+                      "contest"
+                    ],
+                    "type": "string"
+                  },
+                  "contextId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "problemId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "userAId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "userBId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "contextType",
+                  "contextId",
+                  "problemId",
+                  "userAId",
+                  "userBId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "headers": {
+              "location": {
+                "schema": {
+                  "type": "string"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "contextType": {
+                      "enum": [
+                        "assessment",
+                        "exam",
+                        "contest"
+                      ],
+                      "type": "string"
+                    },
+                    "contextId": {
+                      "type": "string"
+                    },
+                    "pairKey": {
+                      "type": "string"
+                    },
+                    "flaggedBy": {
+                      "type": "string"
+                    },
+                    "flaggedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "note": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "contextType",
+                    "contextId",
+                    "pairKey",
+                    "flaggedBy",
+                    "flaggedAt",
+                    "note"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/plagiarism-flags/{id}": {
+      "delete": {
+        "operationId": "plagiarism.unflag",
+        "summary": "Remove a pair flag",
+        "tags": [
+          "Plagiarism"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/problems/{problemId}/posts": {
+      "get": {
+        "operationId": "posts.listForProblem",
+        "summary": "List a problem's editorials or discussions",
+        "tags": [
+          "Posts"
+        ],
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "editorial",
+                "discussion"
+              ],
+              "type": "string"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "new",
+                "top"
+              ],
+              "type": "string",
+              "default": "new"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "enum": [
+                              "editorial",
+                              "discussion"
+                            ],
+                            "type": "string"
+                          },
+                          "problemId": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "authorId": {
+                            "type": "string"
+                          },
+                          "author": {
+                            "type": "object",
+                            "properties": {
+                              "username": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "username",
+                              "name"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "voteScore": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "viewerVote": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "commentCount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "type",
+                          "problemId",
+                          "title",
+                          "authorId",
+                          "author",
+                          "createdAt",
+                          "updatedAt",
+                          "voteScore",
+                          "viewerVote",
+                          "commentCount"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "totalCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor",
+                    "totalCount"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      },
+      "post": {
+        "operationId": "posts.createForProblem",
+        "summary": "Write an editorial or start a discussion",
+        "tags": [
+          "Posts"
+        ],
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "content": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 50000
+                  },
+                  "type": {
+                    "enum": [
+                      "editorial",
+                      "discussion"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "content",
+                  "type"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "headers": {
+              "location": {
+                "schema": {
+                  "type": "string"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "enum": [
+                        "editorial",
+                        "discussion"
+                      ],
+                      "type": "string"
+                    },
+                    "problemId": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    },
+                    "authorId": {
+                      "type": "string"
+                    },
+                    "author": {
+                      "type": "object",
+                      "properties": {
+                        "username": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "username",
+                        "name"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "voteScore": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "viewerVote": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "problemId",
+                    "title",
+                    "content",
+                    "authorId",
+                    "author",
+                    "createdAt",
+                    "updatedAt",
+                    "voteScore",
+                    "viewerVote"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/posts/{id}": {
+      "get": {
+        "operationId": "posts.get",
+        "summary": "Read a post",
+        "tags": [
+          "Posts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "enum": [
+                        "editorial",
+                        "discussion"
+                      ],
+                      "type": "string"
+                    },
+                    "problemId": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    },
+                    "authorId": {
+                      "type": "string"
+                    },
+                    "author": {
+                      "type": "object",
+                      "properties": {
+                        "username": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "username",
+                        "name"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "voteScore": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "viewerVote": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "problemId",
+                    "title",
+                    "content",
+                    "authorId",
+                    "author",
+                    "createdAt",
+                    "updatedAt",
+                    "voteScore",
+                    "viewerVote"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      },
+      "patch": {
+        "operationId": "posts.update",
+        "summary": "Edit your post",
+        "tags": [
+          "Posts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "content": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 50000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "enum": [
+                        "editorial",
+                        "discussion"
+                      ],
+                      "type": "string"
+                    },
+                    "problemId": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    },
+                    "authorId": {
+                      "type": "string"
+                    },
+                    "author": {
+                      "type": "object",
+                      "properties": {
+                        "username": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "username",
+                        "name"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "voteScore": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "viewerVote": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "problemId",
+                    "title",
+                    "content",
+                    "authorId",
+                    "author",
+                    "createdAt",
+                    "updatedAt",
+                    "voteScore",
+                    "viewerVote"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      },
+      "delete": {
+        "operationId": "posts.delete",
+        "summary": "Delete your post",
+        "tags": [
+          "Posts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/posts/{id}/vote": {
+      "put": {
+        "operationId": "posts.vote",
+        "summary": "Upvote, downvote or clear your vote on a post",
+        "tags": [
+          "Posts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "anyOf": [
+                      {
+                        "const": 1
+                      },
+                      {
+                        "const": -1
+                      },
+                      {
+                        "const": 0
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "value"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "voteScore": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "viewerVote": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "voteScore",
+                    "viewerVote"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/posts/{id}/comments": {
+      "get": {
+        "operationId": "posts.listComments",
+        "summary": "List a post's comments and replies",
+        "tags": [
+          "Posts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "postId": {
+                            "type": "string"
+                          },
+                          "parentId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "authorId": {
+                            "type": "string"
+                          },
+                          "author": {
+                            "type": "object",
+                            "properties": {
+                              "username": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "username",
+                              "name"
+                            ]
+                          },
+                          "content": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "deleted": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "postId",
+                          "parentId",
+                          "authorId",
+                          "author",
+                          "content",
+                          "createdAt",
+                          "deleted"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      },
+      "post": {
+        "operationId": "posts.addComment",
+        "summary": "Comment on a post or reply to a comment",
+        "tags": [
+          "Posts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "content": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 5000
+                  },
+                  "parentId": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "content"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "headers": {
+              "location": {
+                "schema": {
+                  "type": "string"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "postId": {
+                      "type": "string"
+                    },
+                    "parentId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "authorId": {
+                      "type": "string"
+                    },
+                    "author": {
+                      "type": "object",
+                      "properties": {
+                        "username": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "username",
+                        "name"
+                      ]
+                    },
+                    "content": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "deleted": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "postId",
+                    "parentId",
+                    "authorId",
+                    "author",
+                    "content",
+                    "createdAt",
+                    "deleted"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/posts/{id}/reports": {
+      "post": {
+        "operationId": "posts.report",
+        "summary": "Report a post to the moderators",
+        "tags": [
+          "Posts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "postId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commentId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "open",
+                        "resolved",
+                        "dismissed"
+                      ],
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "postId",
+                    "commentId",
+                    "reason",
+                    "status",
+                    "createdAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/comments/{id}": {
+      "delete": {
+        "operationId": "posts.deleteComment",
+        "summary": "Delete your comment",
+        "tags": [
+          "Posts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/comments/{id}/reports": {
+      "post": {
+        "operationId": "posts.reportComment",
+        "summary": "Report a comment to the moderators",
+        "tags": [
+          "Posts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "postId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commentId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "open",
+                        "resolved",
+                        "dismissed"
+                      ],
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "postId",
+                    "commentId",
+                    "reason",
+                    "status",
+                    "createdAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
     "/api/problems": {
       "get": {
         "operationId": "problems.list",

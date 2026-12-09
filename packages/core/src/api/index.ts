@@ -6,6 +6,8 @@ export * from "./contract/contests";
 export * from "./contract/courses";
 export * from "./contract/me";
 export * from "./contract/notifications";
+export * from "./contract/plagiarism";
+export * from "./contract/posts";
 export * from "./contract/problems";
 export * from "./contract/submissions";
 export * from "./contract/upcoming";

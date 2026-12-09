@@ -25,15 +25,7 @@ vi.mock("#lib/auth.server.js", () => ({
   }),
 }));
 
-const problemPosts =
-  await import("../../../apps/web/src/routes/api/problems/[id]/posts/+server");
-const posts = await import("../../../apps/web/src/routes/api/posts/[id]/+server");
-const comments = await import("../../../apps/web/src/routes/api/posts/[id]/comments/+server");
-const votes = await import("../../../apps/web/src/routes/api/posts/[id]/votes/+server");
-const postReports = await import("../../../apps/web/src/routes/api/posts/[id]/reports/+server");
-const commentItem = await import("../../../apps/web/src/routes/api/comments/[id]/+server");
-const commentReports =
-  await import("../../../apps/web/src/routes/api/comments/[id]/reports/+server");
+const catchAll = await import("../../../apps/web/src/routes/api/[...rest]/+server");
 
 async function privateDiscussion() {
   const owner = await createTestUser();
@@ -61,67 +53,57 @@ describe("problem posts preserve the parent problem's visibility", () => {
     const requests = [
       {
         path: `/api/problems/${problem.id}/posts?type=discussion`,
-        module: problemPosts,
-        params: { id: problem.id },
+        module: catchAll,
       },
       {
         path: `/api/problems/${problem.id}/posts?type=editorial`,
-        module: problemPosts,
-        params: { id: problem.id },
+        module: catchAll,
       },
-      { path: `/api/posts/${post.id}`, module: posts, params: { id: post.id } },
-      { path: `/api/posts/${post.id}/comments`, module: comments, params: { id: post.id } },
+      { path: `/api/posts/${post.id}`, module: catchAll },
+      { path: `/api/posts/${post.id}/comments`, module: catchAll },
       {
         path: `/api/posts/${post.id}`,
-        module: posts,
-        params: { id: post.id },
+        module: catchAll,
         method: "PATCH",
         body: { content: "An unauthorized edit" },
       },
       {
         path: `/api/posts/${post.id}`,
-        module: posts,
-        params: { id: post.id },
+        module: catchAll,
         method: "DELETE",
       },
       {
         path: `/api/comments/${comment.id}`,
-        module: commentItem,
-        params: { id: comment.id },
+        module: catchAll,
         method: "DELETE",
       },
       {
         path: `/api/problems/${problem.id}/posts`,
-        module: problemPosts,
-        params: { id: problem.id },
+        module: catchAll,
         method: "POST",
         body: { type: "discussion", title: "New post", content: "An unauthorized discussion" },
       },
       {
         path: `/api/posts/${post.id}/comments`,
-        module: comments,
-        params: { id: post.id },
+        module: catchAll,
         method: "POST",
         body: { content: "An unauthorized comment" },
       },
       {
-        path: `/api/posts/${post.id}/votes`,
-        module: votes,
-        params: { id: post.id },
-        method: "POST",
+        path: `/api/posts/${post.id}/vote`,
+        module: catchAll,
+        method: "PUT",
         body: { value: 1 },
       },
       {
         path: `/api/posts/${post.id}/reports`,
-        module: postReports,
-        params: { id: post.id },
+        module: catchAll,
         method: "POST",
         body: { reason: "spam" },
       },
       {
         path: `/api/comments/${comment.id}/reports`,
-        module: commentReports,
-        params: { id: comment.id },
+        module: catchAll,
         method: "POST",
         body: { reason: "spam" },
       },
@@ -147,16 +129,14 @@ describe("problem posts preserve the parent problem's visibility", () => {
     const { owner, problem, post } = await privateDiscussion();
     const read = await callRoute({
       path: `/api/posts/${post.id}`,
-      module: posts,
-      params: { id: post.id },
+      module: catchAll,
       user: owner,
     });
     expect(read.status).toBe(200);
     await expect(read.json()).resolves.toMatchObject({ content: "Private solution body" });
     const created = await callRoute({
       path: `/api/problems/${problem.id}/posts`,
-      module: problemPosts,
-      params: { id: problem.id },
+      module: catchAll,
       user: owner,
       method: "POST",
       body: {
@@ -189,11 +169,10 @@ describe("problem posts preserve the parent problem's visibility", () => {
     });
     const response = await callRoute({
       path: `/api/problems/${problem.id}/posts?type=discussion`,
-      module: problemPosts,
-      params: { id: problem.id },
+      module: catchAll,
       user: participant,
     });
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toMatchObject({ total: 1 });
+    await expect(response.json()).resolves.toMatchObject({ totalCount: 1 });
   });
 });

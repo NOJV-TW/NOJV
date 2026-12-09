@@ -4,6 +4,8 @@ import { courses } from "./courses";
 import { deviceAuthorizations } from "./device-authorizations";
 import { me } from "./me";
 import { notifications } from "./notifications";
+import { plagiarism } from "./plagiarism";
+import { posts } from "./posts";
 import { problems } from "./problems";
 import { submissions } from "./submissions";
 import { upcoming } from "./upcoming";
@@ -15,6 +17,8 @@ export const contract = {
   deviceAuthorizations,
   me,
   notifications,
+  plagiarism,
+  posts,
   problems,
   submissions,
   upcoming,

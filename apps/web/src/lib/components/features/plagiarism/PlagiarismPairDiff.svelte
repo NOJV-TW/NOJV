@@ -107,11 +107,14 @@
         const body = (await res.json().catch(() => null)) as { message?: string } | null;
         throw new Error(body?.message ?? `HTTP ${res.status}`);
       }
-      const body = (await res.json()) as {
-        flag: { id: string; flaggedBy: string; flaggedAt: string; note: string | null };
+      const flag = (await res.json()) as {
+        id: string;
+        flaggedBy: string;
+        flaggedAt: string;
+        note: string | null;
       };
       if (!isCurrentPair(generation, pairKey)) return;
-      localFlag = { value: body.flag };
+      localFlag = { value: flag };
     } catch (err) {
       if (!isCurrentPair(generation, pairKey)) return;
       actionError = err instanceof Error ? err.message : String(err);

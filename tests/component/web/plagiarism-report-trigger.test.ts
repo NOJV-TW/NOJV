@@ -16,7 +16,7 @@ it("starts an exam check, shows the pending state and polls the completed report
     .fn()
     .mockResolvedValueOnce(Response.json({}, { status: 202 }))
     .mockResolvedValueOnce(
-      Response.json({ reports: [{ status: "completed", results: { pairs: [] } }] }),
+      Response.json({ items: [{ status: "completed", pairs: [] }], nextCursor: null }),
     );
   vi.stubGlobal("fetch", fetchMock);
   const target = document.createElement("div");
@@ -36,8 +36,11 @@ it("starts an exam check, shows the pending state and polls the completed report
     await tick();
     expect(target.textContent).toContain(m.assignmentDetail_plagStatusPending());
     expect(fetchMock).toHaveBeenCalledWith(
-      "/api/plagiarism/exam1/reports?type=exam",
-      expect.objectContaining({ method: "POST", headers: { "X-Requested-With": "fetch" } }),
+      "/api/plagiarism/exam1/reports",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ contextType: "exam" }),
+      }),
     );
     await vi.advanceTimersByTimeAsync(2000);
     await tick();
@@ -55,13 +58,14 @@ it("shows the final report on an open exam tab without starting a second check",
   const deadline = Date.now();
   const fetchMock = vi.fn().mockResolvedValue(
     Response.json({
-      reports: [
+      items: [
         {
           status: "completed",
           triggeredAt: new Date(deadline).toISOString(),
-          results: { pairs: [] },
+          pairs: [],
         },
       ],
+      nextCursor: null,
     }),
   );
   vi.stubGlobal("fetch", fetchMock);

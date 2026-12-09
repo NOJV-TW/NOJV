@@ -20,17 +20,20 @@ it("reports a refresh failure after a successful comment submission", async () =
   const fetch = vi
     .fn()
     .mockResolvedValueOnce(
-      Response.json([
-        {
-          id: "comment_1",
-          parentId: null,
-          content: "Existing comment",
-          createdAt: new Date().toISOString(),
-          authorId: "other",
-          author: { name: "Teacher" },
-          deleted: false,
-        },
-      ]),
+      Response.json({
+        items: [
+          {
+            id: "comment_1",
+            parentId: null,
+            content: "Existing comment",
+            createdAt: new Date().toISOString(),
+            authorId: "other",
+            author: { name: "Teacher" },
+            deleted: false,
+          },
+        ],
+        nextCursor: null,
+      }),
     )
     .mockResolvedValueOnce(new Response(null, { status: 201 }))
     .mockResolvedValueOnce(new Response(null, { status: 503 }));

@@ -6,7 +6,6 @@ import { callRoute } from "./_harness";
 import * as submissions from "../../../apps/web/src/routes/api/[...rest]/+server";
 import * as rejudges from "../../../apps/web/src/routes/api/rejudges/+server";
 import * as overrides from "../../../apps/web/src/routes/api/overrides/+server";
-import * as plagiarismFlags from "../../../apps/web/src/routes/api/plagiarism-flags/+server";
 import * as clarifications from "../../../apps/web/src/routes/api/clarifications/+server";
 
 const cases = [
@@ -21,7 +20,7 @@ const cases = [
   {
     name: "POST /api/plagiarism-flags",
     path: "/api/plagiarism-flags",
-    module: plagiarismFlags,
+    module: submissions,
     method: "POST",
   },
   {
