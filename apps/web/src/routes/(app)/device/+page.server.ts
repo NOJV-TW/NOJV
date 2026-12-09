@@ -42,7 +42,8 @@ export const actions = {
   default: withRateLimit(async (event) => {
     const actor = requireAuth(event);
     const formData = await event.request.formData();
-    const userCode = String(formData.get("userCode") ?? "");
+    const rawCode = formData.get("userCode");
+    const userCode = typeof rawCode === "string" ? rawCode : "";
     const approve = formData.get("decision") === "approve";
     try {
       await requireCliStepUp(event, { factorRequired: false });

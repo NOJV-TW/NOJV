@@ -15,7 +15,7 @@ export interface ApiContext {
 }
 
 function toOrpcError(error: unknown, event: RequestEvent): ORPCError<string, unknown> {
-  if (error instanceof ORPCError) return error;
+  if (error instanceof ORPCError) return error as ORPCError<string, unknown>;
   const classified = classifyRequestError(error, event);
   const domain = error instanceof HttpError ? error : undefined;
   return new ORPCError(codeForStatus(classified.status).toUpperCase(), {

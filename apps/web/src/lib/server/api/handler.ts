@@ -1,5 +1,5 @@
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { ORPCError } from "@orpc/server";
+import type { ORPCError } from "@orpc/server";
 import type { RequestEvent } from "@sveltejs/kit";
 import { API_PREFIX, findApiOperation } from "@nojv/core/api";
 import { MAX_SUBMISSION_BODY_BYTES } from "@nojv/core";
