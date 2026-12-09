@@ -58,7 +58,13 @@ export const problems = {
     let allowedLanguages: Language[] = [];
     let contextIncludesProblem = false;
     if (input.assignmentId) {
-      const { assignment, isManager } = await loadAssignmentAccess(actor, input.assignmentId);
+      const { assignment, course, isManager } = await loadAssignmentAccess(
+        actor,
+        input.assignmentId,
+      );
+      if (!isManager && course.archived) {
+        throw new ForbiddenError("This course is archived.", { code: "course_archived" });
+      }
       if (!isManager && new Date() < assignment.opensAt) {
         throw new NotFoundError("Problem not available.");
       }
