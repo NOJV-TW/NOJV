@@ -183,9 +183,9 @@ export {
   type NotificationEmailWorkPayload,
 } from "./email";
 
-export async function listRecent(userId: string, limit: number) {
-  const safeLimit = Math.min(Math.max(limit, 1), 50);
-  const rows = await notificationRepo.listRecent(userId, safeLimit);
+export async function listRecent(userId: string, limit: number, cursor?: string) {
+  const safeLimit = Math.min(Math.max(limit, 1), 100);
+  const rows = await notificationRepo.listRecent(userId, safeLimit, cursor);
   return rows.map((row) => ({
     ...row,
     linkUrl: resolveLinkUrl(row.type, row.params, row.linkUrl),

@@ -93,7 +93,7 @@ class NotificationsStore {
 
     const res = await fetchWithCsrf("/api/notifications", {
       method: "PATCH",
-      body: JSON.stringify({ action: "markAllRead" }),
+      body: JSON.stringify({ read: true }),
     });
     if (!res.ok) {
       this.items = originalItems;

@@ -76,11 +76,8 @@
     loadingMore = true;
     loadMoreError = false;
     try {
-      const query = new URLSearchParams({
-        problemId,
-        workspaceContext: JSON.stringify(context),
-        cursor,
-      });
+      const query = new URLSearchParams({ problemId, cursor });
+      for (const [key, value] of Object.entries(context)) query.set(`context[${key}]`, value);
       const page = await submissionRead<{
         items: ProblemSubmissionEntry[];
         nextCursor: string | null;

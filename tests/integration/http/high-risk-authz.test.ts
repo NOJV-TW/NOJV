@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.setConfig({ testTimeout: 30_000 });
 
 import { callRoute } from "./_harness";
-import * as submissions from "../../../apps/web/src/routes/api/submissions/+server";
+import * as submissions from "../../../apps/web/src/routes/api/[...rest]/+server";
 import * as rejudges from "../../../apps/web/src/routes/api/rejudges/+server";
 import * as overrides from "../../../apps/web/src/routes/api/overrides/+server";
 import * as plagiarismFlags from "../../../apps/web/src/routes/api/plagiarism-flags/+server";

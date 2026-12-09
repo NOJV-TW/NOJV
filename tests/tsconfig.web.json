@@ -11,6 +11,7 @@
       "sveltekit-superforms/server": [
         "../apps/web/node_modules/sveltekit-superforms/dist/server/index.d.ts"
       ],
+      "@nojv/core/api": ["../packages/core/src/api/index.ts"],
       "@nojv/core": ["../packages/core/src/index.ts"],
       "@nojv/db": ["../packages/db/src/index.ts"],
       "@nojv/application": ["../packages/application/src/index.ts"],

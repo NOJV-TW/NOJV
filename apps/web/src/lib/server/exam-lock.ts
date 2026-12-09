@@ -54,6 +54,7 @@ export function isExamForbiddenApiRequest(cleanPath: string, method: string): bo
   if (cleanPath === "/api/submissions/export") return true;
   if (!cleanPath.startsWith("/api/submissions")) return false;
   if (cleanPath === "/api/submissions") return method !== "GET" && method !== "POST";
+  if (cleanPath === "/api/submissions/history") return method !== "GET";
   if (SUBMISSION_POINT_PATTERN.test(cleanPath)) return method !== "GET";
   if (SUBMISSION_SOURCE_PATTERN.test(cleanPath)) return method !== "GET";
   return true;

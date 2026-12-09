@@ -6,23 +6,21 @@ import { handleLoad } from "#lib/server/shared/load-wrapper.js";
 const {
   apiRequestRecord,
   checkWebReadiness,
-  findApiTokenRouteRule,
   getAuth,
   healthProbeRecord,
   loggerError,
   authRateLimitConsume,
   signInRateLimitConsume,
-  verifyApiTokenForRoute,
+  verifyApiToken,
 } = vi.hoisted(() => ({
   apiRequestRecord: vi.fn(),
   checkWebReadiness: vi.fn(),
-  findApiTokenRouteRule: vi.fn(),
   getAuth: vi.fn(),
   healthProbeRecord: vi.fn(),
   loggerError: vi.fn(),
   authRateLimitConsume: vi.fn(),
   signInRateLimitConsume: vi.fn(),
-  verifyApiTokenForRoute: vi.fn(),
+  verifyApiToken: vi.fn(),
 }));
 
 vi.mock("#lib/server/otel.js", () => ({}));
@@ -56,8 +54,7 @@ vi.mock("@nojv/application", async (importOriginal) => {
     adminDomain: { ...actual.adminDomain, checkWebReadiness },
     apiTokenDomain: {
       ...actual.apiTokenDomain,
-      findApiTokenRouteRule,
-      verifyApiTokenForRoute,
+      verifyApiToken,
     },
   };
 });
@@ -106,14 +103,13 @@ beforeEach(() => {
   apiRequestRecord.mockReset();
   authRateLimitConsume.mockReset().mockRejectedValue(new Error("auth limiter called"));
   checkWebReadiness.mockReset();
-  findApiTokenRouteRule.mockReset();
   getAuth.mockReset().mockImplementation(() => {
     throw new Error("getSession called");
   });
   healthProbeRecord.mockReset();
   loggerError.mockReset();
   signInRateLimitConsume.mockReset().mockRejectedValue(new Error("sign-in limiter called"));
-  verifyApiTokenForRoute.mockReset().mockRejectedValue(new Error("token auth called"));
+  verifyApiToken.mockReset().mockRejectedValue(new Error("token auth called"));
 });
 
 describe("unexpected server errors", () => {
@@ -222,8 +218,7 @@ describe("health probe hook boundary", () => {
     expect(response.headers.get("x-request-id")).toBe("probe-request-id");
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(getAuth).not.toHaveBeenCalled();
-    expect(findApiTokenRouteRule).not.toHaveBeenCalled();
-    expect(verifyApiTokenForRoute).not.toHaveBeenCalled();
+    expect(verifyApiToken).not.toHaveBeenCalled();
     expect(authRateLimitConsume).not.toHaveBeenCalled();
     expect(signInRateLimitConsume).not.toHaveBeenCalled();
     expect(apiRequestRecord).not.toHaveBeenCalled();
@@ -244,8 +239,7 @@ describe("health probe hook boundary", () => {
       expect(response.headers.get("x-request-id")).toBe("probe-request-id");
       expect(response.headers.get("x-content-type-options")).toBe("nosniff");
       expect(getAuth).not.toHaveBeenCalled();
-      expect(findApiTokenRouteRule).not.toHaveBeenCalled();
-      expect(verifyApiTokenForRoute).not.toHaveBeenCalled();
+      expect(verifyApiToken).not.toHaveBeenCalled();
       expect(authRateLimitConsume).not.toHaveBeenCalled();
       expect(signInRateLimitConsume).not.toHaveBeenCalled();
       expect(apiRequestRecord).not.toHaveBeenCalled();

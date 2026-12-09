@@ -85,7 +85,8 @@ Solve pages all render `ProblemSolveView` via `loadProblemSolveData` in `lib/ser
 | `/admin`                                           | Admin dashboard; sub-pages `announcements`, `reports`, `audit`, `users`, `registry`, and global `courses` / `assignments` / `exams` / `contests` |
 | `/admin/registry`                                  | Browse and delete teacher judge images in the self-hosted registry (OPS-10)                                                                      |
 | `/settings`                                        | Security mailbox, sign-in factors, school verification, connections, notifications, tour replay, account deletion; `/account` 301s here          |
-| `/account/api-tokens`                              | API token management; every mutation needs fresh step-up (SEC-08); `verify` handles step-up and admin-mode verification                          |
+| `/account/cli`                                     | CLI sign-ins: one row per device, sign-out, pasted-token creation; every mutation needs fresh step-up (SEC-08); `verify` also serves admin mode  |
+| `/device`                                          | Approve or deny a `nojv auth login` browser sign-in by its user code (RFC 8628); fresh step-up when the account has a factor                     |
 | `/account/change-password`                         | Credential-password accounts; forced when `mustChangePassword`                                                                                   |
 | `/signin`                                          | GitHub / Google OAuth and exam username/password                                                                                                 |
 | `/admin-signin`                                    | Admin password flow; super admins continue through password setup/recovery and TOTP or passkey                                                   |
@@ -97,37 +98,39 @@ Solve pages all render `ProblemSolveView` via `loadProblemSolveData` in `lib/ser
 | `/environment`                                     | Judge environment from `judgeEnvironment` in `@nojv/core`                                                                                        |
 | `/verdicts`                                        | Verdict glossary                                                                                                                                 |
 | `/guides/advanced-mode`                            | Advanced Mode authoring guide                                                                                                                    |
-| `/docs`                                            | Public API reference; `/docs/internal` is the maintainer reference                                                                               |
+| `/docs`                                            | nojv CLI guide (install, sign-in, commands, SDK); `/docs/api` renders the HTTP API reference; `/docs/internal` redirects there                   |
 
 ## API routes
 
-The HTTP API reference is the OpenAPI document (`/api/openapi.public.json`, `/api/openapi.internal.json`, rendered at `/docs`); `tests/unit/openapi-contract.test.ts` fails when a route is undocumented or a documented path has no handler (ENG-05). Business rules for each endpoint live in the owning `@nojv/application` domain.
+The HTTP API is defined by the oRPC contract in `@nojv/core/api` and served by `routes/api/[...rest]` (ENG-05); the few routes outside it remain plain `+server.ts` files. `/api/openapi.json` merges the generated contract document with the hand-written entries for those routes and `/docs/api` renders it. `tests/unit/openapi-contract.test.ts` fails when the committed `packages/core/openapi.json` drifts from the contract, when a route is undocumented or when a documented path has no handler. Business rules for each endpoint live in the owning `@nojv/application` domain.
 
-| Family                                     | Notes                                                                                                                                   |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/[...path]`                      | better-auth catch-all; auth and sign-in rate limits applied in the hook                                                                 |
-| `/api/livez`                               | Process probe; with `/api/readyz` (Postgres + Redis) and `/api/release` bypasses the pipeline (OPS-15)                                  |
-| `/api/admin/healthz`                       | Admin-only per-subsystem detail                                                                                                         |
-| `/api/submissions`                         | POST create + dispatch; GET history or workspace cursor pages; `status`, `pending`, `[id]`, `[id]/source`, `[id]/rejudge`               |
-| `/api/rejudges`                            | Batch rejudge POST, active rejudges GET; `[workflowId]` progress and `[workflowId]/cancel`                                              |
-| `/api/drafts`                              | Server code drafts GET/PUT (`draftApiHandler`, WEB-05)                                                                                  |
-| `/api/problems`                            | List / create; `[id]` delete, bundle, checker, interactor, testcases + ZIP, images, posts, fork, bookmark, storage usage, judge-program |
-| `/api/problems/advanced-scaffold`          | Advanced Mode starter templates                                                                                                         |
-| `/api/posts/[id]`                          | Posts, votes, comments, reports; `/api/comments/[id]` delete and reports                                                                |
-| `/api/clarifications`                      | List / create; `[id]` answer, dismiss, delete; `[id]/replies`                                                                           |
-| `/api/overrides`                           | Score overrides; `/api/feedback` grading feedback (writes gated post-close)                                                             |
-| `/api/plagiarism/[assignmentId]/reports`   | Reports and detection trigger; `sources/...` pair sources; `/api/plagiarism-flags` curation                                             |
-| `/api/exams/[examId]/ip-violations`        | Proctoring IP log for managers                                                                                                          |
-| `/api/contests/[id]/scoreboard`            | Built from Postgres on read (DAT-11); `chart` sub-route                                                                                 |
-| `/api/notifications`                       | List, bulk mark-read / clear; `[id]`; `unread-count`                                                                                    |
-| `/api/events/stream`                       | SSE per user                                                                                                                            |
-| `/api/images/proxy`                        | SSRF-safe third-party Markdown and avatar image proxy (SEC-11)                                                                          |
-| `/api/uploads/image`                       | Generic image upload; `/api/account/avatar` avatar PUT/DELETE                                                                           |
-| `/api/storage/avatars/[userId]/[filename]` | Object-storage reads (also `problem-images`, `user-content-images`)                                                                     |
-| `/api/admin-mode`                          | Enter / exit admin mode (may return `verificationRequired`)                                                                             |
-| `/api/api-token-access`                    | Whether the token page needs factor setup or step-up                                                                                    |
-| `/api/account/onboarding-tour`             | Claim the one-time onboarding tour (UI-22)                                                                                              |
-| `/api/registry/token`                      | Docker registry token endpoint (Basic credentials, not cookies)                                                                         |
+| Family                                     | Notes                                                                                                                                                              |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/auth/[...path]`                      | better-auth catch-all; auth and sign-in rate limits applied in the hook                                                                                            |
+| `/api/livez`                               | Process probe; with `/api/readyz` (Postgres + Redis) and `/api/release` bypasses the pipeline (OPS-15)                                                             |
+| `/api/admin/healthz`                       | Admin-only per-subsystem detail                                                                                                                                    |
+| `/api/submissions`                         | Contract: POST create (202 + `Location`), GET own cursor list, `history` paged table, `[id]`, `[id]/source`; routes: `status`, `pending`, `[id]/rejudge`, `export` |
+| `/api/rejudges`                            | Batch rejudge POST, active rejudges GET; `[workflowId]` progress and `[workflowId]/cancel`                                                                         |
+| `/api/drafts`                              | Server code drafts GET/PUT (`draftApiHandler`, WEB-05)                                                                                                             |
+| `/api/problems`                            | List / create; `[id]` delete, bundle, checker, interactor, testcases + ZIP, images, posts, fork, bookmark, storage usage, judge-program                            |
+| `/api/problems/advanced-scaffold`          | Contract: Advanced Mode starter ZIP                                                                                                                                |
+| `/api/posts/[id]`                          | Posts, votes, comments, reports; `/api/comments/[id]` delete and reports                                                                                           |
+| `/api/clarifications`                      | List / create; `[id]` answer, dismiss, delete; `[id]/replies`                                                                                                      |
+| `/api/overrides`                           | Score overrides; `/api/feedback` grading feedback (writes gated post-close)                                                                                        |
+| `/api/plagiarism/[assignmentId]/reports`   | Reports and detection trigger; `sources/...` pair sources; `/api/plagiarism-flags` curation                                                                        |
+| `/api/exams/[examId]/ip-violations`        | Proctoring IP log for managers                                                                                                                                     |
+| `/api/contests/[id]/scoreboard`            | Contract: built from Postgres on read (DAT-11); `chart` sub-route                                                                                                  |
+| `/api/notifications`                       | Contract: cursor list with unread count, mark all read, delete read; `[id]`; `unread-count`                                                                        |
+| `/api/me`                                  | Contract: the signed-in user, for `nojv auth whoami`                                                                                                               |
+| `/api/device-authorizations`               | Contract: RFC 8628 device code start and `token` exchange for `nojv auth login`                                                                                    |
+| `/api/events/stream`                       | SSE per user                                                                                                                                                       |
+| `/api/images/proxy`                        | SSRF-safe third-party Markdown and avatar image proxy (SEC-11)                                                                                                     |
+| `/api/uploads/image`                       | Generic image upload; `/api/account/avatar` avatar PUT/DELETE                                                                                                      |
+| `/api/storage/avatars/[userId]/[filename]` | Object-storage reads (also `problem-images`, `user-content-images`)                                                                                                |
+| `/api/admin-mode`                          | Enter / exit admin mode (may return `verificationRequired`)                                                                                                        |
+| `/api/api-token-access`                    | Whether the CLI sign-ins page needs factor setup or step-up                                                                                                        |
+| `/api/account/onboarding-tour`             | Claim the one-time onboarding tour (UI-22)                                                                                                                         |
+| `/api/registry/token`                      | Docker registry token endpoint (Basic credentials, not cookies)                                                                                                    |
 
 ## Request pipeline
 
@@ -135,8 +138,8 @@ The HTTP API reference is the OpenAPI document (`/api/openapi.public.json`, `/ap
 
 1. Assign `x-request-id` (valid incoming id or UUID). Reject a parsed pathname starting with `//` with 400 before authentication or route resolution (SEC-16). `/api/livez`, `/api/readyz`, `/api/release` resolve immediately.
 2. Strip a `/zh-TW` path prefix for path-based checks.
-3. Bearer API token: only routes allowed by `apiTokenDomain.findApiTokenRouteRule`, else 403 (SEC-07).
-4. CSRF (`enforceCsrf`): for non-GET/HEAD/OPTIONS, form content types must be same-origin (Origin required); `/api/**` additionally rejects a foreign Origin and, outside `/api/auth`, requires `X-Requested-With: fetch` (`fetchWithCsrf` sets it). Token-authenticated allowed routes and `/api/registry/token` are exempt. SvelteKit's own origin check is disabled in `vite.config.ts` for the registry endpoint.
+3. Bearer CLI credential: only contract operations with `credentials: true` (else 403 `credential_not_accepted`), only with a valid `X-NOJV-Client` header (else 400 `client_required`) at or above `MIN_CLIENT_VERSION` (else 426 `upgrade_required`) (SEC-07).
+4. CSRF (`enforceCsrf`): for non-GET/HEAD/OPTIONS, form content types must be same-origin (Origin required); `/api/**` additionally rejects a foreign Origin and, outside `/api/auth`, requires `X-Requested-With: fetch` (`fetchWithCsrf` sets it). Credential-authenticated requests and `/api/registry/token` are exempt. SvelteKit's own origin check is disabled in `vite.config.ts` for the registry endpoint.
 5. `/api/auth/**`: auth rate limit; password and exam-password sign-in limits; then resolve.
 6. Load the session; exam-password sessions cannot manage account security.
 7. Consume step-up handoff; disabled accounts are signed out (`/signin?error=account-disabled`); users without a username go to `/complete-profile`.

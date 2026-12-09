@@ -21,7 +21,7 @@
   let adminBusy = $state(false);
   let apiTokenBusy = $state(false);
   let stepUpOpen = $state(false);
-  let stepUpPurpose = $state<"admin-mode" | "api-tokens">("api-tokens");
+  let stepUpPurpose = $state<"admin-mode" | "cli">("cli");
   let hasPasskey = $state(false);
   let hydrated = $state(false);
 
@@ -29,13 +29,13 @@
     hydrated = true;
   });
 
-  function verificationPath(purpose: "admin-mode" | "api-tokens"): string {
+  function verificationPath(purpose: "admin-mode" | "cli"): string {
     return purpose === "admin-mode"
-      ? "/account/api-tokens/verify?purpose=admin-mode"
-      : "/account/api-tokens/verify";
+      ? "/account/cli/verify?purpose=admin-mode"
+      : "/account/cli/verify";
   }
 
-  async function openStepUp(purpose: "admin-mode" | "api-tokens") {
+  async function openStepUp(purpose: "admin-mode" | "cli") {
     const passkeys = await authClient.passkey.listUserPasskeys();
     if (passkeys.error) {
       await goto(verificationPath(purpose));
@@ -57,7 +57,7 @@
     try {
       const response = await fetchWithCsrf("/api/api-token-access");
       if (!response.ok) {
-        await goto("/account/api-tokens");
+        await goto("/account/cli");
         return;
       }
       const result = (await response.json()) as {
@@ -65,10 +65,10 @@
         verificationRequired: boolean;
       };
       if (result.setupRequired || !result.verificationRequired) {
-        await goto("/account/api-tokens");
+        await goto("/account/cli");
         return;
       }
-      await openStepUp("api-tokens");
+      await openStepUp("cli");
     } finally {
       apiTokenBusy = false;
     }

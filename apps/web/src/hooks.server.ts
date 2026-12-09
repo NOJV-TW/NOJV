@@ -5,7 +5,15 @@ import "#lib/server/domain-orchestration.js";
 import "#lib/server/mailer-startup.js";
 import type { SessionUser } from "@nojv/core";
 import {
+  CLIENT_HEADER,
+  MIN_CLIENT_VERSION,
+  findApiOperation,
+  isClientVersionSupported,
+  parseClientHeader,
+} from "@nojv/core/api";
+import {
   apiTokenDomain,
+  HttpError,
   examDomain,
   proctoringDomain,
   adminAccessPrincipal,
@@ -49,6 +57,7 @@ import {
   type RateLimitResult,
 } from "#lib/server/shared/rate-limiter.js";
 import { readBodyWithinLimit } from "#lib/server/shared/api-handler.js";
+import { problemResponse } from "#lib/server/api/problem.js";
 import {
   deriveRequestId,
   enforceCsrf,
@@ -129,14 +138,14 @@ function jsonErrorResponse(opts: {
   message: string;
   requestId: string;
   status: number;
+  extra?: Record<string, unknown>;
 }): Response {
-  return new Response(JSON.stringify({ message: opts.message, code: opts.code }), {
-    status: opts.status,
-    headers: {
-      "content-type": "application/json",
-      "x-request-id": opts.requestId,
-    },
-  });
+  return problemResponse(
+    opts.status,
+    opts.message,
+    { ...opts.extra, ...(opts.code ? { code: opts.code } : {}) },
+    { "x-request-id": opts.requestId },
+  );
 }
 
 function readBearerToken(event: HandleEvent): string | null {
@@ -153,14 +162,35 @@ async function authenticateApiToken(
 ): Promise<Response | null> {
   const token = readBearerToken(event);
   if (!token) return null;
+  const requestId = event.locals.requestId;
 
-  const route = apiTokenDomain.findApiTokenRouteRule(event.request.method, cleanPath);
-  if (!route) {
+  const operation = findApiOperation(event.request.method, cleanPath);
+  if (!operation?.meta.credentials) {
     return jsonErrorResponse({
-      code: "api_token_route_not_allowed",
-      message: "API token auth is not allowed for this endpoint.",
-      requestId: event.locals.requestId,
+      code: "credential_not_accepted",
+      message: "CLI credentials are not accepted by this endpoint.",
+      requestId,
       status: 403,
+    });
+  }
+
+  const clientHeader = event.request.headers.get(CLIENT_HEADER);
+  const client = parseClientHeader(clientHeader);
+  if (!client) {
+    return jsonErrorResponse({
+      code: "client_required",
+      message: `Credential requests must send ${CLIENT_HEADER}: cli/<version> or sdk/<version>.`,
+      requestId,
+      status: 400,
+    });
+  }
+  if (!isClientVersionSupported(client.version)) {
+    return jsonErrorResponse({
+      code: "upgrade_required",
+      message: `This ${client.kind} is too old. Upgrade to ${MIN_CLIENT_VERSION} or newer.`,
+      requestId,
+      status: 426,
+      extra: { minimumVersion: MIN_CLIENT_VERSION },
     });
   }
 
@@ -168,22 +198,19 @@ async function authenticateApiToken(
     const ip = getClientIp(event);
     const denied = blockedAuthRateLimitResponse(
       await apiTokenAuthRateLimiter.consume(ip),
-      event.locals.requestId,
+      requestId,
       "Too many API authentication requests. Try again later.",
     );
     if (denied) return denied;
-    const verified = await apiTokenDomain.verifyApiTokenForRoute({
-      ip,
-      route,
-      token,
-    });
-    event.locals.apiToken = verified;
+    const verified = await apiTokenDomain.verifyApiToken({ ip, token });
+    event.locals.apiToken = { ...verified, client: `${client.kind}/${client.version}` };
     event.locals.apiTokenActor = verified.actor;
   } catch (err) {
     const classified = classifyRequestError(err, event);
     return jsonErrorResponse({
+      ...(err instanceof HttpError && err.code ? { code: err.code } : {}),
       message: classified.message,
-      requestId: event.locals.requestId,
+      requestId,
       status: classified.status,
     });
   }
@@ -567,6 +594,7 @@ const runHandle = async ({ event, resolve }: Parameters<Handle>[0]): Promise<Res
     );
     if (event.locals.apiToken && response.status < 400) {
       await apiTokenDomain.recordApiTokenUse({
+        client: event.locals.apiToken.client,
         ip: event.locals.apiToken.ip,
         tokenId: event.locals.apiToken.tokenId,
       });

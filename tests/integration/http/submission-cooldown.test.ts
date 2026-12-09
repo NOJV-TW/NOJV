@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import * as submissionsRoute from "../../../apps/web/src/routes/api/submissions/+server";
+import * as submissionsRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
 import { createTestProblem, createTestUser, testPrisma } from "../../fixtures/factories";
 import { callRoute } from "./_harness";
 
@@ -54,6 +54,7 @@ describe("POST /api/submissions cooldown", () => {
 
     const accepted = await submit();
     expect(accepted.status).toBe(202);
+    expect(accepted.headers.get("location")).toMatch(/^\/api\/submissions\//);
     const receipt = (await accepted.json()) as {
       submissionId: string;
       submittedAt: string;
@@ -66,7 +67,9 @@ describe("POST /api/submissions cooldown", () => {
     expect(receipt.cooldownSec).toBe(30);
 
     const rejected = await submit();
-    expect(rejected.status).toBe(403);
+    expect(rejected.status).toBe(429);
+    expect(rejected.headers.get("content-type")).toBe("application/problem+json");
+    expect(Number(rejected.headers.get("retry-after"))).toBeGreaterThan(0);
     const body = (await rejected.json()) as { code: string; retryAfterSec: number };
     expect(body.code).toBe("submit_cooldown");
     expect(body.retryAfterSec).toBeGreaterThan(0);

@@ -5,8 +5,8 @@ describe("temporary exam sign-in security boundary", () => {
   it.each([
     ["/settings", "POST"],
     ["/account/change-password", "POST"],
-    ["/account/api-tokens", "POST"],
-    ["/account/api-tokens/verify", "POST"],
+    ["/account/cli", "POST"],
+    ["/account/cli/verify", "POST"],
     ["/complete-profile", "POST"],
     ["/verify-school", "POST"],
     ["/api/account/avatar", "POST"],

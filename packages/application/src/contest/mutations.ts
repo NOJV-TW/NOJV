@@ -151,10 +151,10 @@ export async function ensureContestParticipation(
   }
 
   if (now < contest.startsAt) {
-    throw new ForbiddenError("Contest has not started yet.");
+    throw new ForbiddenError("Contest has not started yet.", { code: "window_not_open" });
   }
   if (now >= contest.endsAt) {
-    throw new ForbiddenError("Contest has ended.");
+    throw new ForbiddenError("Contest has ended.", { code: "window_closed" });
   }
 
   if (!canManageContest(userId, contest, platformRole)) {
@@ -253,7 +253,7 @@ export async function joinContest(
       throw new ForbiddenError("This contest requires an invite code to join.");
     }
     if (new Date() >= contest.endsAt) {
-      throw new ForbiddenError("Contest has ended.");
+      throw new ForbiddenError("Contest has ended.", { code: "window_closed" });
     }
     await requireUser(tx, actor.userId);
     await participationRepo.withTx(tx).upsertContestRegistered(contest.id, actor.userId);

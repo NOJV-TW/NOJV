@@ -1,5 +1,4 @@
 import type { Handle } from "@sveltejs/kit/hooks";
-import { apiTokenDomain } from "@nojv/application";
 
 type HandleEvent = Parameters<Handle>[0]["event"];
 
@@ -73,10 +72,7 @@ export function enforceCsrf(event: HandleEvent, cleanPath: string): Response | n
     return null;
   }
 
-  if (
-    event.locals.apiToken &&
-    apiTokenDomain.findApiTokenRouteRule(event.request.method, cleanPath)
-  ) {
+  if (event.locals.apiToken) {
     return null;
   }
 

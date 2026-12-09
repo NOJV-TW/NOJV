@@ -431,7 +431,7 @@
       {:else if activeSubTab === "submissions"}
         <LiveSubmissionsFeed
           rows={data.recentSubmissions ?? []}
-          refreshUrl={`/api/submissions?context=assignment&id=${detail.id}`}
+          refreshUrl={`/api/submissions/history?context=assignment&id=${detail.id}`}
           bind:visibleCount={visibleSubmissionCount}
           bind:totalCount={totalSubmissionCount}
         />

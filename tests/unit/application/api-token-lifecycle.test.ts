@@ -62,7 +62,7 @@ vi.mock("@nojv/db", () => ({
         prefix: data.prefix,
         revokedAt: null,
         revokedById: null,
-        scopes: (data.scopes as string[]) ?? [],
+        lastUsedClient: null,
         status: "active",
         tokenHash: data.tokenHash,
         updatedAt: now,
@@ -117,42 +117,27 @@ vi.mock("@nojv/db", () => ({
   },
 }));
 
-import {
-  createApiToken,
-  findApiTokenRouteRule,
-  revokeApiToken,
-  rotateApiToken,
-  verifyApiTokenForRoute,
-} from "@nojv/application";
-
-const submitRoute = findApiTokenRouteRule("POST", "/api/submissions")!;
-const adminRoute = findApiTokenRouteRule("GET", "/api/admin/healthz")!;
+import { createApiToken, revokeApiToken, verifyApiToken } from "@nojv/application";
 
 function setUser(userId: string, overrides: Partial<MockUser> = {}): void {
   state.users.set(userId, { ...ownerOf(userId), id: userId, ...overrides });
 }
 
-function create(opts: {
-  scopes: string[];
-  platformRole?: MockUser["platformRole"];
-  userId?: string;
-}) {
+function create(opts: { userId?: string } = {}) {
   return createApiToken({
     expiresInDays: 30,
     name: "CI token",
-    platformRole: opts.platformRole ?? "student",
-    scopes: opts.scopes,
     userId: opts.userId ?? "usr_1",
   });
 }
 
-function verify(token: string, route = submitRoute, ip = "203.0.113.7") {
-  return verifyApiTokenForRoute({ ip, route, token });
+function verify(token: string, ip = "203.0.113.7") {
+  return verifyApiToken({ ip, token });
 }
 
 async function catchError(
   promise: Promise<unknown>,
-): Promise<{ status?: number; message: string }> {
+): Promise<{ status?: number; message: string; code?: unknown }> {
   let rejected = false;
   let settled: unknown;
   await promise.then(
@@ -165,8 +150,9 @@ async function catchError(
     },
   );
   if (!rejected) throw new Error("Expected the promise to reject, but it resolved.");
-  const err = settled as { status?: unknown; message?: unknown };
+  const err = settled as { status?: unknown; message?: unknown; code?: unknown };
   return {
+    code: err?.code,
     message: typeof err?.message === "string" ? err.message : String(settled),
     ...(typeof err?.status === "number" ? { status: err.status } : {}),
   };
@@ -179,7 +165,7 @@ beforeEach(() => {
 describe("API token lifecycle and verification", () => {
   it("creates a token, persists only a hash, and verifies the plaintext round-trip", async () => {
     setUser("usr_1", { platformRole: "student" });
-    const created = await create({ scopes: ["submissions:write"] });
+    const created = await create();
 
     expect(created.token).toMatch(/^nojv_live_[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
 
@@ -194,7 +180,6 @@ describe("API token lifecycle and verification", () => {
 
     const verified = await verify(created.token);
     expect(verified.actor.userId).toBe("usr_1");
-    expect(verified.scopes).toContain("submissions:write");
   });
 
   it("rejects a malformed token", async () => {
@@ -209,7 +194,7 @@ describe("API token lifecycle and verification", () => {
 
   it("rejects a tampered secret reusing a valid prefix (hash mismatch)", async () => {
     setUser("usr_1");
-    const created = await create({ scopes: ["submissions:write"] });
+    const created = await create();
     const prefix = created.token.slice("nojv_live_".length).split(".")[0];
     const forged = `nojv_live_${prefix}.${"A".repeat(43)}`;
 
@@ -218,32 +203,9 @@ describe("API token lifecycle and verification", () => {
     expect(err.status).toBe(401);
   });
 
-  it("invalidates the previous secret after rotation", async () => {
-    setUser("usr_1");
-    const created = await create({ scopes: ["submissions:write"] });
-    const rotated = await rotateApiToken({ id: created.item.id, userId: "usr_1" });
-
-    expect(rotated.token).not.toBe(created.token);
-
-    const oldErr = await catchError(verify(created.token));
-    expect(oldErr.status).toBe(401);
-
-    const verified = await verify(rotated.token);
-    expect(verified.actor.userId).toBe("usr_1");
-  });
-
-  it("refuses to rotate a revoked token", async () => {
-    setUser("usr_1");
-    const created = await create({ scopes: ["submissions:write"] });
-    await revokeApiToken({ id: created.item.id, revokedById: "usr_1", userId: "usr_1" });
-
-    const err = await catchError(rotateApiToken({ id: created.item.id, userId: "usr_1" }));
-    expect(err.status).toBe(403);
-  });
-
   it("rejects a revoked token immediately", async () => {
     setUser("usr_1");
-    const created = await create({ scopes: ["submissions:write"] });
+    const created = await create();
     await revokeApiToken({ id: created.item.id, revokedById: "usr_1", userId: "usr_1" });
 
     const err = await catchError(verify(created.token));
@@ -253,7 +215,7 @@ describe("API token lifecycle and verification", () => {
 
   it("rejects an expired token", async () => {
     setUser("usr_1");
-    const created = await create({ scopes: ["submissions:write"] });
+    const created = await create();
     const row = [...state.rows.values()][0]!;
     row.expiresAt = new Date(Date.now() - 1000);
 
@@ -264,7 +226,7 @@ describe("API token lifecycle and verification", () => {
 
   it("re-checks owner disablement after token issuance and allows re-enabled users", async () => {
     setUser("usr_1");
-    const created = await create({ scopes: ["submissions:write"] });
+    const created = await create();
     expect((await verify(created.token)).actor.userId).toBe("usr_1");
 
     setUser("usr_1", { disabled: true });
@@ -276,23 +238,15 @@ describe("API token lifecycle and verification", () => {
     expect((await verify(created.token)).actor.userId).toBe("usr_1");
   });
 
-  it("enforces the required route scope at verification time", async () => {
-    setUser("usr_1");
-    const created = await create({ scopes: ["submissions:read"] });
-
-    const err = await catchError(verify(created.token, submitRoute));
-    expect(err.status).toBe(403);
-    expect(err.message).toMatch(/scope/i);
-  });
-
   it("rejects token auth while the owner has an active exam session", async () => {
     setUser("usr_1");
-    const created = await create({ scopes: ["submissions:write"] });
+    const created = await create();
 
     state.activeExamUsers.set("usr_1", true);
     const err = await catchError(verify(created.token));
     expect(err.status).toBe(403);
     expect(err.message).toMatch(/exam/i);
+    expect(err.code).toBe("exam_cli_forbidden");
 
     state.activeExamUsers.delete("usr_1");
     const verified = await verify(created.token);
@@ -301,39 +255,18 @@ describe("API token lifecycle and verification", () => {
 
   it("allows token auth during an unlocked exam session", async () => {
     setUser("usr_1");
-    const created = await create({ scopes: ["submissions:write"] });
+    const created = await create();
 
     state.activeExamUsers.set("usr_1", false);
     const verified = await verify(created.token);
     expect(verified.actor.userId).toBe("usr_1");
   });
 
-  it("de-elevates admin-owned tokens to student on routes without a role requirement", async () => {
+  it("acts for an admin owner as a teacher, never as an admin", async () => {
     setUser("usr_admin", { platformRole: "admin" });
-    const created = await create({
-      platformRole: "admin",
-      scopes: ["submissions:write"],
-      userId: "usr_admin",
-    });
+    const created = await create({ userId: "usr_admin" });
 
-    const verified = await verify(created.token, submitRoute);
-    expect(verified.actor.platformRole).toBe("student");
-  });
-
-  it("re-checks the owner's live platform role for role-gated routes", async () => {
-    setUser("usr_admin", { platformRole: "admin" });
-    const created = await create({
-      platformRole: "admin",
-      scopes: ["admin:read"],
-      userId: "usr_admin",
-    });
-
-    const ok = await verify(created.token, adminRoute);
-    expect(ok.actor.platformRole).toBe("admin");
-
-    setUser("usr_admin", { platformRole: "teacher" });
-    const err = await catchError(verify(created.token, adminRoute));
-    expect(err.status).toBe(403);
-    expect(err.message).toMatch(/role/i);
+    const verified = await verify(created.token);
+    expect(verified.actor.platformRole).toBe("teacher");
   });
 });

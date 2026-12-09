@@ -1,0 +1,2126 @@
+{
+  "info": {
+    "title": "NOJV API",
+    "version": "contract"
+  },
+  "openapi": "3.1.1",
+  "paths": {
+    "/api/contests/{id}/scoreboard": {
+      "get": {
+        "operationId": "contests.scoreboard",
+        "summary": "Contest scoreboard",
+        "tags": ["Contests"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "rank": {
+                            "type": "number"
+                          },
+                          "userId": {
+                            "type": "string"
+                          },
+                          "username": {
+                            "type": "string"
+                          },
+                          "displayName": {
+                            "type": "string"
+                          },
+                          "totalScore": {
+                            "type": "number"
+                          },
+                          "totalPenalty": {
+                            "type": "number"
+                          },
+                          "problems": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "problemId": {
+                                  "type": "string"
+                                },
+                                "score": {
+                                  "type": "number"
+                                },
+                                "attempts": {
+                                  "type": "number"
+                                },
+                                "firstAcTime": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "isFrozen": {
+                                  "type": "boolean"
+                                },
+                                "isPending": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "problemId",
+                                "score",
+                                "attempts",
+                                "firstAcTime",
+                                "isFrozen",
+                                "isPending"
+                              ]
+                            }
+                          },
+                          "isFirstBlood": {
+                            "type": "array",
+                            "items": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        "required": [
+                          "rank",
+                          "userId",
+                          "username",
+                          "displayName",
+                          "totalScore",
+                          "totalPenalty",
+                          "problems",
+                          "isFirstBlood"
+                        ]
+                      }
+                    },
+                    "problems": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "ordinal": {
+                            "type": "number"
+                          },
+                          "points": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["id", "title", "ordinal", "points"]
+                      }
+                    },
+                    "scoringMode": {
+                      "enum": ["problem_count", "weighted_count", "point_sum"],
+                      "type": "string"
+                    },
+                    "scoreboardMode": {
+                      "enum": ["hidden", "live", "frozen"],
+                      "type": "string"
+                    },
+                    "frozenAt": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "isFrozen": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "entries",
+                    "problems",
+                    "scoringMode",
+                    "scoreboardMode",
+                    "frozenAt",
+                    "isFrozen"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/contests/{id}/scoreboard/chart": {
+      "get": {
+        "operationId": "contests.scoreboardChart",
+        "summary": "Score over time for the leaders",
+        "tags": ["Contests"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "topN",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "series": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "userId": {
+                            "type": "string"
+                          },
+                          "username": {
+                            "type": "string"
+                          },
+                          "points": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "time": {
+                                  "type": "number"
+                                },
+                                "score": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["time", "score"]
+                            }
+                          }
+                        },
+                        "required": ["userId", "username", "points"]
+                      }
+                    }
+                  },
+                  "required": ["series"]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/device-authorizations": {
+      "post": {
+        "operationId": "deviceAuthorizations.start",
+        "summary": "Start a browser sign-in for the CLI (RFC 8628)",
+        "tags": ["Sign-in"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "clientName": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "default": "nojv CLI"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deviceCode": {
+                      "type": "string"
+                    },
+                    "userCode": {
+                      "type": "string"
+                    },
+                    "verificationUri": {
+                      "type": "string"
+                    },
+                    "verificationUriComplete": {
+                      "type": "string"
+                    },
+                    "expiresIn": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "interval": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "deviceCode",
+                    "userCode",
+                    "verificationUri",
+                    "verificationUriComplete",
+                    "expiresIn",
+                    "interval"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": false,
+        "x-public": false
+      }
+    },
+    "/api/device-authorizations/token": {
+      "post": {
+        "operationId": "deviceAuthorizations.token",
+        "summary": "Exchange an approved device code for a CLI credential",
+        "tags": ["Sign-in"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deviceCode": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": ["deviceCode"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accessToken": {
+                      "type": "string"
+                    },
+                    "tokenType": {
+                      "const": "Bearer"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": ["accessToken", "tokenType", "expiresAt"]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": false,
+        "x-public": false
+      }
+    },
+    "/api/me": {
+      "get": {
+        "operationId": "me.get",
+        "summary": "Who the credential belongs to",
+        "tags": ["Account"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "username": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "platformRole": {
+                      "enum": ["admin", "teacher", "student"],
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "username", "name", "email", "platformRole"]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/notifications": {
+      "get": {
+        "operationId": "notifications.list",
+        "summary": "List notifications",
+        "tags": ["Notifications"],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "params": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {}
+                          },
+                          "linkUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "readAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": ["id", "type", "params", "linkUrl", "readAt", "createdAt"]
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "unreadCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": ["items", "nextCursor", "unreadCount"]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      },
+      "patch": {
+        "operationId": "notifications.markAllRead",
+        "summary": "Mark every notification read",
+        "tags": ["Notifications"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "read": {
+                    "const": true
+                  }
+                },
+                "required": ["read"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "updated": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": ["updated"]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      },
+      "delete": {
+        "operationId": "notifications.deleteRead",
+        "summary": "Delete read notifications",
+        "tags": ["Notifications"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "read"
+                  }
+                },
+                "required": ["status"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/notifications/unread-count": {
+      "get": {
+        "operationId": "notifications.unreadCount",
+        "summary": "Count unread notifications",
+        "tags": ["Notifications"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": ["count"]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/notifications/{id}": {
+      "patch": {
+        "operationId": "notifications.markRead",
+        "summary": "Mark one notification read",
+        "tags": ["Notifications"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "read": {
+                    "const": true
+                  }
+                },
+                "required": ["read"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "updated": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": ["updated"]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      },
+      "delete": {
+        "operationId": "notifications.delete",
+        "summary": "Delete one notification",
+        "tags": ["Notifications"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/problems/advanced-scaffold": {
+      "get": {
+        "operationId": "problems.advancedScaffold",
+        "summary": "Starter bundle for an advanced problem",
+        "tags": ["Problems"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "*/*"
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/submissions": {
+      "post": {
+        "operationId": "submissions.create",
+        "summary": "Submit code for judging",
+        "tags": ["Submissions"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "language": {
+                    "enum": [
+                      "c",
+                      "cpp",
+                      "go",
+                      "java",
+                      "javascript",
+                      "python",
+                      "rust",
+                      "typescript"
+                    ],
+                    "type": "string"
+                  },
+                  "problemId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z0-9_-]+$"
+                  },
+                  "runCases": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "input": {
+                          "type": "string",
+                          "maxLength": 200000
+                        },
+                        "expectedOutput": {
+                          "type": "string",
+                          "maxLength": 200000
+                        }
+                      },
+                      "required": ["input"]
+                    }
+                  },
+                  "sampleOnly": {
+                    "type": "boolean"
+                  },
+                  "sourceCode": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 50000
+                  },
+                  "sourceFiles": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
+                        },
+                        "content": {
+                          "type": "string",
+                          "maxLength": 500000
+                        }
+                      },
+                      "required": ["path", "content"]
+                    }
+                  },
+                  "referenceSolution": {
+                    "type": "boolean"
+                  },
+                  "context": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "practice"
+                          }
+                        },
+                        "required": ["type"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "assessmentId": {
+                            "type": "string",
+                            "minLength": 3,
+                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                          },
+                          "courseId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "type": {
+                            "const": "assignment"
+                          }
+                        },
+                        "required": ["assessmentId", "courseId", "type"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "exam"
+                          },
+                          "examId": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": ["type", "examId"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "contest"
+                          },
+                          "contestId": {
+                            "type": "string",
+                            "minLength": 3,
+                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                          }
+                        },
+                        "required": ["type", "contestId"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "virtual"
+                          },
+                          "participationId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128,
+                            "pattern": "^[A-Za-z0-9_-]+$"
+                          }
+                        },
+                        "required": ["type", "participationId"],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "required": ["language", "problemId", "context"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "OK",
+            "headers": {
+              "location": {
+                "schema": {
+                  "type": "string"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "cooldownSec": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "default": 0
+                    },
+                    "pollUrl": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "submittedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "status": {
+                      "enum": [
+                        "pending_upload",
+                        "queued",
+                        "compiling",
+                        "running",
+                        "accepted",
+                        "wrong_answer",
+                        "compile_error",
+                        "runtime_error",
+                        "time_limit_exceeded",
+                        "memory_limit_exceeded",
+                        "system_error"
+                      ],
+                      "type": "string"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": ["pollUrl", "submittedAt", "status", "submissionId"]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      },
+      "get": {
+        "operationId": "submissions.list",
+        "summary": "List your submissions",
+        "tags": ["Submissions"],
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "context",
+            "in": "query",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "practice"
+                    }
+                  },
+                  "required": ["type"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "assessmentId": {
+                      "type": "string",
+                      "minLength": 3,
+                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                    },
+                    "courseId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "type": {
+                      "const": "assignment"
+                    }
+                  },
+                  "required": ["assessmentId", "courseId", "type"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "exam"
+                    },
+                    "examId": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": ["type", "examId"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "contest"
+                    },
+                    "contestId": {
+                      "type": "string",
+                      "minLength": 3,
+                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                    }
+                  },
+                  "required": ["type", "contestId"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "virtual"
+                    },
+                    "participationId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    }
+                  },
+                  "required": ["type", "participationId"],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "style": "deepObject",
+            "explode": true,
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "language": {
+                            "enum": [
+                              "c",
+                              "cpp",
+                              "go",
+                              "java",
+                              "javascript",
+                              "python",
+                              "rust",
+                              "typescript"
+                            ],
+                            "type": "string"
+                          },
+                          "status": {
+                            "enum": [
+                              "pending_upload",
+                              "queued",
+                              "compiling",
+                              "running",
+                              "accepted",
+                              "wrong_answer",
+                              "compile_error",
+                              "runtime_error",
+                              "time_limit_exceeded",
+                              "memory_limit_exceeded",
+                              "system_error"
+                            ],
+                            "type": "string"
+                          },
+                          "judgeGeneration": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "submittedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "result": {
+                            "type": "object",
+                            "properties": {
+                              "accepted": {
+                                "type": "boolean"
+                              },
+                              "caseResults": {
+                                "type": "array",
+                                "maxItems": 10000,
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "index": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "verdict": {
+                                      "type": "string",
+                                      "maxLength": 16
+                                    },
+                                    "timeMs": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "memoryKb": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "stdout": {
+                                      "type": "string",
+                                      "maxLength": 1000000
+                                    },
+                                    "stderr": {
+                                      "type": "string",
+                                      "maxLength": 100000
+                                    },
+                                    "testcaseId": {
+                                      "type": "string"
+                                    },
+                                    "staffFeedback": {
+                                      "type": "string",
+                                      "maxLength": 10000
+                                    }
+                                  },
+                                  "required": ["index", "verdict", "timeMs"]
+                                }
+                              },
+                              "feedback": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 10000
+                              },
+                              "runtimeMs": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "memoryKb": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "score": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "subtaskResults": {
+                                "type": "array",
+                                "maxItems": 1000,
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "cases": {
+                                      "type": "array",
+                                      "maxItems": 10000,
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "index": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "verdict": {
+                                            "type": "string",
+                                            "maxLength": 16
+                                          },
+                                          "timeMs": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "memoryKb": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "stdout": {
+                                            "type": "string",
+                                            "maxLength": 1000000
+                                          },
+                                          "stderr": {
+                                            "type": "string",
+                                            "maxLength": 100000
+                                          },
+                                          "testcaseId": {
+                                            "type": "string"
+                                          },
+                                          "staffFeedback": {
+                                            "type": "string",
+                                            "maxLength": 10000
+                                          }
+                                        },
+                                        "required": ["index", "verdict", "timeMs"]
+                                      }
+                                    },
+                                    "label": {
+                                      "type": "string",
+                                      "maxLength": 200
+                                    },
+                                    "passed": {
+                                      "type": "boolean"
+                                    },
+                                    "rawScore": {
+                                      "type": "number",
+                                      "minimum": 0
+                                    },
+                                    "testcaseSetId": {
+                                      "type": "string"
+                                    },
+                                    "weight": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "cases",
+                                    "label",
+                                    "passed",
+                                    "testcaseSetId",
+                                    "weight"
+                                  ]
+                                }
+                              },
+                              "verdict": {
+                                "enum": [
+                                  "accepted",
+                                  "wrong_answer",
+                                  "compile_error",
+                                  "runtime_error",
+                                  "time_limit_exceeded",
+                                  "memory_limit_exceeded",
+                                  "system_error"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "accepted",
+                              "feedback",
+                              "runtimeMs",
+                              "score",
+                              "verdict"
+                            ]
+                          },
+                          "context": {
+                            "enum": ["practice", "assignment", "exam", "contest"],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "language",
+                          "status",
+                          "judgeGeneration",
+                          "updatedAt",
+                          "submittedAt",
+                          "context"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["items", "nextCursor"]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/submissions/history": {
+      "get": {
+        "operationId": "submissions.history",
+        "summary": "Paged submission table",
+        "tags": ["Submissions"],
+        "parameters": [
+          {
+            "name": "context",
+            "in": "query",
+            "schema": {
+              "enum": ["assignment", "exam", "contest"],
+              "type": "string"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "exclusiveMinimum": 0,
+              "default": 1
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "snapshot",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "filterProblemId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "pending_upload",
+                "queued",
+                "compiling",
+                "running",
+                "accepted",
+                "wrong_answer",
+                "compile_error",
+                "runtime_error",
+                "time_limit_exceeded",
+                "memory_limit_exceeded",
+                "system_error"
+              ],
+              "type": "string"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "schema": {
+              "enum": ["c", "cpp", "go", "java", "javascript", "python", "rust", "typescript"],
+              "type": "string"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "contextType",
+            "in": "query",
+            "schema": {
+              "enum": ["practice", "assignment", "contest", "exam", "virtual"],
+              "type": "string"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "userSearch",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "ipSearch",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "enum": ["createdAt", "score"],
+              "type": "string"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "schema": {
+              "enum": ["asc", "desc"],
+              "type": "string"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "judgeGeneration": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "language": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "score": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "runtimeMs": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "memoryKb": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "createdAt",
+                          "updatedAt",
+                          "judgeGeneration",
+                          "language",
+                          "status",
+                          "score",
+                          "runtimeMs",
+                          "memoryKb"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "page": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "pageSize": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "totalCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "totalPages": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "snapshot": {
+                      "type": "string"
+                    },
+                    "newCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "page",
+                    "pageSize",
+                    "totalCount",
+                    "totalPages",
+                    "snapshot",
+                    "newCount"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": false,
+        "x-public": false
+      }
+    },
+    "/api/submissions/{id}": {
+      "get": {
+        "operationId": "submissions.get",
+        "summary": "Submission status and result",
+        "tags": ["Submissions"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "execution": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "state": {
+                              "enum": [
+                                "queued",
+                                "waiting_capacity",
+                                "running",
+                                "recovering",
+                                "blocked",
+                                "finalizing",
+                                "completed",
+                                "cancelled"
+                              ],
+                              "type": "string"
+                            },
+                            "generation": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "problemGeneration": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "reasonCode": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "capacity",
+                                    "cleanup_required",
+                                    "original_version_unavailable",
+                                    "system_failure"
+                                  ],
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "lastProgressAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "nextRetryAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "state",
+                            "generation",
+                            "problemGeneration",
+                            "reasonCode",
+                            "lastProgressAt",
+                            "nextRetryAt"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "problemId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "problemTitle": {
+                      "type": "string"
+                    },
+                    "judgeGeneration": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "result": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "accepted": {
+                              "type": "boolean"
+                            },
+                            "caseResults": {
+                              "type": "array",
+                              "maxItems": 10000,
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "index": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "verdict": {
+                                    "type": "string",
+                                    "maxLength": 16
+                                  },
+                                  "timeMs": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "memoryKb": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "stdout": {
+                                    "type": "string",
+                                    "maxLength": 1000000
+                                  },
+                                  "stderr": {
+                                    "type": "string",
+                                    "maxLength": 100000
+                                  },
+                                  "testcaseId": {
+                                    "type": "string"
+                                  },
+                                  "staffFeedback": {
+                                    "type": "string",
+                                    "maxLength": 10000
+                                  }
+                                },
+                                "required": ["index", "verdict", "timeMs"]
+                              }
+                            },
+                            "feedback": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 10000
+                            },
+                            "runtimeMs": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "memoryKb": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "score": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "subtaskResults": {
+                              "type": "array",
+                              "maxItems": 1000,
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "cases": {
+                                    "type": "array",
+                                    "maxItems": 10000,
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "index": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "verdict": {
+                                          "type": "string",
+                                          "maxLength": 16
+                                        },
+                                        "timeMs": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "memoryKb": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "stdout": {
+                                          "type": "string",
+                                          "maxLength": 1000000
+                                        },
+                                        "stderr": {
+                                          "type": "string",
+                                          "maxLength": 100000
+                                        },
+                                        "testcaseId": {
+                                          "type": "string"
+                                        },
+                                        "staffFeedback": {
+                                          "type": "string",
+                                          "maxLength": 10000
+                                        }
+                                      },
+                                      "required": ["index", "verdict", "timeMs"]
+                                    }
+                                  },
+                                  "label": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "passed": {
+                                    "type": "boolean"
+                                  },
+                                  "rawScore": {
+                                    "type": "number",
+                                    "minimum": 0
+                                  },
+                                  "testcaseSetId": {
+                                    "type": "string"
+                                  },
+                                  "weight": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "cases",
+                                  "label",
+                                  "passed",
+                                  "testcaseSetId",
+                                  "weight"
+                                ]
+                              }
+                            },
+                            "verdict": {
+                              "enum": [
+                                "accepted",
+                                "wrong_answer",
+                                "compile_error",
+                                "runtime_error",
+                                "time_limit_exceeded",
+                                "memory_limit_exceeded",
+                                "system_error"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": ["accepted", "feedback", "runtimeMs", "score", "verdict"]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "pending_upload",
+                        "queued",
+                        "compiling",
+                        "running",
+                        "accepted",
+                        "wrong_answer",
+                        "compile_error",
+                        "runtime_error",
+                        "time_limit_exceeded",
+                        "memory_limit_exceeded",
+                        "system_error"
+                      ],
+                      "type": "string"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "problemId",
+                    "problemTitle",
+                    "judgeGeneration",
+                    "updatedAt",
+                    "result",
+                    "status",
+                    "submissionId"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/submissions/{id}/source": {
+      "get": {
+        "operationId": "submissions.source",
+        "summary": "Submitted source files",
+        "tags": ["Submissions"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "language": {
+                      "type": "string"
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "content": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "content"]
+                      }
+                    }
+                  },
+                  "required": ["language", "files"]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "x-public": false,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    }
+  }
+}

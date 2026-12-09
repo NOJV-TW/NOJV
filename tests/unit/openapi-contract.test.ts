@@ -1,18 +1,21 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { listApiTokenRouteRules } from "@nojv/application";
+import { apiOperations } from "@nojv/core/api";
 
-import { internalOpenApiDocument } from "#lib/server/openapi/internal-document.js";
+import {
+  buildOpenApiDocument,
+  internalOpenApiDocument,
+} from "#lib/server/openapi/internal-document.js";
 import { baseOpenApiDocument } from "#lib/server/openapi/base-document.js";
-import { tokenOpenApiDocument } from "#lib/server/openapi/token-document.js";
-import { GET as servePublicOpenApi } from "../../apps/web/src/routes/api/openapi.public.json/+server";
+import { generateContractDocument } from "#lib/server/api/openapi.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const apiRoot = path.resolve(__dirname, "../../apps/web/src/routes/api");
+const committedContract = path.resolve(__dirname, "../../packages/core/openapi.json");
 
 const HTTP_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 
@@ -106,41 +109,22 @@ describe("OpenAPI contract stays in sync with API routes", () => {
     });
   });
 
-  it("serves anonymous system paths from the public OpenAPI endpoint", async () => {
-    const response = await servePublicOpenApi({
-      url: new URL("https://nojv.example/api/openapi.public.json"),
-    } as Parameters<typeof servePublicOpenApi>[0]);
-    const document = (await response.json()) as typeof tokenOpenApiDocument;
-
+  it("serves the merged document with every contract operation", async () => {
+    const document = await buildOpenApiDocument("https://nojv.example");
+    const ops = documentedOperations(document as Parameters<typeof documentedOperations>[0]);
+    for (const op of apiOperations) expect(ops).toContain(`${op.method} ${op.path}`);
     expect(document.paths).toMatchObject({
       "/api/livez": { get: { operationId: "getLiveness" } },
-      "/api/readyz": { get: { operationId: "getReadiness" } },
-      "/api/release": { get: { operationId: "getReleaseIdentity" } },
-      "/api/openapi.public.json": { get: { operationId: "getOpenApiDocument" } },
+      "/api/openapi.json": { get: { operationId: "getOpenApiDocument" } },
     });
   });
 
-  it("token document covers exactly the public token allowlist", () => {
-    const ruleOps = listApiTokenRouteRules()
-      .filter((rule) => rule.visibility === "public")
-      .map((rule) => `${rule.method} ${rule.path}`);
-    const docOps = documentedOperations(tokenOpenApiDocument);
-    for (const anonymousPath of [
-      "/api/livez",
-      "/api/readyz",
-      "/api/release",
-      "/api/openapi.public.json",
-    ]) {
-      docOps.delete(`GET ${anonymousPath}`);
-    }
-    expect([...docOps].sort()).toEqual([...ruleOps].sort());
-  });
-
-  it("every token-allowlisted route is documented in the full document", () => {
-    const fullOps = documentedOperations(internalOpenApiDocument);
-    const missing = listApiTokenRouteRules()
-      .map((rule) => `${rule.method} ${rule.path}`)
-      .filter((op) => !fullOps.has(op));
-    expect(missing).toEqual([]);
+  it("matches the committed contract document (UPDATE_OPENAPI=1 rewrites it)", async () => {
+    const generated = `${JSON.stringify(await generateContractDocument(), null, 2)}\n`;
+    if (process.env.UPDATE_OPENAPI === "1") writeFileSync(committedContract, generated);
+    expect(
+      readFileSync(committedContract, "utf8"),
+      "packages/core/openapi.json is stale: run UPDATE_OPENAPI=1 pnpm vitest run tests/unit/openapi-contract.test.ts",
+    ).toBe(generated);
   });
 });

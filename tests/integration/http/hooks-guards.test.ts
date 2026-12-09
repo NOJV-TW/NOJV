@@ -40,11 +40,11 @@ vi.mock("#lib/server/shared/rate-limiter.js", async () => {
 vi.mock("@nojv/application", async () => {
   const actual = await vi.importActual<typeof import("@nojv/application")>("@nojv/application");
   resolveAdminAccessSpy.mockImplementation(actual.resolveAdminAccess);
-  verifyTokenSpy.mockImplementation(actual.apiTokenDomain.verifyApiTokenForRoute);
+  verifyTokenSpy.mockImplementation(actual.apiTokenDomain.verifyApiToken);
   return {
     ...actual,
     resolveAdminAccess: resolveAdminAccessSpy,
-    apiTokenDomain: { ...actual.apiTokenDomain, verifyApiTokenForRoute: verifyTokenSpy },
+    apiTokenDomain: { ...actual.apiTokenDomain, verifyApiToken: verifyTokenSpy },
   };
 });
 
@@ -179,6 +179,7 @@ describe("hooks.server guard chain (request-layer redirects)", () => {
         module: { GET: handler },
         headers: {
           authorization: "Bearer nojv_live_abcdefgh.abcdefghijklmnopqrstuvwxyz012345",
+          "x-nojv-client": "cli/0.1.0",
         },
       });
       expect(response.status).toBe(status);

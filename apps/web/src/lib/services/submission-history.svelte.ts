@@ -103,7 +103,7 @@ export function createSubmissionHistory<T extends HistoryRow>(
         const signals = [controller.signal, request.signal];
         if (signal) signals.push(signal);
         const result = await submissionRead<SubmissionHistoryPage<T>>(
-          `/api/submissions?${query}`,
+          `/api/submissions/history?${query}`,
           AbortSignal.any(signals),
         );
         if (isDisposed() || request.signal.aborted || version !== requestVersion) return;

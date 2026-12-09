@@ -10,13 +10,14 @@
   import { fetchWithCsrf } from "#lib/services/http.js";
 
   interface Props {
-    purpose: "admin-mode" | "api-tokens";
+    purpose: "admin-mode" | "cli";
     hasTotp: boolean;
     hasPasskey: boolean;
     initialError?: string | undefined;
+    returnTo?: string | undefined;
   }
 
-  let { purpose, hasTotp, hasPasskey, initialError = "" }: Props = $props();
+  let { purpose, hasTotp, hasPasskey, initialError = "", returnTo }: Props = $props();
 
   const componentId = $props.id();
   const inputId = `${componentId}-code`;
@@ -63,7 +64,7 @@
           return;
         }
       }
-      await goto(purpose === "admin-mode" ? "/admin" : "/account/api-tokens");
+      await goto(purpose === "admin-mode" ? "/admin" : (returnTo ?? "/account/cli"));
     } catch {
       error = m.account_passkey_verifyFailed();
     } finally {
@@ -78,7 +79,7 @@
 
 {#if hasTotp}
   <form
-    action="/account/api-tokens/verify"
+    action="/account/cli/verify"
     class="flex flex-col gap-4"
     method="POST"
     use:enhance={() => {
@@ -102,6 +103,9 @@
   >
     {#if purpose === "admin-mode"}
       <input type="hidden" name="purpose" value="admin-mode" />
+    {/if}
+    {#if returnTo}
+      <input type="hidden" name="returnTo" value={returnTo} />
     {/if}
     <FormField
       label={m.account_apiToken_stepUp_codeLabel()}

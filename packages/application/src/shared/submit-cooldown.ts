@@ -1,7 +1,7 @@
 import { DEFAULT_SUBMIT_COOLDOWN_MIN_SEC, submitCooldownMinSecSchema } from "@nojv/core";
 import { submissionRepo, type SubmissionCreateContext, type TransactionClient } from "@nojv/db";
 
-import { ForbiddenError } from "./errors";
+import { TooManyRequestsError } from "./errors";
 
 export function getSubmitCooldownFloorSec(): number {
   const parsed = submitCooldownMinSecSchema.safeParse(process.env.SUBMIT_COOLDOWN_MIN_SEC);
@@ -63,8 +63,9 @@ export async function enforceSubmitCooldown(
   if (recentSubmission) {
     const waitUntil = new Date(recentSubmission.createdAt.getTime() + cooldownSec * 1000);
     const remainingSec = Math.ceil((waitUntil.getTime() - now.getTime()) / 1000);
-    throw new ForbiddenError(
+    throw new TooManyRequestsError(
       `Submit cooldown active. Please wait ${String(remainingSec)} seconds.`,
+      { code: "submit_cooldown", data: { retryAfterSec: remainingSec } },
     );
   }
 }

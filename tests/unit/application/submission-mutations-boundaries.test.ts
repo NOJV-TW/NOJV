@@ -246,7 +246,7 @@ describe("createQueuedSubmissionRecord — contest cooldown", () => {
     sampleOnly: false,
   };
 
-  it("rejects with ForbiddenError when a non-sample submission lands inside the cooldown window", async () => {
+  it("rejects with submit_cooldown 429 when a non-sample submission lands inside the cooldown window", async () => {
     vi.setSystemTime(new Date("2026-04-14T10:00:00.000Z"));
     submissionFindMostRecent.mockResolvedValue({
       id: "sub_recent",
@@ -255,7 +255,7 @@ describe("createQueuedSubmissionRecord — contest cooldown", () => {
 
     await expect(
       createQueuedSubmissionRecord(baseDraft, fakeActor, "127.0.0.1"),
-    ).rejects.toBeInstanceOf(ForbiddenError);
+    ).rejects.toMatchObject({ status: 429, code: "submit_cooldown" });
     expect(submissionCreate).not.toHaveBeenCalled();
   });
 

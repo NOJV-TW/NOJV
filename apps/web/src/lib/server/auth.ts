@@ -63,7 +63,9 @@ export function hasActorUsername<T extends { username: string | null }>(
 export function requireApiAuth(event: Pick<RequestEvent, "locals">): CompletedActorContext {
   const actor = getActorContext(event);
   if (!actor) throw new HttpError("Authentication required.", 401);
-  if (!hasActorUsername(actor)) throw new HttpError("Complete your profile first.", 403);
+  if (!hasActorUsername(actor)) {
+    throw new HttpError("Complete your profile first.", 403, { code: "profile_incomplete" });
+  }
   return actor;
 }
 

@@ -48,11 +48,12 @@ export const notificationRepo = {
     return { notification: null, recipientExists: recipient !== null } as const;
   },
 
-  listRecent(userId: string, limit: number) {
+  listRecent(userId: string, limit: number, cursor?: string) {
     return prisma.notification.findMany({
       where: { userId },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: limit,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
   },
 

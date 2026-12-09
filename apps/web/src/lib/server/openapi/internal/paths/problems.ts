@@ -214,24 +214,4 @@ export const problemsPaths = {
       },
     },
   },
-  "/api/problems/advanced-scaffold": {
-    get: {
-      tags: ["Problems Management"],
-      summary: "Download the special_env image templates (run/grade/service + README)",
-      operationId: "downloadAdvancedProblemScaffold",
-      responses: {
-        "200": {
-          description: "Advanced-mode image templates zip file",
-          content: {
-            "application/zip": {
-              schema: {
-                type: "string",
-                format: "binary",
-              },
-            },
-          },
-        },
-      },
-    },
-  },
 } as const;

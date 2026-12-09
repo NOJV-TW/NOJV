@@ -311,22 +311,23 @@ export async function listProblemSubmissions(
 
 export async function listWorkspaceSubmissions(opts: {
   actor: ActorContext;
-  problemId: string;
-  context: SubmissionContext;
+  problemId?: string;
+  context?: SubmissionContext;
   cursor?: string;
+  limit?: number;
 }) {
-  const limit = 50;
+  const limit = opts.limit ?? 50;
   const context = opts.context;
   const rows = await submissionRepo.listByUser({
     userId: opts.actor.userId,
     enforceExamConfinement: true,
-    problemId: opts.problemId,
+    ...(opts.problemId ? { problemId: opts.problemId } : {}),
     limit,
     ...(opts.cursor ? { cursor: opts.cursor } : {}),
-    ...(context.type === "exam" ? { examId: context.examId } : {}),
-    ...(context.type === "assignment" ? { assessmentId: context.assessmentId } : {}),
-    ...(context.type === "contest" ? { contestId: context.contestId } : {}),
-    ...(context.type === "virtual" ? { participationId: context.participationId } : {}),
+    ...(context?.type === "exam" ? { examId: context.examId } : {}),
+    ...(context?.type === "assignment" ? { assessmentId: context.assessmentId } : {}),
+    ...(context?.type === "contest" ? { contestId: context.contestId } : {}),
+    ...(context?.type === "virtual" ? { participationId: context.participationId } : {}),
   });
   if (rows === null) throw new ValidationError("Invalid submission cursor.");
   const items = rows.slice(0, limit);

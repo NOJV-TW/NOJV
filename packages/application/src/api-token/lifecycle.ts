@@ -1,16 +1,8 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 import { apiTokenRepo, examSessionRepo } from "@nojv/db";
-import {
-  apiTokenScopes,
-  apiTokenScopeSchema,
-  compareCodeUnits,
-  type ApiTokenScope,
-  type PlatformRole,
-} from "@nojv/core";
 
-import { ForbiddenError, HttpError, NotFoundError, ValidationError } from "../shared/errors";
-import { assertApiTokenRuleAccess, type MatchedApiTokenRouteRule } from "./acl";
+import { HttpError, NotFoundError, ValidationError } from "../shared/errors";
 
 const TOKEN_PREFIX = "nojv_live";
 const PREFIX_BYTES = 8;
@@ -29,10 +21,8 @@ export interface VerifiedApiTokenContext {
     userId: string;
     username: string | null;
   };
-  scopes: ApiTokenScope[];
   tokenId: string;
   tokenPrefix: string;
-  route: MatchedApiTokenRouteRule;
   ip: string;
 }
 
@@ -42,9 +32,9 @@ export interface ApiTokenListItem {
   id: string;
   lastUsedAt: string | null;
   lastUsedIp: string | null;
+  lastUsedClient: string | null;
   name: string;
   prefix: string;
-  scopes: string[];
   status: "active" | "revoked";
 }
 
@@ -59,27 +49,6 @@ function normalizeName(name: string): string {
     throw new ValidationError("Invalid API token name.");
   }
   return trimmed;
-}
-
-export function listAssignableApiTokenScopes(platformRole: PlatformRole): ApiTokenScope[] {
-  return apiTokenScopes.filter((scope) => {
-    if (scope.startsWith("admin:")) return platformRole === "admin";
-    return true;
-  });
-}
-
-function normalizeScopes(
-  scopes: readonly string[],
-  platformRole?: PlatformRole,
-): ApiTokenScope[] {
-  const result = [...new Set(scopes)].map((scope) => apiTokenScopeSchema.parse(scope));
-  if (platformRole) {
-    const allowed = new Set(listAssignableApiTokenScopes(platformRole));
-    if (result.some((scope) => !allowed.has(scope))) {
-      throw new ForbiddenError("Cannot assign API token scope for this role.");
-    }
-  }
-  return result.sort(compareCodeUnits);
 }
 
 function normalizeExpiryDays(days: number): ApiTokenExpiryDays {
@@ -128,9 +97,9 @@ function toListItem(row: {
   id: string;
   lastUsedAt: Date | null;
   lastUsedIp: string | null;
+  lastUsedClient: string | null;
   name: string;
   prefix: string;
-  scopes: string[];
   status: "active" | "revoked";
 }): ApiTokenListItem {
   return {
@@ -139,9 +108,9 @@ function toListItem(row: {
     id: row.id,
     lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
     lastUsedIp: row.lastUsedIp,
+    lastUsedClient: row.lastUsedClient,
     name: row.name,
     prefix: row.prefix,
-    scopes: row.scopes,
     status: row.status,
   };
 }
@@ -151,12 +120,9 @@ export const expiryPresets = EXPIRY_PRESETS;
 export async function createApiToken(input: {
   expiresInDays: number;
   name: string;
-  platformRole: PlatformRole;
-  scopes: readonly string[];
   userId: string;
 }): Promise<ApiTokenCreateResult> {
   const name = normalizeName(input.name);
-  const scopes = normalizeScopes(input.scopes, input.platformRole);
   const expiresAt = expiresAtFromDays(normalizeExpiryDays(input.expiresInDays));
   const generated = generateTokenParts();
 
@@ -164,7 +130,6 @@ export async function createApiToken(input: {
     expiresAt,
     name,
     prefix: generated.prefix,
-    scopes,
     tokenHash: hashToken(generated.token),
     userId: input.userId,
   });
@@ -172,45 +137,25 @@ export async function createApiToken(input: {
   return { item: toListItem(row), token: generated.token };
 }
 
+export async function issueApiToken(input: {
+  expiresAt: Date;
+  name: string;
+  userId: string;
+}): Promise<ApiTokenCreateResult> {
+  const generated = generateTokenParts();
+  const row = await apiTokenRepo.create({
+    expiresAt: input.expiresAt,
+    name: normalizeName(input.name.slice(0, TOKEN_NAME_MAX)),
+    prefix: generated.prefix,
+    tokenHash: hashToken(generated.token),
+    userId: input.userId,
+  });
+  return { item: toListItem(row), token: generated.token };
+}
+
 export async function listApiTokens(userId: string): Promise<ApiTokenListItem[]> {
   const rows = await apiTokenRepo.listForUser(userId);
   return rows.map(toListItem);
-}
-
-export async function updateApiToken(input: {
-  expiresInDays: number;
-  id: string;
-  name: string;
-  platformRole: PlatformRole;
-  scopes: readonly string[];
-  userId: string;
-}): Promise<ApiTokenListItem> {
-  await apiTokenRepo.updateForUser(input.id, input.userId, {
-    expiresAt: expiresAtFromDays(normalizeExpiryDays(input.expiresInDays)),
-    name: normalizeName(input.name),
-    scopes: normalizeScopes(input.scopes, input.platformRole),
-  });
-  const row = await apiTokenRepo.findByIdForUser(input.id, input.userId);
-  if (!row) throw new NotFoundError("API token not found.");
-  return toListItem(row);
-}
-
-export async function rotateApiToken(input: {
-  id: string;
-  userId: string;
-}): Promise<ApiTokenCreateResult> {
-  const existing = await apiTokenRepo.findByIdForUser(input.id, input.userId);
-  if (!existing) throw new NotFoundError("API token not found.");
-  if (existing.status !== "active") throw new ForbiddenError("API token is revoked.");
-
-  const generated = generateTokenParts();
-  await apiTokenRepo.updateForUser(input.id, input.userId, {
-    prefix: generated.prefix,
-    tokenHash: hashToken(generated.token),
-  });
-  const row = await apiTokenRepo.findByIdForUser(input.id, input.userId);
-  if (!row) throw new NotFoundError("API token not found.");
-  return { item: toListItem(row), token: generated.token };
 }
 
 export async function revokeApiToken(input: {
@@ -228,9 +173,8 @@ export async function revokeApiToken(input: {
   return toListItem(row);
 }
 
-export async function verifyApiTokenForRoute(input: {
+export async function verifyApiToken(input: {
   ip: string;
-  route: MatchedApiTokenRouteRule;
   token: string;
 }): Promise<VerifiedApiTokenContext> {
   const parsed = parseToken(input.token);
@@ -248,22 +192,15 @@ export async function verifyApiTokenForRoute(input: {
     throw new HttpError("API token owner is disabled.", 401);
   }
 
-  const scopes = normalizeScopes(row.scopes);
-  assertApiTokenRuleAccess({
-    actorRole: row.user.platformRole,
-    rule: input.route,
-    scopes,
-  });
-
   const activeExamSession = await examSessionRepo.findActiveForUser(row.user.id);
   if (activeExamSession?.exam.pageLockEnabled) {
-    throw new HttpError("API tokens are disabled while an exam session is active.", 403);
+    throw new HttpError("The CLI is disabled while an exam session is active.", 403, {
+      code: "exam_cli_forbidden",
+    });
   }
 
   const effectivePlatformRole =
-    input.route.requiredRole || row.user.platformRole !== "admin"
-      ? row.user.platformRole
-      : "student";
+    row.user.platformRole === "admin" ? "teacher" : row.user.platformRole;
 
   return {
     actor: {
@@ -275,13 +212,15 @@ export async function verifyApiTokenForRoute(input: {
       username: row.user.username,
     },
     ip: input.ip,
-    route: input.route,
-    scopes,
     tokenId: row.id,
     tokenPrefix: row.prefix,
   };
 }
 
-export async function recordApiTokenUse(input: { ip: string; tokenId: string }): Promise<void> {
-  await apiTokenRepo.markUsed(input.tokenId, input.ip);
+export async function recordApiTokenUse(input: {
+  client: string | null;
+  ip: string;
+  tokenId: string;
+}): Promise<void> {
+  await apiTokenRepo.markUsed(input.tokenId, input.ip, input.client);
 }

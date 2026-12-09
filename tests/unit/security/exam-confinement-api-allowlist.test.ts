@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { apiOperations } from "@nojv/core/api";
+
 import { isExamForbiddenApiRequest } from "#lib/server/exam-lock.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -26,8 +28,8 @@ const REVIEWED_GET_ROUTES: Record<string, ExamClassification> = {
   "/api/livez": "exam-safe",
   "/api/notifications": "exam-safe",
   "/api/notifications/unread-count": "exam-safe",
-  "/api/openapi.internal.json": "exam-safe",
-  "/api/openapi.public.json": "exam-safe",
+  "/api/me": "exam-safe",
+  "/api/openapi.json": "exam-safe",
   "/api/overrides": "exam-safe",
   "/api/plagiarism/[assignmentId]/reports": "exam-safe",
   "/api/plagiarism/[assignmentId]/sources/[userId]/[problemId]": "exam-safe",
@@ -51,6 +53,7 @@ const REVIEWED_GET_ROUTES: Record<string, ExamClassification> = {
   "/api/storage/user-content-images/[userId]/[filename]": "exam-safe",
   "/api/submissions/export": "exam-confined",
   "/api/submissions": "exam-scoped",
+  "/api/submissions/history": "exam-scoped",
   "/api/submissions/pending": "exam-scoped",
   "/api/submissions/status": "exam-scoped",
   "/api/submissions/[id]": "exam-scoped",
@@ -78,7 +81,10 @@ function getServerRoutes(): string[] {
     }
   };
   walk(apiRoot);
-  return routes.sort();
+  for (const op of apiOperations) {
+    if (op.method === "GET") routes.push(op.path.replace(/\{([^}]+)\}/g, "[$1]"));
+  }
+  return [...new Set(routes)].sort();
 }
 
 describe("every data-returning GET API route is a reviewed exam-confinement decision", () => {
@@ -118,6 +124,7 @@ describe("every data-returning GET API route is a reviewed exam-confinement deci
 
   it("only permits reviewed submission methods while an exam is active", () => {
     expect(isExamForbiddenApiRequest("/api/submissions", "GET")).toBe(false);
+    expect(isExamForbiddenApiRequest("/api/submissions/history", "GET")).toBe(false);
     expect(isExamForbiddenApiRequest("/api/submissions/sub_1", "GET")).toBe(false);
     expect(isExamForbiddenApiRequest("/api/submissions/sub_1/source", "GET")).toBe(false);
     expect(isExamForbiddenApiRequest("/api/submissions", "POST")).toBe(false);

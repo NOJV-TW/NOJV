@@ -1,12 +1,11 @@
+import { generateContractDocument } from "../api/openapi";
 import { baseOpenApiDocument } from "./base-document";
 import { accountPaths } from "./internal/paths/account";
 import { clarificationsPaths } from "./internal/paths/clarifications";
-import { contestsPaths } from "./internal/paths/contests";
 import { postsPaths } from "./internal/paths/posts";
 import { eventsPaths } from "./internal/paths/events";
 import { examsPaths } from "./internal/paths/exams";
 import { gradingPaths } from "./internal/paths/grading";
-import { notificationsPaths } from "./internal/paths/notifications";
 import { plagiarismPaths } from "./internal/paths/plagiarism";
 import { problemsPaths } from "./internal/paths/problems";
 import { rejudgePaths } from "./internal/paths/rejudge";
@@ -21,7 +20,6 @@ const internalPaths = withInternalAuthMetadata({
   ...systemPaths,
   ...submissionExportPaths,
   ...accountPaths,
-  ...notificationsPaths,
   ...clarificationsPaths,
   ...postsPaths,
   ...plagiarismPaths,
@@ -30,18 +28,39 @@ const internalPaths = withInternalAuthMetadata({
   ...uploadsPaths,
   ...eventsPaths,
   ...problemsPaths,
-  ...contestsPaths,
   ...rejudgePaths,
 });
+
+export async function buildOpenApiDocument(origin: string) {
+  const generated = await generateContractDocument();
+  const contractPaths = generated.paths ?? {};
+  const legacyPaths = Object.fromEntries(
+    Object.entries({ ...baseOpenApiDocument.paths, ...internalOpenApiDocument.paths }).filter(
+      ([path]) => !(path in contractPaths),
+    ),
+  );
+  return {
+    ...internalOpenApiDocument,
+    servers: [{ url: origin }],
+    paths: { ...legacyPaths, ...contractPaths },
+    components: {
+      ...internalOpenApiDocument.components,
+      schemas: {
+        ...internalOpenApiDocument.components.schemas,
+        ...((generated.components as { schemas?: object } | undefined)?.schemas ?? {}),
+      },
+    },
+  };
+}
 
 export const internalOpenApiDocument = {
   ...baseOpenApiDocument,
   info: {
     ...baseOpenApiDocument.info,
-    title: "NOJV Full API",
-    summary: "Complete reference for every NOJV API route",
+    title: "NOJV API",
+    summary: "Reference for every NOJV API operation",
     description:
-      "Complete NOJV API documentation covering every route, including browser-session, admin, teacher, and operational endpoints. Routes not listed in the API Token document are not callable with API tokens and may change without notice.",
+      "The NOJV HTTP API serves the web app, the nojv CLI and its SDK. It is not a public API: operations may change between releases. Use the nojv npm package (CLI or createClient) instead of calling it directly. Operations marked x-cli-credential accept a CLI credential; the rest need a browser session.",
   },
   tags: [
     { name: "System", description: "Health, documentation, and operational metadata." },

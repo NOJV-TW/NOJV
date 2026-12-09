@@ -9,7 +9,7 @@ declare global {
       session: (Session & { examPassword?: boolean }) | null;
       sessionUser: SessionUser | null;
       user: User | null;
-      apiToken: VerifiedApiTokenContext | null;
+      apiToken: (VerifiedApiTokenContext & { client: string }) | null;
       apiTokenActor: ActorContext | null;
       adminAccessActive: boolean;
       requestId: string;

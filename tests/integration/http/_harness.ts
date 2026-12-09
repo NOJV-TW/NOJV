@@ -82,7 +82,7 @@ export async function callRoute(opts: CallRouteOptions): Promise<Response> {
   } as unknown as RequestEvent;
 
   const resolve = async (ev: RequestEvent): Promise<Response> => {
-    const handler = opts.module[ev.request.method];
+    const handler = opts.module[ev.request.method] ?? opts.module.fallback;
     if (typeof handler !== "function") {
       return new Response("Method Not Allowed", { status: 405 });
     }

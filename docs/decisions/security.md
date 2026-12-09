@@ -92,7 +92,7 @@ Viewing or changing tokens needs a fresh step-up (SEC-04), checked on page load 
 - Rejected: `trustDevice`; per-token step-up; step-up to use a token (bearer by design).
 - Rule: the verify route itself never requires step-up (redirect loop).
 - Rule: temporary exam-password sessions can never manage API tokens.
-- Code: `apps/web/src/routes/(app)/account/api-tokens/+page.server.ts`, `apps/web/src/routes/api/api-token-access/+server.ts`
+- Code: `apps/web/src/routes/(app)/account/cli/+page.server.ts`, `apps/web/src/routes/api/api-token-access/+server.ts`
 
 ### SEC-09 Client IP comes only from the trusted edge
 
