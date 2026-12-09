@@ -5,10 +5,8 @@ import { clarificationsPaths } from "./internal/paths/clarifications";
 import { postsPaths } from "./internal/paths/posts";
 import { eventsPaths } from "./internal/paths/events";
 import { examsPaths } from "./internal/paths/exams";
-import { gradingPaths } from "./internal/paths/grading";
 import { plagiarismPaths } from "./internal/paths/plagiarism";
 import { problemsPaths } from "./internal/paths/problems";
-import { rejudgePaths } from "./internal/paths/rejudge";
 import { systemPaths } from "./internal/paths/system";
 import { uploadsPaths } from "./internal/paths/uploads";
 import { withInternalAuthMetadata } from "./internal/auth-metadata";
@@ -24,11 +22,9 @@ const internalPaths = withInternalAuthMetadata({
   ...postsPaths,
   ...plagiarismPaths,
   ...examsPaths,
-  ...gradingPaths,
   ...uploadsPaths,
   ...eventsPaths,
   ...problemsPaths,
-  ...rejudgePaths,
 });
 
 export async function buildOpenApiDocument(origin: string) {

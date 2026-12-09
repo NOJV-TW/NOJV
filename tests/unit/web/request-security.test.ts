@@ -153,6 +153,16 @@ describe("enforceCsrf — /api routes", () => {
     expect(res?.status).toBe(403);
   });
 
+  it("lets a credential request without Origin or a JSON body through", () => {
+    const bodiless = {
+      method: "DELETE",
+      path: "/api/overrides/o1",
+      headers: { "content-type": "text/plain" },
+    };
+    expect(run({ ...bodiless, apiToken: { tokenId: "t" } })).toBeNull();
+    expect(run(bodiless)?.status).toBe(403);
+  });
+
   it("allows a same-origin form POST to /api/auth", () => {
     const res = run({
       path: "/api/auth/sign-in",

@@ -129,3 +129,7 @@ Rules come from PRB-10 and PRB-11; data model in [Database](../architecture/DATA
 - A context-less `POST /api/submissions` on that problem is accepted as practice: no `assessmentId`, no attempt count, no stats or grade contribution.
 - The closed-assignment matrix shows these practice submissions as metadata in the student/problem cell without changing the official score, total, class stats, overrides or feedback.
 - A submission that still names the expired assignment context fails with `ForbiddenError`.
+
+## CLI
+
+Course staff manage assignments with `nojv assignments create|update|problems|extend|publish|unpublish|delete|matrix`, grades with `nojv grades [--course] [--csv out.csv]`, `nojv overrides set|clear`, `nojv feedback set|clear` and rejudges with `nojv rejudges start|watch|cancel`. The commands call the `assignments`, `courses`, `overrides`, `feedback` and `rejudges` contract operations, so the web rules above apply unchanged. Destructive commands do nothing without `--yes`.

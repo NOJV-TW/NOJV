@@ -64,3 +64,7 @@ Not copied: other memberships, library-only problems, submissions, participation
 
 - The source `Course` row is locked before authorization and reads, so concurrent copies serialize and each creates its own target course.
 - The creation action validates the term, schedule and title with `copyCourseSchema`. It returns 400 for invalid input and redirects to the new course overview on success.
+
+## CLI
+
+`nojv courses copy <courseId> --title --year --semester --start <YYYY-MM-DD>` reads `GET /api/courses/{courseId}/rollover`, maps the source start to the given date with no per-activity adjustments and posts `POST /api/courses/{courseId}/copies` (201 + `Location`). The other course commands (`create`, `update`, `archive`, `delete`, `members`, `announce`, `announcements`, `analytics`, `problems`) use the same `courses` contract operations as the web forms.

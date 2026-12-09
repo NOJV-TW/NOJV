@@ -20,7 +20,6 @@ export * from "./schemas/platform-settings";
 export * from "./schemas/clarification";
 export * from "./schemas/notification";
 export * from "./schemas/plagiarism";
-export * from "./schemas/rejudge";
 export * from "./validation/required-paths";
 export * from "./notification-preferences";
 export * from "./sse-events";
@@ -43,6 +42,7 @@ export * from "./reserved-username";
 export * from "./language-templates";
 export * from "./language-labels";
 export * from "./problem-letter";
+export * from "./gradebook-csv";
 
 export * from "./school";
 export * from "./markdown-text";

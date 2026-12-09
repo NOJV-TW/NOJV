@@ -123,8 +123,9 @@
     if (rejudgingId !== null) return;
     rejudgingId = submissionId;
     try {
-      const res = await fetchWithCsrf(`/api/submissions/${submissionId}/rejudge`, {
+      const res = await fetchWithCsrf("/api/rejudges", {
         method: "POST",
+        body: JSON.stringify({ submissionId }),
       });
       if (res.ok) {
         const { workflowId } = (await res.json()) as { workflowId: string };

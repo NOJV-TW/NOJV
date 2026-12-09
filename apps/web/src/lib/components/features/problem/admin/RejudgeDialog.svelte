@@ -73,18 +73,8 @@
     submitting = false;
     if (!open) return;
     const controller = new AbortController();
-    const filter =
-      currentScope.type === "assignment"
-        ? { assessmentId: currentScope.id }
-        : currentScope.type === "exam"
-          ? { examId: currentScope.id }
-          : currentScope.type === "contest"
-            ? { contestId: currentScope.id }
-            : {};
-    const query = new URLSearchParams({
-      problemId: currentProblem,
-      scope: JSON.stringify(filter),
-    });
+    const query = new URLSearchParams({ problemId: currentProblem });
+    if (currentScope.type !== "practice") query.set(`${currentScope.type}Id`, currentScope.id);
     void submissionRead<{ items: ({ workflowId: string } & RejudgeProgress)[] }>(
       `/api/rejudges?${query}`,
       controller.signal,
@@ -108,7 +98,7 @@
     if (!id || cancelling || cancellationRequested) return;
     cancelling = true;
     try {
-      const res = await fetch(`/api/rejudges/${id}/cancel`, {
+      const res = await fetch(`/api/rejudges/${id}/cancellation`, {
         method: "POST",
         headers: { "X-Requested-With": "fetch" },
       });
@@ -151,7 +141,7 @@
   }
 
   function applyScope(payload: Record<string, unknown>) {
-    if (scope.type === "assignment") payload.assessmentId = scope.id;
+    if (scope.type === "assignment") payload.assignmentId = scope.id;
     if (scope.type === "exam") payload.examId = scope.id;
     if (scope.type === "contest") payload.contestId = scope.id;
   }

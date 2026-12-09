@@ -50,7 +50,6 @@
     loadError = false;
     try {
       const url = new URL("/api/overrides", window.location.origin);
-      url.searchParams.set("type", contextType);
       const idKey = `${contextType}Id` as const;
       url.searchParams.set(idKey, contextId);
       const res = await fetch(url.toString());
@@ -72,7 +71,6 @@
     feedbackError = false;
     try {
       const url = new URL("/api/feedback", window.location.origin);
-      url.searchParams.set("type", contextType);
       const idKey = `${contextType}Id` as const;
       url.searchParams.set(idKey, contextId);
       const res = await fetch(url.toString());
