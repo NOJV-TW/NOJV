@@ -20,6 +20,7 @@ export interface CallRouteOptions {
   ip?: string;
   body?: unknown;
   formData?: FormData;
+  rawBody?: Uint8Array<ArrayBuffer>;
   headers?: Record<string, string>;
   cookies?: Record<string, string>;
 }
@@ -61,6 +62,8 @@ export async function callRoute(opts: CallRouteOptions): Promise<Response> {
   const init: RequestInit = { method, headers };
   if (opts.formData !== undefined) {
     init.body = opts.formData;
+  } else if (opts.rawBody !== undefined) {
+    init.body = opts.rawBody;
   } else if (opts.body !== undefined) {
     headers.set("content-type", "application/json");
     init.body = JSON.stringify(opts.body);

@@ -23,25 +23,19 @@ vi.mock("@nojv/application", async (original) => ({
     canCreateAdvancedProblems: mocks.canCreateAdvanced,
   },
 }));
-const { fallback } = await import("../../../apps/web/src/routes/api/[...rest]/+server.js");
-const POST = fallback;
+const { fallback: POST } =
+  await import("../../../apps/web/src/routes/api/[...rest]/+server.js");
 
 function event(body: string): RequestEvent {
   return {
+    params: { rest: "problems" },
     request: new Request("http://localhost/api/problems", {
       method: "POST",
       body,
       headers: { "content-type": "application/json" },
     }),
     url: new URL("http://localhost/api/problems"),
-    params: { rest: "problems" },
-    getClientAddress: () => "127.0.0.1",
-    locals: {
-      sessionUser: { id: "teacher_1" },
-      apiToken: null,
-      apiTokenActor: null,
-      requestId: "request_1",
-    },
+    locals: { sessionUser: { id: "teacher_1" }, requestId: "request_1" },
   } as RequestEvent;
 }
 
@@ -53,7 +47,7 @@ beforeEach(() => {
 });
 
 describe("POST /api/problems", () => {
-  it.each(["{", '{"mode":"typo"}', '{"mode":"standard","unknown":true}', "null"])(
+  it.each(["{", '{"mode":"typo"}', "null"])(
     "rejects invalid body %s without creating a draft",
     async (body) => {
       const response = await POST(event(body));

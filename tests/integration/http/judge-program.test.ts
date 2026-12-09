@@ -24,8 +24,7 @@ vi.mock("#lib/auth.server.js", () => ({
   }),
 }));
 
-const judgeProgramRoute =
-  await import("../../../apps/web/src/routes/api/problems/[id]/judge-program/+server");
+const judgeProgramRoute = await import("../../../apps/web/src/routes/api/[...rest]/+server");
 
 const checkerSource = "accept()\n";
 
@@ -45,13 +44,13 @@ async function checkerProblem(visibility: "public" | "private" = "public") {
 function getJudgeProgram(
   problemId: string,
   user: { id: string } | null,
-  context: string | null = JSON.stringify({ type: "practice" }),
+  context: string | null = "context[type]=practice",
 ): Promise<Response> {
-  const query = context === null ? "" : `?context=${encodeURIComponent(context)}`;
+  const query = context === null ? "" : `?${context}`;
   return callRoute({
     path: `/api/problems/${problemId}/judge-program${query}`,
     module: judgeProgramRoute,
-    params: { id: problemId },
+    params: { rest: `problems/${problemId}/judge-program` },
     user,
   });
 }
@@ -80,8 +79,8 @@ describe("GET /api/problems/[id]/judge-program", () => {
 
   it.each([
     ["missing", null],
-    ["not JSON", "practice"],
-    ["not a context", JSON.stringify({ type: "homework" })],
+    ["not an object", "context=practice"],
+    ["not a context", "context[type]=homework"],
   ])("rejects a context that is %s", async (_label, context) => {
     const student = await createTestUser();
     const problem = await checkerProblem();

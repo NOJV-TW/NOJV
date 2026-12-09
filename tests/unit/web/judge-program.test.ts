@@ -89,7 +89,7 @@ it("fetches a Python checker for its context and packages it with the DOMjudge w
     artifact: { id: "checker-artifact" },
   });
   expect(fakes.fetch).toHaveBeenCalledWith(
-    `/api/problems/python-1/judge-program?${new URLSearchParams({ context: JSON.stringify(context) })}`,
+    `/api/problems/python-1/judge-program?${new URLSearchParams(Object.entries(context).map(([k, v]) => [`context[${k}]`, String(v)]))}`,
   );
   expect(fakes.preload).toHaveBeenCalledWith("python", expect.any(Function));
   const [input, options] = fakes.engine.compile.mock.calls[0]!;

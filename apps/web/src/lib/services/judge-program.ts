@@ -31,7 +31,9 @@ async function fetchJudgeProgram(
   problemId: string,
   context: SubmissionContext,
 ): Promise<JudgeProgramSourceView | JudgeProgramFailure> {
-  const query = new URLSearchParams({ context: JSON.stringify(context) });
+  const query = new URLSearchParams(
+    Object.entries(context).map(([key, value]) => [`context[${key}]`, value]),
+  );
   try {
     return await withPreloadRetries(async () => {
       const response = await fetch(

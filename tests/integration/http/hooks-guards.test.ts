@@ -81,7 +81,7 @@ const NO_RESOLVE = {};
 const inspectAdminMode: RequestHandler = (event) =>
   new Response(JSON.stringify({ active: event.locals.adminAccessActive }));
 
-describe("multipart replacements at the shared problem storage limit", () => {
+describe("judge script replacements at the shared problem storage limit", () => {
   it.each(["checker", "interactor"] as const)(
     "allows same-size and shrinking %s replacements but rejects growth",
     async (kind) => {
@@ -118,28 +118,20 @@ describe("multipart replacements at the shared problem storage limit", () => {
           ready: true,
         },
       });
-      const module =
-        kind === "checker"
-          ? await import("../../../apps/web/src/routes/api/problems/[id]/checker/+server")
-          : await import("../../../apps/web/src/routes/api/problems/[id]/interactor/+server");
+      const module = await import("../../../apps/web/src/routes/api/[...rest]/+server");
       for (const [content, expectedStatus] of [
-        ["abcdef", 200],
-        ["abcd", 200],
+        ["abcdef", 204],
+        ["abcd", 204],
         ["abcdefg", 409],
       ] as const) {
-        const formData = new FormData();
-        formData.set("file", new File([content], "main.py"));
-        formData.set("language", "python");
-        formData.set("path", "main.py");
-        formData.set("visibility", "editable");
         const response = await callRoute({
           path: `/api/problems/${problem.id}/${kind}`,
-          method: "POST",
+          method: "PUT",
           headers: { origin: "http://localhost:5173" },
           module,
-          params: { id: problem.id },
+          params: { rest: `problems/${problem.id}/${kind}` },
           user: author,
-          formData,
+          body: { language: "python", content },
         });
         expect(response.status, await response.text()).toBe(expectedStatus);
       }

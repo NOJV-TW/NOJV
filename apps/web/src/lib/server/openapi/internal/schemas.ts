@@ -200,20 +200,6 @@ export const internalSchemas = {
     description: "Bookmark toggle result returned by the domain layer.",
   },
 
-  StorageUsageResponse: {
-    type: "object",
-    additionalProperties: true,
-    description: "Problem storage usage summary returned by the domain layer.",
-  },
-
-  ProblemImageUploadResponse: {
-    type: "object",
-    properties: {
-      url: { type: "string" },
-    },
-    required: ["url"],
-  },
-
   ProblemScore: {
     type: "object",
     properties: {

@@ -1,48 +1,28 @@
-import { error } from "@sveltejs/kit";
+import { problemDomain } from "@nojv/application";
 
 import type { RequestHandler } from "./$types";
 
+import { plainApiRoute } from "#lib/server/api/plain-route.js";
 import { requireApiAuth } from "#lib/server/auth.js";
-import { apiHandler, writeApiHandler } from "#lib/server/shared/api-handler.js";
-import { problemDomain } from "@nojv/application";
+import { readBundleUpload, bundleFileName } from "#lib/server/problem-bundle.js";
 
-const MAX_UPLOAD_BYTES = 60 * 1024 * 1024;
-
-export const POST: RequestHandler = writeApiHandler(async (event) => {
+export const PUT: RequestHandler = plainApiRoute(async (event) => {
   const actor = requireApiAuth(event);
-
-  const problemId = event.params.id;
-  if (!problemId) error(400, "Missing problem id");
+  const problemId = event.params.id ?? "";
   await problemDomain.assertProblemEditAccess(actor, problemId);
-
-  const declared = Number(event.request.headers.get("content-length") ?? "0");
-  if (Number.isFinite(declared) && declared > MAX_UPLOAD_BYTES) {
-    error(413, `Bundle exceeds ${String(MAX_UPLOAD_BYTES)} bytes`);
-  }
-
-  const arr = await event.request.arrayBuffer();
-  if (arr.byteLength === 0) error(400, "Empty bundle");
-  if (arr.byteLength > MAX_UPLOAD_BYTES) {
-    error(413, `Bundle exceeds ${String(MAX_UPLOAD_BYTES)} bytes`);
-  }
-
-  const result = await problemDomain.importBundle(actor, problemId, Buffer.from(arr));
-
-  return Response.json(result);
+  const bundle = await readBundleUpload(event.request);
+  return Response.json(await problemDomain.importBundle(actor, problemId, bundle));
 });
 
-export const GET: RequestHandler = apiHandler(async (event) => {
+export const GET: RequestHandler = plainApiRoute(async (event) => {
   const actor = requireApiAuth(event);
-
-  const problemId = event.params.id;
-  if (!problemId) error(400, "Missing problem id");
-
+  const problemId = event.params.id ?? "";
   const stream = await problemDomain.exportBundle(actor, problemId);
-
   return new Response(stream, {
     headers: {
+      "Cache-Control": "private, no-store",
       "Content-Type": "application/zip",
-      "Content-Disposition": `attachment; filename="problem-${problemId}.zip"`,
+      "Content-Disposition": `attachment; filename="${bundleFileName(problemId)}"`,
     },
   });
 });

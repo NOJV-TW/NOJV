@@ -237,3 +237,32 @@ describe("enforceCsrf — /api/registry/token exemption", () => {
     expect(res).toBeNull();
   });
 });
+
+describe("enforceCsrf — CLI credential requests", () => {
+  it("allows a credential multipart POST and a bodiless DELETE without an Origin", () => {
+    const apiToken = { tokenId: "tok", client: "cli/0.1.0" };
+    expect(
+      run({
+        path: "/api/problems/p1/images",
+        headers: { "content-type": "multipart/form-data; boundary=x" },
+        apiToken,
+      }),
+    ).toBeNull();
+    expect(
+      run({
+        method: "DELETE",
+        path: "/api/problems/p1",
+        headers: { "content-type": "" },
+        apiToken,
+      }),
+    ).toBeNull();
+  });
+
+  it("still blocks the same multipart POST when it carries no credential", () => {
+    const res = run({
+      path: "/api/problems/p1/images",
+      headers: { "content-type": "multipart/form-data; boundary=x" },
+    });
+    expect(res?.status).toBe(403);
+  });
+});

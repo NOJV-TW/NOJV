@@ -48,6 +48,7 @@
     "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/openapi-client": "catalog:",
+    "jszip": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

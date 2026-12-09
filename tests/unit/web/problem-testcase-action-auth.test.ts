@@ -8,6 +8,7 @@ const {
   deleteTestcaseRecord,
   deleteTestcaseSetRecord,
   importBundle,
+  readBodyWithinLimit,
   requireApiAuth,
   requireAuth,
   updateTestcaseRecord,
@@ -19,6 +20,7 @@ const {
   deleteTestcaseRecord: vi.fn(),
   deleteTestcaseSetRecord: vi.fn(),
   importBundle: vi.fn(),
+  readBodyWithinLimit: vi.fn(),
   requireApiAuth: vi.fn(),
   requireAuth: vi.fn(),
   updateTestcaseRecord: vi.fn(),
@@ -32,6 +34,10 @@ vi.mock("#lib/server/shared/action-handlers.js", () => ({
 vi.mock("#lib/server/shared/api-handler.js", () => ({
   apiHandler: (handler: (event: RequestEvent) => Promise<unknown>) => handler,
   writeApiHandler: (handler: (event: RequestEvent) => Promise<unknown>) => handler,
+  readBodyWithinLimit,
+}));
+vi.mock("#lib/server/api/plain-route.js", () => ({
+  plainApiRoute: (handler: (event: RequestEvent) => Promise<unknown>) => handler,
 }));
 vi.mock("#lib/server/shared/load-wrapper.js", () => ({
   handleLoad: (handler: (event: RequestEvent) => Promise<unknown>) => handler,
@@ -64,7 +70,7 @@ vi.mock("@nojv/application", () => ({
 
 const { actions } =
   await import("../../../apps/web/src/routes/(app)/problems/[problemId]/edit/+page.server.js");
-const { POST: importProblemBundle } =
+const { PUT: importProblemBundle } =
   await import("../../../apps/web/src/routes/api/problems/[id]/bundle/+server.js");
 
 const actor = {
@@ -90,6 +96,7 @@ beforeEach(() => {
   canAuthorProblems.mockResolvedValue(true);
   createTestcaseSetRecord.mockResolvedValue({ id: "set_1" });
   importBundle.mockResolvedValue({ id: "prob_1", testcaseCount: 1, workspaceCount: 0 });
+  readBodyWithinLimit.mockResolvedValue(Buffer.from([1, 2, 3]));
 });
 
 describe("problem testcase action authentication", () => {
@@ -100,7 +107,7 @@ describe("problem testcase action authentication", () => {
     await importProblemBundle({
       params: { id: "prob_1" },
       request: new Request("http://localhost/api/problems/prob_1/bundle", {
-        method: "POST",
+        method: "PUT",
         body: new Uint8Array([1, 2, 3]),
       }),
     } as unknown as Parameters<typeof importProblemBundle>[0]);
@@ -204,39 +211,31 @@ describe("problem bundle import authorization", () => {
     assertProblemEditAccess.mockRejectedValue(
       new Error("Only the author or an admin can modify this problem."),
     );
-    const arrayBuffer = vi.fn();
-    const getHeader = vi.fn();
 
     await expect(
       importProblemBundle({
         params: { id: "prob_1" },
-        request: { arrayBuffer, headers: { get: getHeader } },
+        request: new Request("http://localhost/api/problems/prob_1/bundle", { method: "PUT" }),
       } as unknown as Parameters<typeof importProblemBundle>[0]),
     ).rejects.toThrow(/author or an admin/i);
 
     expect(assertProblemEditAccess).toHaveBeenCalledWith(actor, "prob_1");
-    expect(getHeader).not.toHaveBeenCalled();
-    expect(arrayBuffer).not.toHaveBeenCalled();
+    expect(readBodyWithinLimit).not.toHaveBeenCalled();
     expect(importBundle).not.toHaveBeenCalled();
   });
 
   it("allows an admin through ownership before buffering the bundle", async () => {
     const admin = { ...actor, platformRole: "admin" as const };
     requireApiAuth.mockReturnValue(admin);
-    const arrayBuffer = vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3]).buffer);
-    const getHeader = vi.fn().mockReturnValue("3");
 
     await importProblemBundle({
       params: { id: "prob_1" },
-      request: { arrayBuffer, headers: { get: getHeader } },
+      request: new Request("http://localhost/api/problems/prob_1/bundle", { method: "PUT" }),
     } as unknown as Parameters<typeof importProblemBundle>[0]);
 
     expect(assertProblemEditAccess).toHaveBeenCalledWith(admin, "prob_1");
     expect(assertProblemEditAccess.mock.invocationCallOrder[0]).toBeLessThan(
-      getHeader.mock.invocationCallOrder[0]!,
-    );
-    expect(getHeader.mock.invocationCallOrder[0]).toBeLessThan(
-      arrayBuffer.mock.invocationCallOrder[0]!,
+      readBodyWithinLimit.mock.invocationCallOrder[0]!,
     );
     expect(importBundle).toHaveBeenCalledWith(
       expect.objectContaining({ platformRole: "admin", userId: admin.userId }),

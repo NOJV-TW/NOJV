@@ -4,7 +4,6 @@ import { accountPaths } from "./internal/paths/account";
 import { eventsPaths } from "./internal/paths/events";
 import { examsPaths } from "./internal/paths/exams";
 import { gradingPaths } from "./internal/paths/grading";
-import { problemsPaths } from "./internal/paths/problems";
 import { rejudgePaths } from "./internal/paths/rejudge";
 import { systemPaths } from "./internal/paths/system";
 import { uploadsPaths } from "./internal/paths/uploads";
@@ -21,7 +20,6 @@ const internalPaths = withInternalAuthMetadata({
   ...gradingPaths,
   ...uploadsPaths,
   ...eventsPaths,
-  ...problemsPaths,
   ...rejudgePaths,
 });
 

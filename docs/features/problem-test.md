@@ -18,11 +18,11 @@ Out of scope: Test for `special_env` problems, official verdicts from Test, Test
 
 ## API
 
-| Endpoint                                              | Purpose                                                                                                                  |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/problems/[id]/judge-program?context=<json>` | The problem's checker or interactor as `{ role, language, source, sha256 }`; 404 for standard and `special_env` problems |
+| Endpoint                                               | Purpose                                                                                                                  |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/problems/[id]/judge-program?context[type]=…` | The problem's checker or interactor as `{ role, language, source, sha256 }`; 404 for standard and `special_env` problems |
 
-The endpoint requires a session and the problem page's view access for the context; it uses the standard API rate limit.
+The contract operation `problems.judgeProgram` requires a session or CLI credential and the problem page's view access for the context; it uses the standard API rate limit. A CLI credential gets `403` `exam_cli_forbidden` for an exam context and `contest_cli_forbidden` for a running contest it does not manage.
 
 ## Acceptance criteria
 

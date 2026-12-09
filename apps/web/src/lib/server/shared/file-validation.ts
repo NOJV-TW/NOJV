@@ -47,10 +47,8 @@ function detectImageFormat(buffer: Buffer | Uint8Array): ImageFormat | null {
 }
 
 export async function readUploadedImage(
-  formData: FormData,
+  file: unknown,
 ): Promise<{ buffer: Buffer; contentType: string }> {
-  const file = formData.get("image");
-
   if (!(file instanceof File)) {
     error(400, "No image provided");
   }
