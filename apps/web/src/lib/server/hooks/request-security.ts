@@ -59,7 +59,7 @@ export function enforceCsrf(event: HandleEvent, cleanPath: string): Response | n
     return null;
   }
 
-  if (event.locals.apiToken) {
+  if (cleanPath.startsWith("/api/") && event.locals.apiToken) {
     return null;
   }
 

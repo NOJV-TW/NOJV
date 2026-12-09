@@ -3,6 +3,7 @@ import { assignments } from "./assignments";
 import { contests } from "./contests";
 import { courses } from "./courses";
 import { deviceAuthorizations } from "./device-authorizations";
+import { exams } from "./exams";
 import { me } from "./me";
 import { notifications } from "./notifications";
 import { problems } from "./problems";
@@ -14,6 +15,7 @@ export const router = api.router({
   contests,
   courses,
   deviceAuthorizations,
+  exams,
   me,
   notifications,
   problems,

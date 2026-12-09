@@ -38,6 +38,15 @@ export const ipViolationLogRepo = {
     });
   },
 
+  summarizeByExamUser(examId: string) {
+    return prisma.ipViolationLog.groupBy({
+      by: ["userId"],
+      where: { examId },
+      _count: { _all: true },
+      _max: { createdAt: true },
+    });
+  },
+
   findLastViolationAt(opts: {
     examId: string;
     userId: string;
