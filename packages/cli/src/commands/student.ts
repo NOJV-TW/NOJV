@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -8,7 +8,9 @@ import { CliError, EXIT, UsageError } from "../lib/errors";
 import { localTime, table } from "../lib/format";
 import {
   findWorkspace,
+  insideWorkspace,
   LANGUAGE_FILES,
+  readWorkspaceFile,
   readSource,
   writeWorkspace,
   type Workspace,
@@ -381,11 +383,13 @@ export const studentCommands: Command[] = [
       let sourceFile: string = LANGUAGE_FILES[requested];
       let editableFiles: string[] | undefined;
       if (problem.type === "multi_file" && files.length > 0) {
-        editableFiles = files.filter((f) => f.visibility === "editable").map((f) => f.path);
+        editableFiles = files
+          .filter((f) => f.visibility === "editable" && insideWorkspace(root, f.path))
+          .map((f) => f.path);
         sourceFile = editableFiles[0] ?? sourceFile;
         for (const file of files) {
-          const target = path.resolve(root, file.path);
-          if (!target.startsWith(root + path.sep)) continue;
+          const target = insideWorkspace(root, file.path);
+          if (!target) continue;
           if (existsSync(target) && file.visibility === "editable") continue;
           await mkdir(path.dirname(target), { recursive: true });
           await writeFile(target, file.content);
@@ -436,7 +440,7 @@ export const studentCommands: Command[] = [
               sourceFiles: await Promise.all(
                 workspace.editableFiles.map(async (file) => ({
                   path: file,
-                  content: await readFile(path.join(root, file), "utf8"),
+                  content: await readWorkspaceFile(root, file),
                 })),
               ),
             }
@@ -585,8 +589,8 @@ export const studentCommands: Command[] = [
       if (out) {
         const root = path.resolve(ctx.cwd, out);
         for (const file of result.files) {
-          const target = path.resolve(root, file.path);
-          if (!target.startsWith(root + path.sep)) continue;
+          const target = insideWorkspace(root, file.path);
+          if (!target) continue;
           await mkdir(path.dirname(target), { recursive: true });
           await writeFile(target, file.content);
         }

@@ -74,12 +74,34 @@ export async function writeWorkspace(root: string, workspace: Workspace): Promis
   );
 }
 
+export function insideWorkspace(root: string, relative: string): string | null {
+  const target = path.resolve(root, relative);
+  return target.startsWith(root + path.sep) ? target : null;
+}
+
+export async function readWorkspaceFile(root: string, relative: string): Promise<string> {
+  const target = insideWorkspace(root, relative);
+  if (!target) {
+    throw new CliError(
+      `${relative} is outside the workspace.`,
+      EXIT.usage,
+      "source_outside_workspace",
+    );
+  }
+  try {
+    return await readFile(target, "utf8");
+  } catch {
+    throw new CliError(`Cannot read ${target}.`, EXIT.usage, "source_missing");
+  }
+}
+
 export async function readSource(
   root: string,
   workspace: Workspace,
   file?: string,
 ): Promise<string> {
-  const target = path.resolve(root, file ?? workspace.sourceFile);
+  if (!file) return readWorkspaceFile(root, workspace.sourceFile);
+  const target = path.resolve(root, file);
   try {
     return await readFile(target, "utf8");
   } catch {

@@ -51,6 +51,7 @@
   },
   "devDependencies": {
     "@better-auth/core": "1.7.12",
+    "@changesets/cli": "3.1.0",
     "@kubernetes/client-node": "^2.0.0",
     "@nojv/eslint-config": "workspace:*",
     "@nojv/prettier-config": "workspace:*",
