@@ -2,6 +2,7 @@
   import { onDestroy, untrack } from "svelte";
   import { refreshAll } from "$app/navigation";
   import {
+    formatJudgeOutput,
     isSubmissionPending,
     languageSchema,
     type Language,
@@ -23,7 +24,6 @@
     submissionRead,
   } from "#lib/services/submission-tracker.js";
   import { executeSubmission } from "#lib/services/submission-service.js";
-  import { formatJudgeOutput } from "#lib/utils/judge-output.js";
   import { toasts } from "#lib/stores/toast.js";
 
   interface SourceFile {

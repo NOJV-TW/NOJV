@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatJudgeOutput } from "#lib/utils/judge-output.js";
+import { formatJudgeOutput } from "@nojv/core";
 
 describe("formatJudgeOutput", () => {
   it("removes ANSI styling, normalizes paths, and preserves useful diagnostics", () => {

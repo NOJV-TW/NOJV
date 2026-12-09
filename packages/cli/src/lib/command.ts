@@ -27,6 +27,8 @@ export class Context {
 
   private profile: Profile | null | undefined;
 
+  exitCode: number = EXIT.ok;
+
   out(text = ""): void {
     if (!this.json) process.stdout.write(`${text}\n`);
   }

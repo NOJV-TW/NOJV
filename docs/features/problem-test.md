@@ -9,9 +9,10 @@ Acceptance spec for the solving workspace's **Test** button: running the student
 - `apps/web/src/lib/services/browser-local-run.ts` — engine queue, compile, runs, `runBrowserChecker`, `runBrowserInteraction`
 - `apps/web/src/lib/services/judge-program.ts` — `prepareJudgeProgram`
 - `apps/web/src/routes/api/problems/[id]/judge-program/+server.ts`, `packages/application/src/problem/judge-program.ts` — `getJudgeProgramSource`
-- `packages/core/src/judge/test-judge-program.ts`, `test-judge-verdict.ts`, `python-judge-wrappers.ts`, `test-capability.ts`
+- `packages/core/src/judge/local-run.ts` — run options and result mapping shared by browser Test and `nojv test`; `test-judge-program.ts`, `test-judge-verdict.ts`, `python-judge-wrappers.ts`, `test-capability.ts`
+- `packages/cli/src/judge/`, `packages/cli/src/commands/judge.ts` — `nojv test` and `nojv problems check`
 - Authoring and display: `apps/web/src/lib/components/features/problem/statement/SamplesEditor.svelte`, `tabs/BasicInfoTab.svelte`, `left-panel/ProblemDescriptionPanel.svelte`
-- Tests: `tests/unit/web/editor-client-test.test.ts`, `browser-local-execution.test.ts`, `browser-engine-queue.test.ts`, `judge-program.test.ts`, `tests/unit/core/test-judge-verdict.test.ts`; `tests/component/web/editor-test-button-state.test.ts`, `editor-judge-program.test.ts`, `editor-output-comparison.test.ts`, `samples-editor.test.ts`; `tests/integration/application/judge-program-source.test.ts`, `tests/integration/http/judge-program.test.ts`
+- Tests: `tests/unit/cli/judge-*.test.ts` (`judge-local.test.ts` compiles for real when `NOJV_CLI_JUDGE_TEST=1`), `tests/unit/web/editor-client-test.test.ts`, `browser-local-execution.test.ts`, `browser-engine-queue.test.ts`, `judge-program.test.ts`, `tests/unit/core/test-judge-verdict.test.ts`; `tests/component/web/editor-test-button-state.test.ts`, `editor-judge-program.test.ts`, `editor-output-comparison.test.ts`, `samples-editor.test.ts`; `tests/integration/application/judge-program-source.test.ts`, `tests/integration/http/judge-program.test.ts`
 
 Out of scope: Test for `special_env` problems, official verdicts from Test, Test results in submission history, hiding judge programs from students, JavaScript and TypeScript contestants on interactive problems (pending upstream WASM-OJ).
 
@@ -68,3 +69,16 @@ The endpoint requires a session and the problem page's view access for the conte
 - The basic info section shows "Interaction notes" (Markdown, up to 8,000 characters) only for interactive problems.
 - On an interactive problem each sample has an "Interactor input" field, and its input and output are labelled as the two sides of the transcript. Saving samples on an interactive problem with any sample lacking a non-blank interactor input fails with "Every interactive sample needs an interactor input."
 - Students can read the checker or interactor source, and the judge tab of the edit page says so under the checker or interactor language ("Students can read this program when they press Test."); `judgemessage` and the interactor's stderr are not shown in Test.
+
+## CLI
+
+`nojv test` runs Test from a workspace made by `nojv open`, on the machine instead of the browser. It uses `@wasm-oj/server` with the same WASM-OJ and toolchain versions as the browser (`tests/unit/cli/judge-runtime.test.ts` checks the pins), and the run options and verdict mapping in `@nojv/core`, so a case gets the same verdict as browser Test.
+
+| Command                     | What it does                                                                                                                                                                                                                                                                                         |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nojv test`                 | Compiles the workspace source and runs the samples, then `tests/<name>.in` (with `<name>.out` as the expected output when present). Prints verdict, time and memory per case and a line diff for WA. `--file`, `--language`, `--case <n>`; exit `0` only when every case passes                      |
+| `nojv problems check [dir]` | For authors: runs each reference solution in `solutions/` (or `--solution <file>`) on `testcases/<n>/input.txt` and `answer.txt`, with `checker.*` or `interactor.*` when present, the layout of the problem bundle export. `--time-limit`, `--memory-limit` (default 1000 ms, 256 MB), `--case <n>` |
+
+On first use of a language `nojv` installs the pinned packages with npm into `<cache>/judge/wasm-oj-<version>` and builds the WASM-OJ native runner with `cargo`, because `@wasm-oj/server` publishes no prebuilt binaries. Local judging needs Node.js 24.18 or later and Rust; `NOJV_WASM_OJ_RUNTIME_DIR` can point at prebuilt `wasm-oj-compiler` and `wasm-oj-runner` instead.
+
+Not yet in `nojv test`: the workspace does not store the judge type, the comparison options or the runtime environment variables, so every problem is compared with the standard comparator and default options. A checker problem can then show WA for an output its checker accepts, and interactive problems cannot be tested. `nojv problems check` supports checkers and interactors. Test stays web-only for `special_env` problems.
