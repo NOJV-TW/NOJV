@@ -262,3 +262,15 @@ The `nojv-maintenance` Worker on `nojv.tw/*` replaces Cloudflare's origin-error 
 - Rule: the `nojv.tw/*` route stays fail open.
 - Rule: a new high-volume path (polling, streaming or static assets) gets a route with no Worker; page and `__data.json` paths stay on the Worker.
 - Code: `NOJV-TW/nojv-maintenance`; routes in the Cloudflare dashboard (Workers Routes for `nojv.tw`)
+
+### OPS-24 The sandbox image has one layer per toolchain, least often repinned first
+
+**Decided:** 2026-12 · **Source:** [#693](https://github.com/NOJV-TW/NOJV/pull/693)
+
+Production pulls images over a lossy uplink (OPS-20), at about 0.3–0.6 MB/s from GitHub's image CDN. The sandbox image installed every apk package in one `apk add`, a single 489 MB compressed layer that any repin replaced whole and that downloads over one connection; the v1.4.2 release missed its 45-minute pre-pull deadline. The Dockerfile now builds one layer per toolchain in the order tools, C/C++, Rust, Java, Go, Python. An `apk-pins` stage splits `judge-environment.json` into one pin file per layer and each `RUN apk add` bind-mounts only its own file, so the registry build cache reuses every layer whose pins did not change.
+
+- Rejected: grouping by size or alphabetically (a frequent repin early in the chain re-pulls everything after it); separate layers for C and C++ (`g++` and `build-base` depend on `gcc`); pin versions as build arguments (the release script would have to know the package list); raising the pre-pull deadline alone (the pull stays as long).
+- Rule: order layers by how often their pins change, least often first; move a toolchain later if it starts changing more often.
+- Rule: every package in `apkPackages` belongs to exactly one layer; the build fails otherwise.
+- Rule: nothing that changes on every release may precede the toolchain layers.
+- Code: `infra/docker/sandbox-runner.Dockerfile`, `packages/core/src/judge-environment.json`
