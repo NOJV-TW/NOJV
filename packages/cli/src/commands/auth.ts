@@ -29,13 +29,9 @@ function openBrowser(target: string, server: string): void {
       : process.platform === "win32"
         ? ["rundll32", ["url.dll,FileProtocolHandler", href]]
         : ["xdg-open", [href]];
-  try {
-    spawn(cmd, args, { detached: true, stdio: "ignore" })
-      .on("error", () => undefined)
-      .unref();
-  } catch {
-    // ponytail: the URL is printed anyway, so a missing opener is not an error
-  }
+  spawn(cmd, args, { detached: true, stdio: "ignore" })
+    .on("error", () => undefined)
+    .unref();
 }
 
 async function deviceLogin(ctx: Context, noBrowser: boolean): Promise<string> {

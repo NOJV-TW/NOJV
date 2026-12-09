@@ -26,23 +26,18 @@ export async function latestPublishedVersion(): Promise<string | null> {
 export async function notifyIfOutdated(): Promise<void> {
   if (process.env.CI || process.env.NOJV_NO_UPDATE_CHECK || !process.stderr.isTTY) return;
   const stamp = path.join(cacheDir(), "update-check.json");
-  try {
-    const last = JSON.parse(await readFile(stamp, "utf8")) as { checkedAt: number };
-    if (Date.now() - last.checkedAt < DAY_MS) return;
-  } catch {
-    // first run
-  }
-  try {
-    await mkdir(cacheDir(), { recursive: true });
-    await writeFile(stamp, JSON.stringify({ checkedAt: Date.now() }));
-    const latest = await latestPublishedVersion();
-    if (latest && newer(latest, version)) {
-      process.stderr.write(
-        `nojv ${latest} is available (you have ${version}). Run \`nojv update\`.\n`,
-      );
-    }
-  } catch {
-    // ponytail: an offline update check stays silent
+  const last = await readFile(stamp, "utf8")
+    .then((text) => (JSON.parse(text) as { checkedAt: number }).checkedAt)
+    .catch(() => 0);
+  if (Date.now() - last < DAY_MS) return;
+  await mkdir(cacheDir(), { recursive: true })
+    .then(() => writeFile(stamp, JSON.stringify({ checkedAt: Date.now() })))
+    .catch(() => undefined);
+  const latest = await latestPublishedVersion().catch(() => null);
+  if (latest && newer(latest, version)) {
+    process.stderr.write(
+      `nojv ${latest} is available (you have ${version}). Run \`nojv update\`.\n`,
+    );
   }
 }
 

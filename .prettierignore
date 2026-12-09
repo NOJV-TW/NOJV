@@ -5,3 +5,4 @@ pnpm-lock.yaml
 docs/architecture/DATABASE.generated.md
 infra/charts/nojv/templates
 infra/k8s/vendor/calico-v3.32.1.yaml
+packages/core/openapi.json
