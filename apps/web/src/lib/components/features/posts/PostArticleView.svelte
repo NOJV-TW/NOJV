@@ -61,13 +61,13 @@
     const value = target.viewerVote === direction ? 0 : direction;
     voting = true;
     try {
-      const res = await fetchWithCsrf(`/api/posts/${target.id}/votes`, {
-        method: "POST",
+      const res = await fetchWithCsrf(`/api/posts/${target.id}/vote`, {
+        method: "PUT",
         body: JSON.stringify({ value }),
       });
       if (res.ok) {
-        const result: { score: number; viewerVote: number } = await res.json();
-        post = { ...target, voteScore: result.score, viewerVote: result.viewerVote };
+        const result: { voteScore: number; viewerVote: number } = await res.json();
+        post = { ...target, ...result };
       } else {
         const body = await res.json().catch(() => null);
         toasts.error(body?.message ?? m.posts_voteError());

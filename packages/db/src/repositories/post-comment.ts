@@ -16,7 +16,10 @@ export const postCommentRepo = {
   },
 
   create(data: { postId: string; authorId: string; parentId: string | null; content: string }) {
-    return prisma.postComment.create({ data });
+    return prisma.postComment.create({
+      data,
+      include: { author: { select: userPublicSelect } },
+    });
   },
 
   softDelete(id: string, now = new Date()) {

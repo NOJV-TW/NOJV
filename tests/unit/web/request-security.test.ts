@@ -189,6 +189,20 @@ describe("enforceCsrf — /api routes", () => {
     });
     expect(res).toBeNull();
   });
+
+  it("lets a verified CLI credential send a bodyless DELETE without Origin", () => {
+    const event = {
+      url: new URL(`${ORIGIN}/api/posts/p1`),
+      request: new Request(`${ORIGIN}/api/posts/p1`, { method: "DELETE" }),
+      locals: { requestId: "req-test", apiToken: { tokenId: "t1" } },
+    } as unknown as Parameters<typeof enforceCsrf>[0];
+    expect(enforceCsrf(event, "/api/posts/p1")).toBeNull();
+    const cookieOnly = {
+      ...event,
+      locals: { requestId: "req-test", apiToken: null },
+    } as unknown as Parameters<typeof enforceCsrf>[0];
+    expect(enforceCsrf(cookieOnly, "/api/posts/p1")?.status).toBe(403);
+  });
 });
 
 describe("enforceCsrf — CLI credentials", () => {

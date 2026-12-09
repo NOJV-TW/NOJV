@@ -80,14 +80,12 @@ describe("PlagiarismPairDiff", () => {
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
-            flag: {
-              id: "flag-a",
-              flaggedBy: "staff-1",
-              flaggedAt: "2026-07-15T00:00:00.000Z",
-              note: null,
-            },
+            id: "flag-a",
+            flaggedBy: "staff-1",
+            flaggedAt: "2026-07-15T00:00:00.000Z",
+            note: null,
           }),
-          { status: 200 },
+          { status: 201 },
         ),
       )
       .mockResolvedValueOnce(

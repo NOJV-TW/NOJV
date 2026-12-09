@@ -98,7 +98,7 @@ describe("isExamForbiddenApiRequest", () => {
   it("blocks post APIs (covert channel during exams)", () => {
     expect(isExamForbiddenApiRequest("/api/posts/p1", "GET")).toBe(true);
     expect(isExamForbiddenApiRequest("/api/posts/p1/comments", "POST")).toBe(true);
-    expect(isExamForbiddenApiRequest("/api/posts/p1/votes", "POST")).toBe(true);
+    expect(isExamForbiddenApiRequest("/api/posts/p1/vote", "PUT")).toBe(true);
     expect(isExamForbiddenApiRequest("/api/posts/p1/reports", "POST")).toBe(true);
   });
 

@@ -1,11 +1,9 @@
 import { generateContractDocument } from "../api/openapi";
 import { baseOpenApiDocument } from "./base-document";
 import { accountPaths } from "./internal/paths/account";
-import { postsPaths } from "./internal/paths/posts";
 import { eventsPaths } from "./internal/paths/events";
 import { examsPaths } from "./internal/paths/exams";
 import { gradingPaths } from "./internal/paths/grading";
-import { plagiarismPaths } from "./internal/paths/plagiarism";
 import { problemsPaths } from "./internal/paths/problems";
 import { rejudgePaths } from "./internal/paths/rejudge";
 import { systemPaths } from "./internal/paths/system";
@@ -19,8 +17,6 @@ const internalPaths = withInternalAuthMetadata({
   ...systemPaths,
   ...submissionExportPaths,
   ...accountPaths,
-  ...postsPaths,
-  ...plagiarismPaths,
   ...examsPaths,
   ...gradingPaths,
   ...uploadsPaths,

@@ -67,7 +67,9 @@ export async function reportContent(
     });
   } catch (err) {
     if (err instanceof Error && (err as { code?: string }).code === "P2002") {
-      throw new ConflictError("You have already reported this content.");
+      throw new ConflictError("You have already reported this content.", {
+        code: "already_reported",
+      });
     }
     throw err;
   }

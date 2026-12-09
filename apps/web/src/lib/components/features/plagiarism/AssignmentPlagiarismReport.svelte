@@ -13,7 +13,7 @@
     reportUrl: string | null;
     triggeredAt: string | null;
     completedAt: string | null;
-    results: unknown;
+    pairs: PlagiarismReportPair[];
   }
 
   export interface PlagiarismProblemEntry {
@@ -76,7 +76,7 @@
   let report = $derived(initialReport);
   const reportsUrl = $derived(
     diffContext
-      ? `/api/plagiarism/${encodeURIComponent(diffContext.id)}/reports?type=${diffContext.type}`
+      ? `/api/plagiarism/${encodeURIComponent(diffContext.id)}/reports?contextType=${diffContext.type}`
       : null,
   );
   let submitting = $state(false);
@@ -100,18 +100,24 @@
 
   async function runReport() {
     const url = reportsUrl;
-    if (!url || submitting) return;
+    if (!url || !diffContext || submitting) return;
+    const { id, type } = diffContext;
     submitting = true;
     requestError = "";
     try {
-      await checkedResponse(await fetchWithCsrf(url, { method: "POST" }));
+      await checkedResponse(
+        await fetchWithCsrf(`/api/plagiarism/${encodeURIComponent(id)}/reports`, {
+          method: "POST",
+          body: JSON.stringify({ contextType: type }),
+        }),
+      );
       if (reportsUrl === url) {
         report = {
           status: "pending",
           triggeredAt: null,
           completedAt: null,
           reportUrl: null,
-          results: null,
+          pairs: [],
         };
       }
     } catch (error) {
@@ -136,9 +142,9 @@
       }
       try {
         const response = await checkedResponse(await fetch(url, { signal: abort.signal }));
-        const { reports } = (await response.json()) as { reports: PlagiarismReportData[] };
+        const { items } = (await response.json()) as { items: PlagiarismReportData[] };
         if (abort.signal.aborted) return;
-        report = reports[0] ?? null;
+        report = items[0] ?? null;
         requestError = "";
       } catch (error) {
         if (abort.signal.aborted) return;
@@ -159,35 +165,7 @@
   const problemsById = $derived(new Map(problems.map((p) => [p.problemId, p])));
   const studentsById = $derived(new Map(students.map((s) => [s.userId, s])));
 
-  function parsePairs(raw: unknown): PlagiarismReportPair[] {
-    if (!raw || typeof raw !== "object") return [];
-    const obj = raw as { pairs?: unknown };
-    if (!Array.isArray(obj.pairs)) return [];
-    return obj.pairs
-      .map((p: unknown): PlagiarismReportPair | null => {
-        if (!p || typeof p !== "object") return null;
-        const o = p as Record<string, unknown>;
-        if (
-          typeof o.userId1 !== "string" ||
-          typeof o.userId2 !== "string" ||
-          typeof o.problemId !== "string" ||
-          typeof o.similarity !== "number"
-        ) {
-          return null;
-        }
-        return {
-          userId1: o.userId1,
-          userId2: o.userId2,
-          problemId: o.problemId,
-          similarity: o.similarity,
-          longest: typeof o.longest === "number" ? o.longest : 0,
-          overlap: typeof o.overlap === "number" ? o.overlap : 0,
-        };
-      })
-      .filter((p): p is PlagiarismReportPair => p !== null);
-  }
-
-  const pairs = $derived(report ? parsePairs(report.results) : []);
+  const pairs = $derived(report?.pairs ?? []);
   const sortedPairs = $derived.by(() => {
     const copy = [...pairs];
     copy.sort((a, b) => b.similarity - a.similarity);

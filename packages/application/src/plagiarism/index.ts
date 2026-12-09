@@ -1,4 +1,5 @@
 export {
+  parseSimilarityPairs,
   plagiarismTargetFilter,
   type PlagiarismResults,
   type PlagiarismTarget,

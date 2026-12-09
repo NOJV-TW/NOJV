@@ -6,15 +6,16 @@ Acceptance spec for automatic exam checks and staff-triggered Dolos similarity c
 
 - `packages/application/src/plagiarism/queries.ts` — `getPlagiarismTarget`, `createPlagiarismReport`, `listSubmissionsForCheck`, `findPlagiarismReport`, `updateReportStatus`, `saveResults`, `markReportFailed`, `getPlagiarismSourceCode`, `listAssignmentPlagiarismReports`
 - `packages/application/src/plagiarism/flags.ts` — `buildPairKey`, `flagPair`, `unflagPair`, `listFlagsForContext`
-- `packages/application/src/plagiarism/types.ts` — `SimilarityPair`, `PlagiarismResults`
+- `packages/application/src/plagiarism/types.ts` — `SimilarityPair`, `PlagiarismResults`, `parseSimilarityPairs`
 - `apps/worker/src/activities/plagiarism.ts` — `runPlagiarismCheck` (dedup, grouping, Dolos)
 - `apps/worker/src/workflows/plagiarism-check.ts`; `apps/worker/src/workflows/activity-options.ts` (`PLAGIARISM_ACTIVITY`)
 - `packages/temporal/src/dispatch.ts` — `dispatchPlagiarismCheck`
 - `apps/web/src/lib/server/plagiarism-pair.ts` — `assertCanManagePlagiarism`, `loadPlagiarismPair`
-- Routes: `apps/web/src/routes/api/plagiarism/[assignmentId]/reports/+server.ts`, `.../sources/[userId]/[problemId]/+server.ts`, `apps/web/src/routes/api/plagiarism-flags/+server.ts`, `plagiarism-flags/[id]/+server.ts`, `apps/web/src/routes/(app)/plagiarism/pairs/[pairId]/+page.server.ts`
+- API: `packages/core/src/api/contract/plagiarism.ts` (operations), `apps/web/src/lib/server/api/router/plagiarism.ts` (handlers), `apps/web/src/lib/server/shared/plagiarism-view.ts` (report and flag serialisation shared with the detail pages); page `apps/web/src/routes/(app)/plagiarism/pairs/[pairId]/+page.server.ts`
+- CLI: `packages/cli/src/commands/plagiarism.ts`
 - UI: `apps/web/src/lib/components/features/plagiarism/AssignmentPlagiarismReport.svelte` (assignment, exam and contest detail pages)
 - Schema: `Assessment`/`Exam`/`Contest` columns `plagiarismStatus`, `plagiarismResults` (JSON), `plagiarismReportUrl`, `plagiarismTriggeredAt`, `plagiarismCompletedAt`, `plagiarismTriggeredById`; `packages/db/prisma/schema/plagiarism.prisma` (`PlagiarismPairFlag`, `PlagiarismTriggerLog`, `PlagiarismContext`); `PlagiarismReportStatus` in `ops.prisma`
-- Tests: `tests/unit/application/plagiarism-queries.test.ts`, `plagiarism-flags.test.ts`, `plagiarism-trigger-log.test.ts`; `tests/unit/temporal/plagiarism-activity.test.ts`; `tests/integration/api/plagiarism.test.ts`
+- Tests: `tests/unit/application/plagiarism-queries.test.ts`, `plagiarism-flags.test.ts`, `plagiarism-trigger-log.test.ts`; `tests/unit/temporal/plagiarism-activity.test.ts`; `tests/integration/api/plagiarism.test.ts`, `tests/integration/http/cli-posts.test.ts`
 
 Out of scope: student-visible results, automatic penalties (use rejudge or score overrides), cross-activity or cross-language comparison, completion notifications (the UI polls).
 
@@ -29,12 +30,12 @@ Out of scope: student-visible results, automatic penalties (use rejudge or score
 
 ### Target resolution
 
-- `?type=exam`, `?type=contest` or no type (assignment) select the parent. Unknown ids return 404 `"Exam not found."`, `"Contest not found."` or `"Assignment not found."`.
+- The required `contextType` (`assessment`, `exam` or `contest`; query on reads, body on the trigger) selects the parent named by `[contextId]`; another value is 400. Unknown ids return 404 `"Exam not found."`, `"Contest not found."` or `"Assignment not found."`.
 - Contest targets resolve with `courseId: ""`.
 
 ### Trigger and lifecycle
 
-- `POST /api/plagiarism/[id]/reports` writes a `PlagiarismTriggerLog` row (who, when, `priorPairCount`) and, in the same transaction, sets `plagiarismStatus = pending`, clears results, report URL and completion time, records trigger time and user, dispatches the workflow, and returns 202 with a `Location` poll URL.
+- `POST /api/plagiarism/[contextId]/reports` writes a `PlagiarismTriggerLog` row (who, when, `priorPairCount`) and, in the same transaction, sets `plagiarismStatus = pending`, clears results, report URL and completion time, records trigger time and user, dispatches the workflow, and returns 202 `{ contextType, contextId, status: "pending" }` with `Location` set to the report URL.
 - At the final exam deadline the existing auto-close workflow waits for in-window, non-sample submissions to finish judging, then triggers a report with a system receipt. The receipt is unique to the exam schedule revision. A replaced worker cannot publish results over a newer exam report. Stale timers and archived courses skip it. Staff can still trigger fresh reports manually.
 - Workflow id `plagiarism-${targetType}-${targetId}` on the platform task queue with `workflowIdConflictPolicy: TERMINATE_EXISTING`: re-triggering terminates an in-flight run and starts a fresh one.
 - The activity sets `running`, then `completed` with `{ pairs }` and `plagiarismCompletedAt`, or `failed` on any error and rethrows. Activity options: `startToCloseTimeout: "10m"`, `maximumAttempts: 3`.
@@ -51,12 +52,12 @@ Out of scope: student-visible results, automatic penalties (use rejudge or score
 
 ### Retrieval
 
-- `GET /api/plagiarism/[id]/reports` returns `{ reports: [summary] }`, or `{ reports: [] }` when never triggered.
-- `GET /api/plagiarism/[id]/sources/[userId]/[problemId]` returns `{ files, submissionId }` with every file of the selected submission; both are null when no source exists. Missing path params return 400 `"Missing assignmentId, userId, or problemId."`.
+- `GET /api/plagiarism/[contextId]/reports` returns `{ items: [report], nextCursor: null }`, or `{ items: [], nextCursor: null }` when never triggered. A report carries `status`, `reportUrl`, `triggeredAt`, `completedAt`, `pairs` (parsed from the stored results, each with its `pairKey`, most similar first) and the context's `flags`.
+- `GET /api/plagiarism/[contextId]/sources/[userId]/[problemId]` returns `{ submissionId, files }` with every file of the selected submission, or 404 `source_not_found` when the student has none.
 
 ### False-positive flags
 
-- Staff flag a pair (`POST /api/plagiarism-flags`) and unflag it (`DELETE /api/plagiarism-flags/[id]`). The key is the two user IDs sorted and joined with `|`, then `|problemId`; flags are unique per `(contextType, contextId, pairKey)` and repeated flags upsert.
+- Staff flag a pair (`POST /api/plagiarism-flags`, 201 with the flag and `Location: /api/plagiarism-flags/[id]`) and unflag it (`DELETE /api/plagiarism-flags/[id]`, 204). The key is the two user IDs sorted and joined with `|`, then `|problemId`; flags are unique per `(contextType, contextId, pairKey)` and repeated flags upsert.
 - A pair of the same user twice, or missing fields, is a `ValidationError`.
 
 ### UI
@@ -64,3 +65,7 @@ Out of scope: student-visible results, automatic penalties (use rejudge or score
 - Staff see whether a report exists and can run a check on writable activities. The tab polls active checks. A visible exam tab also fetches the final report after the deadline even when no check was running when the tab opened.
 - `completed`: pairs bucketed High (≥ 70), Medium (50–69) and Low (< 50) as histogram and table; flagged pairs are hidden unless the "show flagged" toggle is on.
 - Each pair opens a side-by-side source dialog and links to the Monaco diff page `/plagiarism/pairs/[pairId]`, which resolves the pair for assignment, exam or contest targets.
+
+## CLI
+
+`nojv plagiarism run|status|pairs|compare|flag|unflag` take the activity as `--assignment`, `--exam` or `--contest` and call the operations above with a CLI credential, so the same staff checks apply. `pairs` hides flagged pairs and pairs below 50% similarity unless `--flagged` or `--min` says otherwise, as the web tab does. `compare` prints both sources or writes them under `--out <dir>/<userId>/` for `diff -r`. `unflag` takes a flag id or a pair and only prints what it would remove unless given `--yes`.
