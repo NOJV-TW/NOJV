@@ -47,13 +47,13 @@ Why the repository and versioning choice: no surveyed CLI follows its server's d
 
 ## Not in the CLI
 
-| Excluded                                                                              | Reason                                                                                                                |
-| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Taking an exam: reading its problems, submitting, asking                              | Owner decision; exam integrity                                                                                        |
-| Taking part in a running contest: reading its problems, submitting, asking            | Owner decision; contest integrity. After the contest ends, reading, upsolving and the scoreboard work                 |
-| Viewing or regenerating a candidate's temporary exam password                         | A leaked credential would let its holder sign in as candidates (SEC-02 security mail). Proposed by Claude, to confirm |
-| Platform administration (`/admin`)                                                    | Credentials never carry admin elevation (SEC-05)                                                                      |
-| Account security: factors, passkeys, password, sign-in methods, credential management | These require step-up (SEC-04, SEC-08)                                                                                |
+| Excluded                                                                              | Reason                                                                                                                                       |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Taking an exam: reading its problems, submitting, asking                              | Owner decision; exam integrity                                                                                                               |
+| Taking part in a running contest: reading its problems, submitting, asking            | Owner decision; contest integrity. After the contest ends, reading, upsolving and the scoreboard work                                        |
+| Viewing or regenerating a candidate's temporary exam password                         | A leaked credential would let its holder sign in as candidates (SEC-02 security mail), and exams are closed to the CLI for candidates anyway |
+| Platform administration (`/admin`)                                                    | Credentials never carry admin elevation (SEC-05)                                                                                             |
+| Account security: factors, passkeys, password, sign-in methods, credential management | These require step-up (SEC-04, SEC-08)                                                                                                       |
 
 Both participant rules are enforced on the server: a credential request made as a participant against a running exam or contest gets `403` with code `exam_cli_forbidden` or `contest_cli_forbidden`. The existing rule that rejects every credential request while its owner has an active page-locked exam session stays.
 
@@ -99,17 +99,17 @@ The command list is designed per area in each delivery step, from the correspond
 
 `nojv auth login` offers two methods.
 
-**Browser authorization** follows RFC 8628. `nojv` requests a device code, prints a URL and a short code, and polls. The `/device` page requires a signed-in session and a fresh step-up, shows the device name, and lets the user approve or deny. The credential grants what the account may do in `nojv`, expires after 30 days and is renewed by signing in again. Pending requests live in Redis for ten minutes with the device code hashed; user codes use the unambiguous alphabet of the exam passwords; code entry is rate-limited; a temporary exam-password session cannot approve.
+**Browser authorization** follows RFC 8628. `nojv` requests a device code, prints a URL and a short code, and polls. The `/device` page requires a signed-in session and a fresh step-up, shows the device name, and lets the user approve or deny. The credential expires after 30 days and is renewed by signing in again. Pending requests live in Redis for ten minutes with the device code hashed; user codes use the unambiguous alphabet of the exam passwords; code entry is rate-limited; a temporary exam-password session cannot approve.
 
-**Pasted token** stores a token created on the account page. It keeps the selectable scopes, for a user who hands a restricted token to a third-party tool or a CI job.
+**Pasted token** stores a token created on the account page, for machines where the browser flow is inconvenient, such as a CI job.
+
+Both kinds grant the same thing: what the account may do in `nojv`. Selectable scopes are removed, and with them the scope column, the scope picker and the per-operation scope. An operation either accepts credentials or it does not; the owner's role and the domain's object checks decide the rest. Tokens issued before this change are revoked when delivery step 1 ships, so no restricted token is silently widened.
 
 The account page changes from "API tokens" to "CLI sign-ins": one row per device or token with its name, last use and expiry, each revocable. Creating, viewing and revoking still need a fresh step-up (SEC-08).
 
 `NOJV_TOKEN` overrides stored credentials. `NOJV_URL` selects the server and defaults to `https://nojv.tw`. Credentials are stored per profile in `~/.config/nojv/credentials.json` with mode `0600`.
 
 Every credential request carries `X-NOJV-Client: <cli|sdk>/<version>`. A credential request without it is refused. A version below the supported minimum gets `426` with code `upgrade_required` and the minimum version, which replaces URL versioning.
-
-Scopes grow to cover the new areas (`courses:write`, `members:write`, `problems:write`, `activities:write`, `exams:write`, `posts:write`, `clarifications:write`, `grades:read`, `rejudges:write`, `plagiarism:read`); the exact set is fixed in delivery step 1. Object access is always decided by the domain checks.
 
 ## API design rules
 
@@ -118,21 +118,21 @@ They apply to every contract operation and follow RFC 9110, RFC 9457, RFC 6750 a
 1. **Resources are plural nouns.** Nesting expresses ownership only (`/api/courses/{courseId}/grades`). An action with no resource is a `POST` to a collection that records it (`POST /api/rejudges`).
 2. **Methods keep their HTTP meaning.** `GET` is safe; `PUT` and `DELETE` are idempotent; a creating `POST` returns `201` with `Location`; work that finishes later returns `202` with `Location` to a status resource; `DELETE` returns `204`.
 3. **One error format.** `application/problem+json` with `type`, `title`, `status`, `detail` and a stable `code`. Validation errors list each field. Clients branch on `code`. Domain code raises typed errors; no handler matches message text.
-4. **Standard headers carry standard facts.** A cooldown or rate limit is `429` with `Retry-After`. Missing credentials are `401` with `WWW-Authenticate: Bearer`. A missing scope is `403` with code `insufficient_scope`.
+4. **Standard headers carry standard facts.** A cooldown or rate limit is `429` with `Retry-After`. Missing credentials are `401` with `WWW-Authenticate: Bearer`. An operation that does not accept credentials answers a credential request with `403` and code `credential_not_accepted`.
 5. **One list shape.** `limit` and `cursor` in, `{ items, nextCursor }` out. `GET /api/submissions`, which returns three shapes today, is split into operations with one shape each.
 6. **Filters are query parameters named after the field.** A context is named by its own id (`assignmentId`, `contestId`).
 7. **Consistent values.** camelCase fields, RFC 3339 UTC times, opaque string ids, bare single resources. The device-flow endpoints use the snake_case names RFC 8628 defines.
 8. **Binary content is typed.** A problem bundle is `application/zip` with `Content-Disposition`.
-9. **Every operation is generated into the API reference** with a stable `operationId`, summary, scope and error codes.
+9. **Every operation is generated into the API reference** with a stable `operationId`, summary and error codes.
 
 ## Architecture
 
-- **Contract.** `@nojv/core` declares each operation: method, path, input and output schemas, error codes, scope, `public` flag. `apps/web/src/routes/api/[...rest]/+server.ts` mounts oRPC's `OpenAPIHandler`. SvelteKit matches specific routes first, so a route moves by deleting its `+server.ts` and declaring the same path.
+- **Contract.** `@nojv/core` declares each operation: method, path, input and output schemas, error codes, whether credentials are accepted, `public` flag. `apps/web/src/routes/api/[...rest]/+server.ts` mounts oRPC's `OpenAPIHandler`. SvelteKit matches specific routes first, so a route moves by deleting its `+server.ts` and declaring the same path.
 - **Handlers are thin.** Each calls the `@nojv/application` function that the page loader or form action already uses. Where the logic lives in a route or a component today, it moves down first: the grades CSV builder moves from `courses/[courseId]/grades/+page.svelte` to `@nojv/core`; the two rejudge entry points merge into `POST /api/rejudges`.
 - **Two entry points for a while.** Web form actions stay. A form action and an API operation that do the same thing call the same application function. They converge when the web app adopts the contract client, after the Node 26 upgrade.
 - **Generated from the contract:** the credential allowlist in `acl.ts`, the API reference, and the typed client used by the CLI and exported as the SDK.
 - **Drift is caught in CI.** The generated OpenAPI document is committed and compared; outputs are validated against the contract in tests; the CLI's `--json` shapes and the SDK's exported types have snapshot tests.
-- **Package.** `packages/cli` holds the SDK (`src/sdk`), the commands, and local judging. It bundles its workspace dependencies because `@nojv/core` is private. Local judging loads `@wasm-oj/*` on first use.
+- **Package.** `packages/cli` holds the SDK (`src/sdk`), the commands, and local judging. It bundles its workspace dependencies because `@nojv/core` is private. Local judging imports `@wasm-oj/server` (`createServerEngine`) with the toolchain packages. They are not dependencies of `nojv`: the toolchains total about 230 MB unpacked (Python 5, JavaScript 8, Java 33, Go 42, Clang 56, Rust 88) and `@wasm-oj/server` requires Node 24.18 or later. On first use of a language, `nojv` installs the pinned `@wasm-oj/server` and that language's toolchain into its cache directory and imports them from there, so the rest of the CLI stays small and runs on older Node versions. The pins equal the ones the web app uses for its browser Test, so both give the same result.
 
 Verified on oRPC 1.17.3 with Zod 4 on 2026-12-09: contract procedures expose metadata at `procedure["~orpc"]`; `OpenAPIHandler.handle(request, { prefix, context })` returns `{ matched, response }`; `customErrorResponseBodyEncoder` replaces the error body; the error media type is not configurable, so the route sets `application/problem+json`; `OpenAPIGenerator` with `ZodToJsonSchemaConverter` from `@orpc/zod/zod4` documents a contract, and its error schemas must be replaced with the problem-details schema.
 
@@ -147,7 +147,7 @@ Verified on oRPC 1.17.3 with Zod 4 on 2026-12-09: contract procedures expose met
 
 Each step is one PR that ships on its own. Each gets its own implementation plan under `docs/superpowers/plans/` when it starts.
 
-1. **Contract and credential foundation.** oRPC mount, problem details, typed domain errors with correct status codes, client header and minimum-version gate, scopes, allowlist and API reference generated from the contract, the ten existing token routes moved, public API document removed.
+1. **Contract and credential foundation.** oRPC mount, problem details, typed domain errors with correct status codes, client header and minimum-version gate, removal of scopes and revocation of existing tokens, allowlist and API reference generated from the contract, the ten existing token routes moved, public API document removed.
 2. **Package, SDK, release pipeline and the student loop.** `packages/cli`, changesets and publishing, pasted-token sign-in, overview, courses, assignments, problems, workspace, submit, status, history, notifications, participant block for exams and contests, `SKILL.md`, `/docs` rewritten.
 3. **Browser authorization.** Device flow, `/device`, the "CLI sign-ins" account page.
 4. **Local judging.** `nojv test` and `nojv problem check`.
@@ -162,32 +162,30 @@ Each step is one PR that ships on its own. Each gets its own implementation plan
 
 Updated in the PR that changes the behavior.
 
-| Document                                                                      | Change                                                                                                |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `/docs` in the web app                                                        | Becomes the `nojv` guide: install, sign in, commands, `--json`, SDK. The public token API page goes   |
-| `/docs/internal`, `apps/web/src/lib/server/openapi/`                          | API reference generated from the contract; `/api/openapi.public.json` removed                         |
-| `packages/cli/README.md`, `SKILL.md`, changelog                               | New                                                                                                   |
-| `AGENTS.md`, `README.md`, `packages/AGENTS.md`, `docs/README.md`              | Repository layout, commands, task map                                                                 |
-| `docs/decisions/engineering.md` ENG-05                                        | API is contract-defined and not public; three layers; client-version gate replaces a public promise   |
-| `docs/decisions/security.md` SEC-07, SEC-08                                   | Credentials are `nojv` sign-ins; generated allowlist; scopes; device authorization; participant block |
-| `docs/decisions/product-ui.md`, `docs/product/PRODUCT_SENSE.md`               | The CLI as a second interface; what it deliberately omits                                             |
-| `docs/architecture/ARCHITECTURE.md`, `FRONTEND.md`, `REDIS.md`, `DATABASE.md` | Contract layer, route table and request pipeline, device-flow keys, credential fields                 |
-| `docs/operations/SECURITY.md`, `THREAT_MODEL.md`, `DEPLOYMENT.md`             | Credential model, leaked-credential and device-code phishing scenarios, npm release                   |
-| `docs/features/`                                                              | New `cli.md`; `exams.md`, `contests.md`, `proctoring.md`, `login-security.md` gain the CLI rules      |
-| `docs/runbooks/testing.md`, `docs/runbooks/README.md`                         | CLI test layer; a CLI release runbook                                                                 |
-| `apps/web/messages/*.json`                                                    | Account page wording                                                                                  |
-| `docs/operations/QUALITY_SCORE.md`                                            | Open items left by each step                                                                          |
+| Document                                                                      | Change                                                                                                                       |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `/docs` in the web app                                                        | Becomes the `nojv` guide: install, sign in, commands, `--json`, SDK. The public token API page goes                          |
+| `/docs/internal`, `apps/web/src/lib/server/openapi/`                          | API reference generated from the contract; `/api/openapi.public.json` removed                                                |
+| `packages/cli/README.md`, `SKILL.md`, changelog                               | New                                                                                                                          |
+| `AGENTS.md`, `README.md`, `packages/AGENTS.md`, `docs/README.md`              | Repository layout, commands, task map                                                                                        |
+| `docs/decisions/engineering.md` ENG-05                                        | API is contract-defined and not public; three layers; client-version gate replaces a public promise                          |
+| `docs/decisions/security.md` SEC-07, SEC-08                                   | Credentials are `nojv` sign-ins with one grant; scopes removed; generated allowlist; device authorization; participant block |
+| `docs/decisions/product-ui.md`, `docs/product/PRODUCT_SENSE.md`               | The CLI as a second interface; what it deliberately omits                                                                    |
+| `docs/architecture/ARCHITECTURE.md`, `FRONTEND.md`, `REDIS.md`, `DATABASE.md` | Contract layer, route table and request pipeline, device-flow keys, credential fields                                        |
+| `docs/operations/SECURITY.md`, `THREAT_MODEL.md`, `DEPLOYMENT.md`             | Credential model, leaked-credential and device-code phishing scenarios, npm release                                          |
+| `docs/features/`                                                              | New `cli.md`; `exams.md`, `contests.md`, `proctoring.md`, `login-security.md` gain the CLI rules                             |
+| `docs/runbooks/testing.md`, `docs/runbooks/README.md`                         | CLI test layer; a CLI release runbook                                                                                        |
+| `apps/web/messages/*.json`                                                    | Account page wording                                                                                                         |
+| `docs/operations/QUALITY_SCORE.md`                                            | Open items left by each step                                                                                                 |
 
 ## Testing
 
 - Unit: contract-derived allowlist, generated reference equals the committed one, error mapping, shared builders.
-- Integration (`tests/integration/http`): every operation with a credential, covering scope, role, object access and output validation; participant block; client header and minimum version; device flow including expiry, denial and `slow_down`.
+- Integration (`tests/integration/http`): every operation with a credential, covering role, object access and output validation; participant block; client header and minimum version; device flow including expiry, denial and `slow_down`.
 - CLI: commands run against the integration server with `--json`, asserting output and exit codes; SDK type snapshot.
 - Release: a dry-run publish in CI on every PR that touches `packages/cli`.
 
 ## Open points
 
-- Confirm that temporary exam passwords stay web-only.
-- Whether pasted tokens keep per-scope selection or get the same full grant as browser authorization.
-- How local judging obtains the large `@wasm-oj/toolchain-*` packages: optional dependencies installed on first use, or delegation to an installed `woj`.
-- Whether `OpenAPIHandler` serves zip upload and download, or those stay plain routes declared in the contract.
+- Bundle upload and download go through `OpenAPIHandler` if it can stream a 60 MB zip without buffering it twice; delivery step 5 measures this and keeps a plain route only if it cannot.
+- Delivery step 4 starts with a spike that runs `createServerEngine` from a cache directory on macOS, Linux and Windows.
