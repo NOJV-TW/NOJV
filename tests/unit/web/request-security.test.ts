@@ -111,6 +111,17 @@ describe("setSecurityHeaders", () => {
 });
 
 describe("enforceCsrf — /api routes", () => {
+  it("allows a body-less credential DELETE, which carries no content type or Origin", () => {
+    const event = {
+      url: new URL(`${ORIGIN}/api/exams/e1`),
+      request: new Request(`${ORIGIN}/api/exams/e1`, { method: "DELETE" }),
+      locals: { requestId: "req-test", apiToken: { tokenId: "t1" } },
+    } as unknown as Parameters<typeof enforceCsrf>[0];
+    expect(enforceCsrf(event, "/api/exams/e1")).toBeNull();
+    const cookieOnly = { ...event, locals: { requestId: "req-test", apiToken: null } };
+    expect(enforceCsrf(cookieOnly, "/api/exams/e1")?.status).toBe(403);
+  });
+
   it("blocks a POST without x-requested-with", async () => {
     const res = run({
       path: "/api/submissions",

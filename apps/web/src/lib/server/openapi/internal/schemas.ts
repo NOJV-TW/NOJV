@@ -6,7 +6,6 @@ import {
   contentReportSchema,
   contestScoringModeSchema,
   feedbackUpsertSchema,
-  ipViolationTypeSchema,
   notificationMarkAllReadSchema,
   notificationMarkReadSchema,
   plagiarismFlagCreateSchema,
@@ -257,56 +256,6 @@ export const internalSchemas = {
       },
     },
     required: ["flag"],
-  },
-  ExamIpViolationUser: {
-    type: "object",
-    properties: {
-      displayUsername: {
-        oneOf: [{ type: "string" }, { type: "null" }],
-      },
-      email: {
-        oneOf: [{ type: "string" }, { type: "null" }],
-      },
-      name: {
-        type: "string",
-      },
-    },
-    required: ["displayUsername", "email", "name"],
-  },
-  ExamIpViolationItem: {
-    type: "object",
-    properties: {
-      id: { type: "string" },
-      userId: { type: "string" },
-      examId: { type: "string" },
-      expectedIp: {
-        oneOf: [{ type: "string" }, { type: "null" }],
-      },
-      actualIp: { type: "string" },
-      violationType: zodToOpenApiSchema(ipViolationTypeSchema),
-      createdAt: { type: "string", format: "date-time" },
-      user: { $ref: "#/components/schemas/ExamIpViolationUser" },
-    },
-    required: [
-      "id",
-      "userId",
-      "examId",
-      "expectedIp",
-      "actualIp",
-      "violationType",
-      "createdAt",
-      "user",
-    ],
-  },
-  ExamIpViolationListResponse: {
-    type: "object",
-    properties: {
-      violations: {
-        type: "array",
-        items: { $ref: "#/components/schemas/ExamIpViolationItem" },
-      },
-    },
-    required: ["violations"],
   },
   FeedbackContext: zodToOpenApiSchema(scoreOverrideContextSchema),
   GradingFeedbackItem: {

@@ -13,8 +13,8 @@ import { canSetScoreOverride } from "../score-override/permissions";
 import type { ActorContext } from "../shared/actor-context";
 import { listRecentContextSubmissions } from "../submission/history";
 import * as credentials from "./credentials";
-import { getExamDetailPage } from "./detail";
-import { listExamIpViolations } from "./queries";
+import { getExamDetailPage, type ExamDetailPage } from "./detail";
+import { listExamIpViolations, toIpViolationView } from "./queries";
 import {
   getSessionState,
   listActiveSessions,
@@ -22,6 +22,24 @@ import {
   listSubmittedProblemIds,
 } from "./session";
 import { buildExamSubmissionsMatrix } from "./submissions-matrix";
+
+export function buildExamDetailMatrix(
+  examId: string,
+  detail: Pick<ExamDetailPage, "courseId" | "totalPoints" | "endsAt" | "problems">,
+) {
+  return buildExamSubmissionsMatrix({
+    examId,
+    courseId: detail.courseId,
+    totalPoints: detail.totalPoints,
+    endsAt: new Date(detail.endsAt),
+    problems: detail.problems.map((p) => ({
+      problemId: p.id,
+      ordinal: p.ordinal,
+      title: p.title,
+      points: p.points,
+    })),
+  });
+}
 
 export async function getExamPageView(
   actor: ActorContext,
@@ -98,18 +116,7 @@ export async function getExamPageView(
 
   const matrix =
     (showResults || showPlagiarism) && detail
-      ? await buildExamSubmissionsMatrix({
-          examId,
-          courseId: detail.courseId,
-          totalPoints: detail.totalPoints,
-          endsAt: new Date(detail.endsAt),
-          problems: detail.problems.map((p) => ({
-            problemId: p.id,
-            ordinal: p.ordinal,
-            title: p.title,
-            points: p.points,
-          })),
-        })
+      ? await buildExamDetailMatrix(examId, detail)
       : null;
 
   return {
@@ -123,16 +130,7 @@ export async function getExamPageView(
     clarification: { canAsk, canAnswer, canView },
     plagiarism,
     plagiarismFlags,
-    ipViolations: ipViolations.map((v) => ({
-      id: v.id,
-      userId: v.userId,
-      handle: v.user.displayUsername ?? v.user.email,
-      displayName: v.user.name,
-      violationType: v.violationType,
-      expectedIp: v.expectedIp,
-      actualIp: v.actualIp,
-      createdAt: v.createdAt.toISOString(),
-    })),
+    ipViolations: ipViolations.map(toIpViolationView),
     feedback: feedback.map((f) => ({ problemId: f.problemId, comment: f.comment })),
     auditEvents: audit.auditEvents,
     auditActorNames: audit.auditActorNames,

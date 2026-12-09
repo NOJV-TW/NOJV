@@ -62,6 +62,7 @@ The global hook reads the user's active session and the exam's current `pageLock
 - Row fields: `userId`, `examId` (both cascade on delete), `violationType` (`whitelist | binding`), `actualIp`, `expectedIp` (joined whitelist for whitelist violations, the pin for binding violations), `createdAt`.
 - Mode changes apply from the student's next request.
 - Managers see each student's exam state, leave attempts (`visibility_lost` events, page lock only), bound IP (binding only) and violations in the exam's Proctoring roster table. With page lock on the roster sorts by leave attempts (most first by default; the header flips it); with binding on, a Bound IP header filter matches the pinned address. "Reset IP" shows on students with a bound IP or violations; "Lift page lock" (instructor release) shows only when page lock is on, since without it a release only sends the student back to the start screen.
+- The same roster, the violation log, IP reset and session release are available to course staff from `nojv exams proctor`, `violations`, `reset-ip` and `release` ([Exams — CLI](exams.md#cli)); a candidate's credential gets 403 `exam_cli_forbidden` on all of them.
 
 ### Client IP
 

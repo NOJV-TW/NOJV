@@ -4,6 +4,7 @@ export * from "./contract";
 export * from "./contract/assignments";
 export * from "./contract/contests";
 export * from "./contract/courses";
+export * from "./contract/exams";
 export * from "./contract/me";
 export * from "./contract/notifications";
 export * from "./contract/problems";

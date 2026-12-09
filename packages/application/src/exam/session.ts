@@ -3,6 +3,7 @@ import {
   courseRepo,
   examRepo,
   examSessionRepo,
+  ipViolationLogRepo,
   participationRepo,
   runTransaction,
   submissionRepo,
@@ -519,4 +520,54 @@ export async function listActiveSessions(examId: string): Promise<ActiveSessionR
     handle: r.user.displayUsername ?? r.user.email,
     startedAt: r.startedAt.toISOString(),
   }));
+}
+
+export interface ExamCandidateRow {
+  membershipId: string;
+  userId: string | null;
+  username: string;
+  name: string;
+  state: "idle" | "active" | "submitted";
+  startedAt: string | null;
+  submittedAt: string | null;
+  leaveAttempts: number;
+  ipPin: string | null;
+  ipViolations: number;
+  lastIpViolationAt: string | null;
+}
+
+export async function listExamCandidates(
+  examId: string,
+  courseId: string,
+): Promise<ExamCandidateRow[]> {
+  const [students, active, proctoring, violations] = await Promise.all([
+    courseMembershipRepo.findStudents(courseId),
+    listActiveSessions(examId),
+    listStudentProctoring(examId),
+    ipViolationLogRepo.summarizeByExamUser(examId),
+  ]);
+  const sessions = new Map(active.map((row) => [row.userId, row]));
+  const participants = new Map(proctoring.map((row) => [row.userId, row]));
+  const violationsByUser = new Map(violations.map((row) => [row.userId, row]));
+  return students.map((student) => {
+    const session = student.userId ? sessions.get(student.userId) : undefined;
+    const participant = student.userId ? participants.get(student.userId) : undefined;
+    const violation = student.userId ? violationsByUser.get(student.userId) : undefined;
+    let state: ExamCandidateRow["state"] = "idle";
+    if (session) state = "active";
+    else if (participant?.submittedAt) state = "submitted";
+    return {
+      membershipId: student.id,
+      userId: student.userId,
+      username: student.user?.username ?? student.pendingUsername ?? "",
+      name: student.user?.name ?? student.pendingUsername ?? "",
+      state,
+      startedAt: session?.startedAt ?? null,
+      submittedAt: participant?.submittedAt ?? null,
+      leaveAttempts: participant?.leaveAttempts ?? 0,
+      ipPin: participant?.ipPin ?? null,
+      ipViolations: violation?._count._all ?? 0,
+      lastIpViolationAt: violation?._max.createdAt?.toISOString() ?? null,
+    };
+  });
 }
