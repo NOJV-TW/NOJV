@@ -1,7 +1,6 @@
 import { generateContractDocument } from "../api/openapi";
 import { baseOpenApiDocument } from "./base-document";
 import { accountPaths } from "./internal/paths/account";
-import { clarificationsPaths } from "./internal/paths/clarifications";
 import { postsPaths } from "./internal/paths/posts";
 import { eventsPaths } from "./internal/paths/events";
 import { examsPaths } from "./internal/paths/exams";
@@ -20,7 +19,6 @@ const internalPaths = withInternalAuthMetadata({
   ...systemPaths,
   ...submissionExportPaths,
   ...accountPaths,
-  ...clarificationsPaths,
   ...postsPaths,
   ...plagiarismPaths,
   ...examsPaths,
@@ -74,7 +72,7 @@ export const internalOpenApiDocument = {
       description: "Submission creation, status, source, and live update APIs.",
     },
     { name: "Rejudge", description: "Single-submission and batch rejudge APIs." },
-    { name: "Contests", description: "Contest scoreboard and chart APIs." },
+    { name: "Contests", description: "Contest, registration, upsolve and scoreboard APIs." },
     {
       name: "Exams / Proctoring",
       description: "Exam session, heartbeat, and IP violation APIs.",

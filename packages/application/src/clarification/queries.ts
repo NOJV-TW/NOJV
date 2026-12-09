@@ -1,8 +1,13 @@
 import { clarificationRepo, type ClarificationRow } from "@nojv/db";
 
 import type { ActorContext } from "../shared/actor-context";
-import { assertCanViewClarifications, canSeeAuthor } from "./permissions";
-import { toContextDbFields, type ClarificationContext } from "./types";
+import { NotFoundError } from "../shared/errors";
+import {
+  assertCanViewClarifications,
+  canSeeAuthor,
+  canViewClarifications,
+} from "./permissions";
+import { fromContextDbFields, toContextDbFields, type ClarificationContext } from "./types";
 
 export interface ProjectedClarification extends Omit<
   ClarificationRow,
@@ -48,6 +53,22 @@ export async function listForViewer(
     ? rows
     : rows.filter((r) => r.askedByUserId === viewer.userId || r.isPublic);
   return visible.map((r) => projectRow(r, isStaff, viewer.userId));
+}
+
+export async function getForViewer(
+  viewer: ActorContext,
+  id: string,
+): Promise<{ clarification: ProjectedClarification; context: ClarificationContext }> {
+  const row = await clarificationRepo.findById(id);
+  if (!row || row.deletedAt) throw new NotFoundError("Clarification not found.");
+  const context = fromContextDbFields(row);
+  const isStaff = await canSeeAuthor(viewer, context);
+  const visible =
+    isStaff ||
+    ((row.askedByUserId === viewer.userId || row.isPublic) &&
+      (await canViewClarifications(viewer, context)));
+  if (!visible) throw new NotFoundError("Clarification not found.");
+  return { clarification: projectRow(row, isStaff, viewer.userId), context };
 }
 
 export function buildClarificationLink(context: ClarificationContext, id: string): string {

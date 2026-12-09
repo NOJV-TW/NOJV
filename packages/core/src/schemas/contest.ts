@@ -27,20 +27,29 @@ const contestProblemInputSchema = z.object({
 
 export type ContestProblemInput = z.infer<typeof contestProblemInputSchema>;
 
-const contestCreateBaseSchema = z.object({
-  allowedLanguages: z.array(languageSchema).max(8).default([]),
+const contestFields = {
+  allowedLanguages: z.array(languageSchema).max(8),
   endsAt: isoDateTimeSchema,
-  frozenAt: isoDateTimeSchema.optional(),
-  inviteCode: z.string().trim().max(32).optional(),
   problems: z.array(contestProblemInputSchema).min(1).max(32),
-  scoreboardMode: scoreboardModeSchema.default("live"),
-  scoringMode: contestScoringModeSchema.default("problem_count"),
-  id: slugSchema,
+  scoreboardMode: scoreboardModeSchema,
+  scoringMode: contestScoringModeSchema,
   startsAt: isoDateTimeSchema,
-  submitCooldownSec: z.coerce.number().int().min(0).max(3600).default(0),
-  penaltyMinutesPerWrong: z.coerce.number().int().min(0).max(1440).default(20),
+  submitCooldownSec: z.coerce.number().int().min(0).max(3600),
+  penaltyMinutesPerWrong: z.coerce.number().int().min(0).max(1440),
   summary: z.string().trim().min(8).max(4_000),
   title: z.string().trim().min(3).max(120),
+};
+
+const contestCreateBaseSchema = z.object({
+  ...contestFields,
+  allowedLanguages: contestFields.allowedLanguages.default([]),
+  frozenAt: isoDateTimeSchema.optional(),
+  inviteCode: z.string().trim().max(32).optional(),
+  scoreboardMode: contestFields.scoreboardMode.default("live"),
+  scoringMode: contestFields.scoringMode.default("problem_count"),
+  id: slugSchema,
+  submitCooldownSec: contestFields.submitCooldownSec.default(0),
+  penaltyMinutesPerWrong: contestFields.penaltyMinutesPerWrong.default(20),
 });
 
 export const contestCreateSchema = contestCreateBaseSchema.refine(
@@ -51,8 +60,8 @@ export const contestCreateSchema = contestCreateBaseSchema.refine(
   },
 );
 
-export const contestUpdateSchema = contestCreateBaseSchema
-  .omit({ id: true, frozenAt: true })
+export const contestUpdateSchema = z
+  .object(contestFields)
   .partial()
   .extend({ frozenAt: isoDateTimeSchema.nullish() })
   .refine(

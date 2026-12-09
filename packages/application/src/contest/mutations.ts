@@ -173,7 +173,11 @@ export async function ensureContestParticipation(
   return { contest, participation };
 }
 
-export async function createContestRecord(actor: ActorContext, payload: ContestCreate) {
+export async function createContestRecord(
+  actor: ActorContext,
+  payload: ContestCreate,
+  options: { draft?: boolean } = {},
+) {
   if (!canEditProblem(actor.platformRole)) {
     throw new ForbiddenError("Only teachers and admins can create contests.");
   }
@@ -204,7 +208,7 @@ export async function createContestRecord(actor: ActorContext, payload: ContestC
       penaltyMinutesPerWrong: payload.penaltyMinutesPerWrong,
       summary: payload.summary,
       title: payload.title,
-      visibility: "published",
+      visibility: options.draft ? "draft" : "published",
     });
 
     await resolveAndAttachContestProblems(
@@ -219,7 +223,9 @@ export async function createContestRecord(actor: ActorContext, payload: ContestC
     return contest;
   });
 
-  await getDomainOrchestration().ensureContestLifecycle(contestLifecycleInput(contest));
+  if (contest.visibility === "published") {
+    await getDomainOrchestration().ensureContestLifecycle(contestLifecycleInput(contest));
+  }
   return contest;
 }
 
@@ -240,25 +246,52 @@ export async function joinContestByCode(
   return { contestId: contest.id };
 }
 
-export async function joinContest(
-  actor: ActorContext,
-  contestId: string,
-): Promise<{ contestId: string }> {
-  await runTransaction(async (tx) => {
+export async function joinContest(actor: ActorContext, contestId: string, inviteCode?: string) {
+  return runTransaction(async (tx) => {
     const contest = await requireContest(tx, contestId);
     if (contest.visibility !== "published") {
       throw new NotFoundError(`Contest not found: ${contestId}`);
     }
-    if (contest.inviteCode) {
-      throw new ForbiddenError("This contest requires an invite code to join.");
+    const existing = await participationRepo
+      .withTx(tx)
+      .findContestParticipation(contest.id, actor.userId);
+    if (existing) return { contestId, status: existing.status };
+    if (contest.inviteCode && contest.inviteCode !== inviteCode) {
+      throw new ForbiddenError("This contest requires an invite code to join.", {
+        code: "invite_code_required",
+      });
     }
     if (new Date() >= contest.endsAt) {
       throw new ForbiddenError("Contest has ended.", { code: "window_closed" });
     }
     await requireUser(tx, actor.userId);
-    await participationRepo.withTx(tx).upsertContestRegistered(contest.id, actor.userId);
+    const row = await participationRepo
+      .withTx(tx)
+      .upsertContestRegistered(contest.id, actor.userId);
+    return { contestId, status: row.status };
   });
-  return { contestId };
+}
+
+export async function withdrawContestRegistration(
+  actor: ActorContext,
+  contestId: string,
+): Promise<void> {
+  await runTransaction(async (tx) => {
+    const contest = await requireContest(tx, contestId);
+    const existing = await participationRepo
+      .withTx(tx)
+      .findContestParticipation(contest.id, actor.userId);
+    if (!existing) return;
+    if (existing.status !== "registered" || new Date() >= contest.startsAt) {
+      throw new ConflictError(
+        "A registration can only be withdrawn before the contest starts.",
+        {
+          code: "window_closed",
+        },
+      );
+    }
+    await participationRepo.withTx(tx).deleteContestRegistration(contest.id, actor.userId);
+  });
 }
 
 export async function updateContestRecord(

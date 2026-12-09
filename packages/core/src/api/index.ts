@@ -2,6 +2,7 @@ export * from "./base";
 export * from "./client";
 export * from "./contract";
 export * from "./contract/assignments";
+export * from "./contract/clarifications";
 export * from "./contract/contests";
 export * from "./contract/courses";
 export * from "./contract/exams";

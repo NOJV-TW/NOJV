@@ -1,15 +1,18 @@
 import type { Language, ProblemType } from "@nojv/core";
 import {
   assignmentDomain,
+  contestDomain,
   ForbiddenError,
   NotFoundError,
   problemDomain,
+  ValidationError,
 } from "@nojv/application";
 
 import { requireApiAuth } from "#lib/server/auth.js";
 import { buildScaffoldZip, scaffoldZipFilename } from "#lib/server/advanced-scaffold/index.js";
 import { loadAssignmentAccess } from "#lib/server/course-access.js";
 
+import { assertCliContestAccess } from "../participant-block";
 import { api } from "../procedure";
 
 const p = api.problems;
@@ -57,6 +60,9 @@ export const problems = {
     const { access, problem } = await problemDomain.getProblemPageDataWithAccess(input.id);
     let allowedLanguages: Language[] = [];
     let contextIncludesProblem = false;
+    if (input.assignmentId && input.contestId) {
+      throw new ValidationError("Give at most one of assignmentId or contestId.");
+    }
     if (input.assignmentId) {
       const { assignment, course, isManager } = await loadAssignmentAccess(
         actor,
@@ -73,6 +79,24 @@ export const problems = {
       }
       contextIncludesProblem = isManager || new Date() <= assignment.closesAt;
       allowedLanguages = assignment.allowedLanguages;
+    }
+    if (input.contestId) {
+      const now = new Date();
+      const contest = await contestDomain.getContestWorkspaceData(
+        input.contestId,
+        actor.userId,
+        {
+          now,
+          platformRole: actor.platformRole,
+        },
+      );
+      if (!contest.problems?.some((entry) => entry.id === problem.id)) {
+        throw new NotFoundError("Problem not found in this contest.");
+      }
+      await assertCliContestAccess(context.event, actor, contest.id);
+      contextIncludesProblem =
+        contest.isManager || (contest.participation !== null && now < new Date(contest.endsAt));
+      allowedLanguages = contest.allowedLanguages;
     }
     await problemDomain.assertProblemViewAccess(access, actor, { contextIncludesProblem });
     return {
