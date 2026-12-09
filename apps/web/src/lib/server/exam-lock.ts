@@ -59,7 +59,7 @@ export function isExamForbiddenApiRequest(cleanPath: string, method: string): bo
     return true;
   }
   if (EXAM_FORBIDDEN_PROBLEM_POSTS_PATTERN.test(cleanPath)) return true;
-  if (PROBLEM_POINT_PATTERN.test(cleanPath)) return true;
+  if (method === "GET" && PROBLEM_POINT_PATTERN.test(cleanPath)) return true;
 
   if (cleanPath === "/api/submissions/export") return true;
   if (!cleanPath.startsWith("/api/submissions")) return false;

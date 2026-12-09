@@ -120,7 +120,7 @@ export const problems = {
       successStatus: 201,
       outputStructure: "detailed",
     })
-    .input(z.object({ mode: z.enum(["standard", "advanced"]).default("standard") }))
+    .input(z.strictObject({ mode: z.enum(["standard", "advanced"]).default("standard") }))
     .output(
       z.object({
         headers: z.object({ location: z.string() }),

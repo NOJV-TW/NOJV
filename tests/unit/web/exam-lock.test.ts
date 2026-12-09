@@ -110,7 +110,6 @@ describe("isExamForbiddenApiRequest", () => {
   it("blocks the per-problem posts API without touching other problems APIs", () => {
     expect(isExamForbiddenApiRequest("/api/problems/prob-1/posts", "GET")).toBe(true);
     expect(isExamForbiddenApiRequest("/api/problems/prob-1/posts/extra", "GET")).toBe(true);
-    expect(isExamForbiddenApiRequest("/api/problems/prob-1", "GET")).toBe(false);
     expect(isExamForbiddenApiRequest("/api/problems/prob-1/bundle", "GET")).toBe(false);
     expect(isExamForbiddenApiRequest("/api/problems/prob-1/testcases", "GET")).toBe(false);
     expect(isExamForbiddenApiRequest("/api/problems/prob-1/posts-lookalike", "GET")).toBe(
@@ -119,10 +118,18 @@ describe("isExamForbiddenApiRequest", () => {
     expect(isExamForbiddenApiRequest("/api/problems/advanced-scaffold", "POST")).toBe(false);
   });
 
+  it("blocks the CLI read APIs that would leak course data during an exam", () => {
+    expect(isExamForbiddenApiRequest("/api/problems/p1", "GET")).toBe(true);
+    expect(isExamForbiddenApiRequest("/api/courses", "GET")).toBe(true);
+    expect(isExamForbiddenApiRequest("/api/courses/c1", "GET")).toBe(true);
+    expect(isExamForbiddenApiRequest("/api/assignments", "GET")).toBe(true);
+    expect(isExamForbiddenApiRequest("/api/upcoming", "GET")).toBe(true);
+    expect(isExamForbiddenApiRequest("/api/coursesx", "GET")).toBe(false);
+  });
+
   it("allows the /api endpoints the exam UI legitimately uses", () => {
     expect(isExamForbiddenApiRequest("/api/submissions", "POST")).toBe(false);
     expect(isExamForbiddenApiRequest("/api/submissions/s1", "GET")).toBe(false);
-    expect(isExamForbiddenApiRequest("/api/problems/p1", "GET")).toBe(false);
     expect(isExamForbiddenApiRequest("/api/events/stream", "GET")).toBe(false);
     expect(isExamForbiddenApiRequest("/api/clarifications", "GET")).toBe(false);
     expect(isExamForbiddenApiRequest("/api/exam-sessions/exam-1/release", "POST")).toBe(false);

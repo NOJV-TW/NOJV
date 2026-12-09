@@ -20,13 +20,16 @@ const handler = new OpenAPIHandler(router, {
   },
 });
 
-function limitBody(request: Request, maxBytes: number): Request | Response {
+function limitBody(
+  request: Request,
+  maxBytes: number,
+): Response | { request: Request; overflowed: () => boolean } {
   const declared = Number(request.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > maxBytes) {
     return problemResponse(413, "Request body too large.");
   }
-  if (!request.body) return request;
   let received = 0;
+  if (!request.body) return { request, overflowed: () => false };
   const counted = request.body.pipeThrough(
     new TransformStream<Uint8Array, Uint8Array>({
       transform(chunk, controller) {
@@ -36,7 +39,10 @@ function limitBody(request: Request, maxBytes: number): Request | Response {
       },
     }),
   );
-  return new Request(request, { body: counted, duplex: "half" } as RequestInit);
+  return {
+    request: new Request(request, { body: counted, duplex: "half" } as RequestInit),
+    overflowed: () => received > maxBytes,
+  };
 }
 
 export async function handleApiRequest(event: RequestEvent): Promise<Response> {
@@ -45,11 +51,12 @@ export async function handleApiRequest(event: RequestEvent): Promise<Response> {
   const limited = limitBody(event.request, BODY_LIMITS[operation.key] ?? JSON_BODY_LIMIT_BYTES);
   if (limited instanceof Response) return limited;
 
-  const { matched, response } = await handler.handle(limited, {
+  const { matched, response } = await handler.handle(limited.request, {
     prefix: API_PREFIX,
     context: { event },
   });
   if (!matched) return problemResponse(404, "No such API operation.");
+  if (limited.overflowed()) return problemResponse(413, "Request body too large.");
   if (response.status < 400) return response;
 
   const raw = (await response.json().catch(() => ({}))) as Record<string, unknown>;

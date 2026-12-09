@@ -1807,7 +1807,8 @@
                     "type": "string",
                     "default": "standard"
                   }
-                }
+                },
+                "additionalProperties": false
               }
             }
           }

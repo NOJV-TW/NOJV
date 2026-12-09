@@ -132,10 +132,8 @@ describe("SubmissionHistoryPanel", () => {
     const fetchMock = vi.fn(async (url: string) => {
       const query = new URL(url, "https://example.test").searchParams;
       expect(query.get("problemId")).toBe("problem_a");
-      expect(JSON.parse(query.get("workspaceContext")!)).toEqual({
-        type: "exam",
-        examId: "exam_1",
-      });
+      expect(query.get("context[type]")).toBe("exam");
+      expect(query.get("context[examId]")).toBe("exam_1");
       const offset = entries.findIndex((entry) => entry.id === query.get("cursor")) + 1;
       const items = entries.slice(offset, offset + 50);
       return new Response(
