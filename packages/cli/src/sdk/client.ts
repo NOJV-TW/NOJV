@@ -63,7 +63,8 @@ async function toApiError(response: Response): Promise<NojvApiError> {
 }
 
 export function createClient(options: ClientOptions = {}): NojvClient {
-  const baseUrl = (options.url ?? DEFAULT_URL).replace(/\/+$/, "");
+  let baseUrl = options.url ?? DEFAULT_URL;
+  while (baseUrl.endsWith("/")) baseUrl = baseUrl.slice(0, -1);
   const doFetch = options.fetch ?? globalThis.fetch;
   const link = new OpenAPILink(contract, {
     url: `${baseUrl}${API_PREFIX}`,

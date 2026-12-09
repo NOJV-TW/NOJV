@@ -20,6 +20,10 @@ import {
 
 const PENDING = new Set(["pending_upload", "queued", "compiling", "running"]);
 
+function keepExisting(error: unknown): void {
+  if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+}
+
 function str(values: Values, key: string): string | undefined {
   const value = values[key];
   return typeof value === "string" ? value : undefined;
@@ -390,15 +394,19 @@ export const studentCommands: Command[] = [
         for (const file of files) {
           const target = insideWorkspace(root, file.path);
           if (!target) continue;
-          if (existsSync(target) && file.visibility === "editable") continue;
           await mkdir(path.dirname(target), { recursive: true });
-          await writeFile(target, file.content);
+          await writeFile(target, file.content, {
+            flag: file.visibility === "editable" ? "wx" : "w",
+          }).catch(keepExisting);
         }
-      } else if (!existsSync(path.join(root, sourceFile))) {
+      } else {
         await writeFile(
           path.join(root, sourceFile),
           problem.starterByLanguage[requested] ?? "",
-        );
+          {
+            flag: "wx",
+          },
+        ).catch(keepExisting);
       }
       const workspace: Workspace = {
         version: 1,
