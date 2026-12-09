@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -459,6 +459,46 @@ export const studentCommands: Command[] = [
       }
       ctx.info("Judging...");
       const result = await waitForVerdict(ctx, submissionId, num(values, "timeout") ?? 300);
+      ctx.out(describeVerdict(result));
+      return { submission: receipt.body, result };
+    },
+  },
+  {
+    path: ["problems", "reference"],
+    summary: "Submit a reference solution; an accepted one lets the problem be published",
+    usage: "<problem> <file...> --language <lang> [--timeout <sec>]",
+    options: { language: { type: "string" }, timeout: { type: "string" } },
+    async run(ctx, values, positionals) {
+      const problemId = need(positionals, 0, "problem");
+      const files = positionals.slice(1);
+      if (files.length === 0) throw new UsageError("Pass the solution file(s).");
+      const language = str(values, "language");
+      if (!language || !isLanguage(language)) throw new UsageError("Pass --language.");
+      const body =
+        files.length === 1
+          ? { sourceCode: await readFile(path.resolve(ctx.cwd, files[0] ?? ""), "utf8") }
+          : {
+              sourceFiles: await Promise.all(
+                files.map(async (file) => ({
+                  path: path.relative(ctx.cwd, path.resolve(ctx.cwd, file)),
+                  content: await readFile(path.resolve(ctx.cwd, file), "utf8"),
+                })),
+              ),
+            };
+      const client = await ctx.client();
+      const receipt = await client.submissions.create({
+        context: { type: "practice" },
+        problemId,
+        language,
+        referenceSolution: true,
+        ...body,
+      });
+      ctx.info(`Submitted ${receipt.body.submissionId}. Judging...`);
+      const result = await waitForVerdict(
+        ctx,
+        receipt.body.submissionId,
+        num(values, "timeout") ?? 300,
+      );
       ctx.out(describeVerdict(result));
       return { submission: receipt.body, result };
     },

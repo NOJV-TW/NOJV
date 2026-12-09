@@ -27,6 +27,7 @@ Acceptance spec for `nojv`, the npm package that holds the command-line interfac
 | `nojv open`                                        | Create a problem workspace directory                                                                                                 |
 | `nojv test`                                        | Judge the workspace source locally on its samples and `tests/*.in`                                                                   |
 | `nojv problems check`                              | Judge a problem directory's reference solutions locally (with its checker or interactor)                                             |
+| `nojv problems reference`                          | Submit a reference solution to the server; an accepted one is required before `nojv problems publish`                                |
 | `nojv submit`, `nojv status`                       | Submit the workspace and wait for the verdict; best score and attempts for the workspace                                             |
 | `nojv submissions list`, `show`, `source`          | Own submissions, one submission's result (`--wait`), download its source                                                             |
 | `nojv notifications list`, `read`, `clear`         | List; mark one or `--all` read; delete one, or every read one with `--read --yes`                                                    |
@@ -87,6 +88,7 @@ Not in the CLI: taking an exam, taking part in a running contest or a virtual co
 ### Local judging
 
 - Given `nojv test` in a workspace, then the CLI compiles the source (`--file`, `--language`) and runs the recorded samples plus every `tests/<name>.in` (compared with `<name>.out` when present) (`--case` picks one), under the workspace's time and memory limits, prints a per-case table and exits 1 unless all pass. No case exits 2 (`no_testcases`).
+- Given `nojv problems reference <problem> <file...> --language <lang>`, then the CLI submits the file (one file as source code, several as a multi-file workspace) as the problem's reference solution, waits for the verdict and prints it; an accepted reference is what `nojv problems publish` requires.
 - Given `nojv problems check [dir]`, then the CLI compiles the reference solutions in `solutions/` (or `--solution`, repeatable), and the checker or interactor when present, runs them against the directory's cases with `--time-limit` (100–30000 ms, default 1000) and `--memory-limit` (16–1024 MB, default 256), and reports each solution's verdict, exiting 1 unless every solution is accepted. No solution exits 2 (`no_solutions`); a judge program that does not compile exits 1.
 - Given the first local run, then the CLI installs the pinned `@wasm-oj/server` and toolchain packages into its cache directory (`NOJV_CACHE_DIR`, `%LOCALAPPDATA%\nojv\cache` or `$XDG_CACHE_HOME/nojv`) with `npm install --ignore-scripts`, and builds the native runtime with `cargo`, which needs Rust; `NOJV_WASM_OJ_RUNTIME_DIR` points at a prebuilt runtime instead. Nothing runs on the server.
 

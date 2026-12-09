@@ -41,4 +41,4 @@ nojv status --json
 
 ## Course staff
 
-Problems: `nojv problems create|edit|publish|pull|push|testcases|checker|interactor|workspace|images`, and `nojv problems check <dir>` to run reference solutions locally. Contests: `nojv contests ...`. Exams: `nojv exams ...` (no exam passwords from the CLI). Questions: `nojv clarifications ...`. Similarity: `nojv plagiarism ...`.
+Problems: `nojv problems create|edit|publish|pull|push|testcases|checker|interactor|workspace|images`, `nojv problems check <dir>` to run reference solutions locally, and `nojv problems reference <problem> <file> --language <lang>` to submit the reference solution that publishing requires. Contests: `nojv contests ...`. Exams: `nojv exams ...` (no exam passwords from the CLI). Questions: `nojv clarifications ...`. Similarity: `nojv plagiarism ...`.
