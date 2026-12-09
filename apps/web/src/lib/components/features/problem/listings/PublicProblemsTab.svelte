@@ -59,7 +59,7 @@
     if (forkingProblemId) return;
     forkingProblemId = problemId;
     try {
-      const response = await fetchWithCsrf(`/api/problems/${problemId}/fork`, {
+      const response = await fetchWithCsrf(`/api/problems/${problemId}/forks`, {
         method: "POST",
       });
       const body = (await response.json().catch(() => null)) as {

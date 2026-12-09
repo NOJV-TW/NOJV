@@ -1,5 +1,8 @@
+import type { JudgeScriptLanguage } from "@nojv/core";
+
 import { getRegistryCredentialStatus } from "../registry/credentials";
 import type { ActorContext } from "../shared/actor-context";
+import { NotFoundError } from "../shared/errors";
 import { getProblemReferenceSolution } from "../submission/details";
 import { hydrateValidatorScripts, hydrateWorkspaceFiles, summarizeTestcaseSets } from "./blobs";
 import {
@@ -8,6 +11,7 @@ import {
   getProblemTestcaseSets,
   listProblemWorkspaceFiles,
 } from "./details";
+import { parsePersistedJudgeConfig } from "./judge-config";
 import { hasVerifiedAdvancedJudgeRun } from "./mutations/publishing";
 import {
   assertProblemContentReadAccess,
@@ -15,6 +19,37 @@ import {
   canProblemContentEdit,
   canPublishPublicProblems,
 } from "./permissions";
+
+export async function getProblemTestcaseSetSummariesForEdit(
+  actor: ActorContext,
+  problemId: string,
+) {
+  await assertProblemContentReadAccess(actor, problemId);
+  return summarizeTestcaseSets(await getProblemTestcaseSets(problemId));
+}
+
+export async function getProblemWorkspaceForEdit(actor: ActorContext, problemId: string) {
+  await assertProblemContentReadAccess(actor, problemId);
+  return hydrateWorkspaceFiles(await listProblemWorkspaceFiles(problemId));
+}
+
+export async function getProblemJudgeScript(
+  actor: ActorContext,
+  problemId: string,
+  role: "checker" | "interactor",
+): Promise<{ language: JudgeScriptLanguage; content: string }> {
+  const problem = await assertProblemContentReadAccess(actor, problemId);
+  const config = parsePersistedJudgeConfig(problem.judgeConfig, problem.id);
+  const language = role === "checker" ? config.checkerLanguage : config.interactorLanguage;
+  const storage = role === "checker" ? problem.checkerStorage : problem.interactorStorage;
+  if (!language || storage === null) {
+    throw new NotFoundError(`This problem has no ${role}.`, { code: `no_${role}` });
+  }
+  const { checkerScript, interactorScript } = await hydrateValidatorScripts(
+    role === "checker" ? { checkerStorage: storage } : { interactorStorage: storage },
+  );
+  return { language, content: role === "checker" ? checkerScript : interactorScript };
+}
 
 export async function getProblemEditPageView(actor: ActorContext, problemId: string) {
   await assertProblemContentReadAccess(actor, problemId);

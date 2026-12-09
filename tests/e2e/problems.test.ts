@@ -198,7 +198,7 @@ test.describe("Problems", () => {
   test("admin can fork a public problem into an independent draft", async ({ browser }) => {
     const context = await browser.newContext({ storageState: adminAuth });
     const page = await context.newPage();
-    const response = await page.request.post("/api/problems/problem_warmup-sum/fork", {
+    const response = await page.request.post("/api/problems/problem_warmup-sum/forks", {
       headers: apiWriteHeaders,
     });
     expect(response.status()).toBe(201);

@@ -20,13 +20,15 @@ import {
 } from "./permissions";
 
 export interface UpdateWorkspaceInput {
-  runtime?: {
-    timeLimitMs: number;
-    memoryLimitMb: number;
-    env: Record<string, string>;
-  };
-  allowedLanguages?: Language[];
-  type?: ProblemType;
+  runtime?:
+    | {
+        timeLimitMs: number;
+        memoryLimitMb: number;
+        env: Record<string, string>;
+      }
+    | undefined;
+  allowedLanguages?: Language[] | undefined;
+  type?: ProblemType | undefined;
   files: {
     language: Language;
     path: string;

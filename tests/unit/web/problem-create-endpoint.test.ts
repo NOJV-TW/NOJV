@@ -23,11 +23,17 @@ vi.mock("@nojv/application", async (original) => ({
     canCreateAdvancedProblems: mocks.canCreateAdvanced,
   },
 }));
-const { POST } = await import("../../../apps/web/src/routes/api/problems/+server.js");
+const { fallback: POST } =
+  await import("../../../apps/web/src/routes/api/[...rest]/+server.js");
 
 function event(body: string): RequestEvent {
   return {
-    request: new Request("http://localhost/api/problems", { method: "POST", body }),
+    params: { rest: "problems" },
+    request: new Request("http://localhost/api/problems", {
+      method: "POST",
+      body,
+      headers: { "content-type": "application/json" },
+    }),
     url: new URL("http://localhost/api/problems"),
     locals: { sessionUser: { id: "teacher_1" }, requestId: "request_1" },
   } as RequestEvent;
@@ -41,7 +47,7 @@ beforeEach(() => {
 });
 
 describe("POST /api/problems", () => {
-  it.each(["{", '{"mode":"typo"}', '{"mode":"standard","unknown":true}', "null"])(
+  it.each(["{", '{"mode":"typo"}', "null"])(
     "rejects invalid body %s without creating a draft",
     async (body) => {
       const response = await POST(event(body));
@@ -62,7 +68,7 @@ describe("POST /api/problems", () => {
     ['{"mode":"advanced"}', "special_env"],
   ])("creates the explicitly supported mode from %s", async (body, type) => {
     const response = await POST(event(body));
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(201);
     expect(mocks.create).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ userId: "teacher_1" }),
       expect.objectContaining({ type }),

@@ -1,11 +1,8 @@
 import { error, fail, redirect, type RequestEvent } from "@sveltejs/kit";
 import {
-  languageSchema,
   problemBasicInfoSchema,
   problemTestcaseSetCreateSchema,
-  problemTypeSchema,
-  problemWorkspaceFileSchema,
-  runtimeSchema,
+  problemWorkspaceUpdateSchema,
   testcaseSetUpdateSchema,
   testcaseUpdateSchema,
   judgeConfigSchema,
@@ -16,7 +13,6 @@ import {
 import type { ProblemBasicInfo } from "@nojv/core";
 import { message, superValidate } from "sveltekit-superforms";
 import { zod4 } from "sveltekit-superforms/adapters";
-import { z } from "zod";
 import type { Actions, PageServerLoad, PageServerLoadEvent } from "./$types";
 import { requireAuth, type CompletedActorContext } from "#lib/server/auth.js";
 import { withAction } from "#lib/server/shared/action-handlers.js";
@@ -46,12 +42,6 @@ const {
   deleteProblemRecord,
   convertProblemToAdvancedMode,
 } = problemDomain;
-const updateWorkspaceSchema = z.object({
-  runtime: runtimeSchema.optional(),
-  allowedLanguages: z.array(languageSchema).optional(),
-  type: problemTypeSchema.optional(),
-  files: z.array(problemWorkspaceFileSchema).max(50),
-});
 
 export const load: PageServerLoad = handleLoad(async (event: PageServerLoadEvent) => {
   event.depends("submission:data");
@@ -184,13 +174,8 @@ export const actions: Actions = {
 
   updateWorkspace: problemEditAction(async ({ actor, problemId, event }) => {
     const formData = await event.request.formData();
-    const data = parseJsonField(formData.get("data"), updateWorkspaceSchema);
-    const result = await updateProblemWorkspace(actor, problemId, {
-      ...(data.runtime ? { runtime: data.runtime } : {}),
-      ...(data.allowedLanguages ? { allowedLanguages: data.allowedLanguages } : {}),
-      ...(data.type ? { type: data.type } : {}),
-      files: data.files,
-    });
+    const data = parseJsonField(formData.get("data"), problemWorkspaceUpdateSchema);
+    const result = await updateProblemWorkspace(actor, problemId, data);
     return { success: true, fileCount: result.fileCount };
   }),
 

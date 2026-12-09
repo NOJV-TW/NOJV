@@ -25,15 +25,15 @@ vi.mock("#lib/server/shared/rate-limiter.js", () => ({
 vi.mock("#lib/server/logger.js", () => ({ createLogger: () => ({ error: vi.fn() }) }));
 
 import { NotFoundError } from "@nojv/application";
-import { GET } from "../../../apps/web/src/routes/api/problems/[id]/testcases/download/+server";
+import { fallback as GET } from "../../../apps/web/src/routes/api/[...rest]/+server";
 
 const actor = { userId: "usr_staff", username: "staff", platformRole: "student" as const };
 
 function event(): Parameters<typeof GET>[0] {
-  const url = new URL("https://nojv.test/api/problems/prob_1/testcases/download");
+  const url = new URL("https://nojv.test/api/problems/prob_1/testcase-archive");
   return {
     url,
-    params: { id: "prob_1" },
+    params: { rest: "problems/prob_1/testcase-archive" },
     request: new Request(url),
     locals: { requestId: "testcase-download", sessionUser: { id: actor.userId } },
   } as unknown as RequestEvent as Parameters<typeof GET>[0];
@@ -44,7 +44,7 @@ beforeEach(() => {
   mocks.requireApiAuth.mockReturnValue(actor);
 });
 
-describe("GET /api/problems/[id]/testcases/download", () => {
+describe("GET /api/problems/{id}/testcase-archive", () => {
   it("streams the testcase archive as a ZIP attachment", async () => {
     mocks.exportTestcaseArchive.mockResolvedValue({
       fileName: "problem-42-testcases.zip",
