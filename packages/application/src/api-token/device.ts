@@ -25,7 +25,7 @@ function generateUserCode(): string {
 
 export function normalizeUserCode(input: string): string | null {
   const letters = input.toUpperCase().replace(/[^A-Z]/g, "");
-  if (letters.length !== 8 || [...letters].some((c) => !USER_CODE_ALPHABET.includes(c)))
+  if (letters.length !== 8 || !new RegExp(`^[${USER_CODE_ALPHABET}]{8}$`).test(letters))
     return null;
   return `${letters.slice(0, 4)}-${letters.slice(4)}`;
 }
@@ -92,7 +92,7 @@ async function requirePending(userCodeInput: string) {
   if (!userCode)
     throw new ValidationError("That code is not valid.", { code: "invalid_user_code" });
   const row = await deviceAuthorizationRepo.findByUserCode(userCode);
-  if (!row || row.status !== "pending" || row.expiresAt.getTime() <= Date.now()) {
+  if (row?.status !== "pending" || row.expiresAt.getTime() <= Date.now()) {
     throw new NotFoundError("That code is unknown or expired.", { code: "invalid_user_code" });
   }
   return row;
