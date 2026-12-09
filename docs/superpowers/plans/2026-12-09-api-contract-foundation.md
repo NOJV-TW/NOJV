@@ -8,6 +8,8 @@
 
 **Tech Stack:** oRPC 1.17.3 (`@orpc/contract`, `@orpc/server`, `@orpc/openapi`, `@orpc/zod`), Zod 4, SvelteKit, Vitest.
 
+**On hold:** the owner widened the scope on 2026-12-09 (move the submission list, use correct status codes and typed errors now, then migrate every `/api` route) and wants the Node 26 upgrade to land first. Rewrite the "Scope changes against the spec" section and Tasks 2, 5 and 6 for that scope before executing. Tasks 1, 3, 4 and 7 and the spike facts stand.
+
 **Spec:** [2026-12-09-cli-and-api-contract.md](../specs/2026-12-09-cli-and-api-contract.md). This plan is delivery step 1.
 
 ---

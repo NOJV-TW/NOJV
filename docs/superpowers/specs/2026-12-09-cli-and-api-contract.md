@@ -1,6 +1,6 @@
 # `nojv` CLI and a contract-defined public API
 
-**Status:** Design approved by owner, no implementation · **Date:** 2026-12-09 · **Touches:** ENG-05, SEC-07, SEC-08
+**Status:** Design approved by owner, no implementation; starts after the Node 26 upgrade lands · **Date:** 2026-12-09 · **Touches:** ENG-05, SEC-07, SEC-08
 
 ## Goal
 
@@ -18,20 +18,21 @@ So this work has two parts: a contract-defined public API, and the CLI on top of
 
 ## Owner decisions
 
-| Topic              | Decision                                                                                                                                  |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Audience           | Students and teachers, with LLM agents as the main driver                                                                                 |
-| Login              | Browser authorization and pasted API token, modelled on `hf auth login`                                                                   |
-| Exams              | Bearer tokens never submit to an exam                                                                                                     |
-| Assignments        | No per-assignment switch to disable token submission; students can paste code into the web page anyway                                    |
-| Teacher features   | First release: problem bundle sync, local problem check, grade export, rejudge. Other management actions stay web-only until someone asks |
-| Contract framework | oRPC, contract-first                                                                                                                      |
-| Versioning         | No `/api/v1` prefix (consistent with ENG-05). Compatibility is kept by additive-only changes                                              |
-| Forking WASM-OJ    | Not done. Local judging depends on `@wasm-oj/*` as published                                                                              |
+| Topic              | Decision                                                                                                                                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Audience           | Students and teachers, with LLM agents as the main driver                                                                                                                                                    |
+| Login              | Browser authorization and pasted API token, modelled on `hf auth login`                                                                                                                                      |
+| Exams              | Bearer tokens never submit to an exam                                                                                                                                                                        |
+| Assignments        | No per-assignment switch to disable token submission; students can paste code into the web page anyway                                                                                                       |
+| Teacher features   | First release: problem bundle sync, local problem check, grade export, rejudge. Other management actions stay web-only until someone asks                                                                    |
+| Contract framework | oRPC, contract-first                                                                                                                                                                                         |
+| Migration scope    | Every `/api` route moves into the contract, including the routes only the web UI calls. Status codes and error codes follow the API design rules everywhere; nothing is kept in its old form for convenience |
+| Versioning         | No `/api/v1` prefix (consistent with ENG-05). Compatibility is kept by additive-only changes                                                                                                                 |
+| Forking WASM-OJ    | Not done. Local judging depends on `@wasm-oj/*` as published                                                                                                                                                 |
 
 ## Non-goals
 
-- Rewriting web form actions as JSON APIs. The web UI keeps its form actions and its internal `/api/*` routes.
+- Rewriting web form actions as JSON APIs. The web UI keeps its form actions.
 - Token access to step-up-gated or destructive management actions (member management, exam passwords, score overrides, course deletion, publishing).
 - An MCP server. It can be added later on the same token API.
 - Token refresh. Tokens keep the 30/90/365-day expiry of SEC-07; the user logs in again after expiry.
@@ -44,7 +45,7 @@ These rules apply to every operation in the contract. They follow RFC 9110 (HTTP
 2. **Methods keep their HTTP meaning.** `GET` is safe. `PUT` and `DELETE` are idempotent. `POST` that creates returns `201` with `Location`. Work that finishes later returns `202` with `Location` pointing at a status resource. `DELETE` returns `204`.
 3. **One error format.** Errors are `application/problem+json` with `type`, `title`, `status`, `detail` and a stable machine `code` such as `submit_cooldown` or `exam_token_forbidden`. Validation errors add `errors[]`, each with a JSON pointer and a message. Clients branch on `code`, never on text. Handlers raise typed errors; no handler matches error messages.
 4. **Standard headers carry standard facts.** Rate limits and cooldowns return `429` with `Retry-After`. Missing or invalid credentials return `401` with `WWW-Authenticate: Bearer`. A token without the required scope returns `403` with code `insufficient_scope`.
-5. **One list shape.** Lists take `limit` and `cursor` and return `{ items, nextCursor }`. `GET /api/submissions` is already a public token route and keeps its `page` and `totalPages` fields.
+5. **One list shape.** Lists take `limit` and `cursor` and return `{ items, nextCursor }`. `GET /api/submissions` serves three shapes today (workspace, context, history); it is split into operations with one shape each, and the web callers move with it.
 6. **Filters are query parameters named after the field.** A context is named by its own id (`assignmentId`, `contestId`), as `rejudgeBatchSchema` does.
 7. **Consistent values.** Field names are camelCase. Times are RFC 3339 in UTC. Ids are opaque strings. A single resource is returned bare, with no `{ success, data }` wrapper. The device-flow endpoints use the snake_case names that RFC 8628 defines; that is the only exception.
 8. **Binary content is typed.** A problem bundle is `application/zip` with `Content-Disposition`.
@@ -168,7 +169,8 @@ Rules for every command, chosen for agents:
 
 Each step is one PR and ships on its own.
 
-1. **Contract foundation.** oRPC mount, problem-details errors, generated allowlist and OpenAPI document, committed-document check, the four submission operations moved with no behavior change, docs.
+1. **Contract foundation.** oRPC mount, problem-details errors, typed domain errors with correct status codes (a cooldown is `429` with `Retry-After`), generated allowlist and OpenAPI document, committed-document check, all ten token routes moved, web callers updated, docs.
+   Then the remaining `/api` routes move group by group (problems, rejudges and grading, posts and comments, clarifications, notifications, exams, uploads and storage, account), one PR per group, until no hand-written `+server.ts` handler or hand-written OpenAPI path remains.
 2. **Read operations and the CLI.** `me`, problems, courses, the exam token rule, `nojv` with pasted-token login and the student commands, `SKILL.md`, npm publishing.
 3. **Browser authorization.** Device flow and `/device`.
 4. **Author and teacher operations.** Bundle, grades, rejudge and the three new scopes.
