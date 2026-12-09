@@ -51,7 +51,7 @@ Route tests import the real `hooks.server.handle` and route handlers, drive them
 
 ### ENG-05 The HTTP API is defined by one contract and serves only NOJV's own clients
 
-**Decided:** 2026-06, revised 2026-12 · **Source:** [2026-06-03-public-internal-api-docs](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-06-03-public-internal-api-docs.md), TBD-PR
+**Decided:** 2026-06, revised 2026-12 · **Source:** [2026-06-03-public-internal-api-docs](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-06-03-public-internal-api-docs.md), [PR #694](https://github.com/NOJV-TW/NOJV/pull/694)
 
 NOJV has three layers with different promises: `nojv` commands and the SDK exports follow semver (ENG-10); the HTTP API under `/api` promises nothing to outsiders, only that supported `nojv` versions keep working. A credential signs in to `nojv`; it is not an invitation to call endpoints with other tools, and since the server cannot tell `nojv` from a program that sends the same headers, this is a product boundary, not a security control (SEC-07). Operations are declared contract-first with oRPC 1.x in `@nojv/core/api`: method, path, Zod input and output, and `meta` with `credentials` (accepted from the CLI) and `public` (all `false`). `routes/api/[...rest]` mounts oRPC's `OpenAPIHandler`; SvelteKit matches specific `+server.ts` routes first, so a route moves into the contract by deleting its file and declaring the same path. The same contract generates the credential allowlist, the API reference and the typed client the CLI and SDK use. Routes outside the contract keep hand-written OpenAPI entries until they move. Clients identify themselves with `X-NOJV-Client`, and a minimum client version replaces URL versioning.
 
@@ -106,7 +106,7 @@ Cold installs recompiled native addons and every job rebuilt unchanged packages.
 
 ### ENG-10 `nojv` ships the CLI and SDK in one package with its own semver, released by Changesets
 
-**Decided:** 2026-12 · **Source:** TBD-PR
+**Decided:** 2026-12 · **Source:** [PR #694](https://github.com/NOJV-TW/NOJV/pull/694)
 
 `packages/cli` is published to npm as `nojv`: the CLI binary and the SDK (`createClient`) in one package, as Hugging Face ships `hf` inside its SDK. It lives in this repository and bundles `@nojv/core/api`, because the contract and the server change together and every other workspace package is private. Its version is independent of the web release: Vercel (`packages/cli`) and Cloudflare (`wrangler`) keep a TypeScript CLI in a monorepo with its own version and release it with Changesets; no surveyed CLI follows its server's deploy version. Versions start at `0.x`; `1.0.0` marks feature completeness. A PR that changes what `nojv` users get adds a changeset; `release-cli.yml` keeps a "Release nojv CLI" version PR open on `main`, and merging it publishes from GitHub Actions with npm trusted publishing (OIDC) and provenance.
 

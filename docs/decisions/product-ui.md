@@ -245,7 +245,7 @@ No law that applies to NOJV requires a consent prompt, but the privacy policy ha
 
 ### UI-25 The `nojv` CLI is a second interface organised by task; taking exams and running contests, exam passwords, administration and account security stay in the browser
 
-**Decided:** 2026-12 · **Source:** TBD-PR
+**Decided:** 2026-12 · **Source:** [PR #694](https://github.com/NOJV-TW/NOJV/pull/694)
 
 The web app is the graphical interface and `nojv` the text one, so a student, a teacher or a coding agent working for them can do the platform's work from a shell without a browser. Commands follow what people do ("what is due", "work on this problem"), as the web pages do, not the endpoints: `nojv todo`, `nojv open hw3/b`, `nojv submit`, `nojv status`. Business rules stay on the server; `nojv` owns workflow and local state (workspace directories, credentials, output). Every command is scriptable: `--json` prints one JSON document on stdout, no command prompts, bulk-destructive commands do nothing without `--yes`, and exit codes are `0` success, `1` error, `2` invalid input, `3` unauthenticated or forbidden, `4` rate-limited. The CLI reports a newer release at most once a day and `nojv update` installs it. Staff work that suits a shell (exam setup and proctoring, contest organisation, clarifications, plagiarism review) is in the CLI too; local judging (`nojv test`, `nojv problems check`) runs on the user's machine, as the browser's Test button does.
 
