@@ -1,19 +1,11 @@
 import {
   contestScoringModeSchema,
-  feedbackUpsertSchema,
   notificationMarkAllReadSchema,
   notificationMarkReadSchema,
-  rejudgeBatchSchema,
   scoreboardModeSchema,
-  scoreOverrideCreateSchema,
-  scoreOverrideContextSchema,
 } from "@nojv/core";
 
 import { zodToOpenApiSchema } from "../zod-schema";
-
-const upsertGradingFeedbackRequestSchema = feedbackUpsertSchema.extend({
-  context: scoreOverrideContextSchema,
-});
 
 export const internalSchemas = {
   HealthCheckStatus: {
@@ -98,71 +90,6 @@ export const internalSchemas = {
       },
     },
     required: ["updated"],
-  },
-  FeedbackContext: zodToOpenApiSchema(scoreOverrideContextSchema),
-  GradingFeedbackItem: {
-    type: "object",
-    additionalProperties: true,
-    description:
-      "Course feedback addressed by membership, including students who have not activated an account.",
-    properties: {
-      id: { type: "string" },
-      courseMembershipId: { type: "string" },
-      problemId: { type: "string" },
-      comment: { type: "string" },
-    },
-    required: ["id", "courseMembershipId", "problemId", "comment"],
-  },
-  GradingFeedbackListResponse: {
-    type: "object",
-    properties: {
-      items: {
-        type: "array",
-        items: { $ref: "#/components/schemas/GradingFeedbackItem" },
-      },
-    },
-    required: ["items"],
-  },
-  UpsertGradingFeedbackRequest: zodToOpenApiSchema(upsertGradingFeedbackRequestSchema),
-  ScoreOverrideContext: zodToOpenApiSchema(scoreOverrideContextSchema),
-  ScoreOverrideItem: {
-    type: "object",
-    additionalProperties: true,
-    description: "Assignment and exam overrides are keyed by the student's courseMembershipId.",
-    properties: {
-      id: { type: "string" },
-      courseMembershipId: { type: ["string", "null"] },
-      problemId: { type: "string" },
-      overrideScore: { type: "integer" },
-      reason: { type: "string" },
-    },
-    required: ["id", "courseMembershipId", "problemId", "overrideScore", "reason"],
-  },
-  ScoreOverrideListResponse: {
-    type: "object",
-    properties: {
-      items: {
-        type: "array",
-        items: { $ref: "#/components/schemas/ScoreOverrideItem" },
-      },
-    },
-    required: ["items"],
-  },
-  CreateScoreOverrideRequest: zodToOpenApiSchema(scoreOverrideCreateSchema),
-  PatchScoreOverrideRequest: {
-    type: "object",
-    properties: {
-      overrideScore: {
-        type: "integer",
-        minimum: 0,
-      },
-      reason: {
-        type: "string",
-        minLength: 1,
-        maxLength: 500,
-      },
-    },
-    description: "At least one of overrideScore or reason should be provided.",
   },
   UserContentImageUploadResponse: {
     type: "object",
@@ -300,14 +227,5 @@ export const internalSchemas = {
       },
     },
     required: ["series"],
-  },
-  CreateRejudgeRequest: zodToOpenApiSchema(rejudgeBatchSchema, "input"),
-  CreateRejudgeResponse: {
-    type: "object",
-    properties: {
-      workflowId: { type: "string" },
-      status: { type: "string", enum: ["queued"] },
-    },
-    required: ["workflowId", "status"],
   },
 } as const;

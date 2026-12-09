@@ -12,6 +12,7 @@ import {
   durableWorkRepo,
   examRepo,
   prismaAdapterClient as db,
+  submissionRepo,
   type TransactionClient,
 } from "@nojv/db";
 import { z } from "zod";
@@ -494,4 +495,44 @@ export async function recoverSystemErrorSubmissions(): Promise<number> {
 export function executeRejudgeDispatch(rawPayload: unknown): Promise<void> {
   rejudgeDispatchPayloadSchema.parse(rawPayload);
   return Promise.resolve();
+}
+
+export type RejudgeRequest =
+  | { submissionId: string }
+  | {
+      problemId: string;
+      assignmentId?: string | undefined;
+      contestId?: string | undefined;
+      examId?: string | undefined;
+      userIds?: string[] | undefined;
+      since?: string | undefined;
+      until?: string | undefined;
+    };
+
+export async function startRejudge(
+  actor: RejudgeActor,
+  request: RejudgeRequest,
+): Promise<{ workflowId: string }> {
+  if ("submissionId" in request) {
+    if (!(await submissionRepo.findById(request.submissionId)))
+      throw new NotFoundError("Submission not found.");
+    return dispatchRejudge(
+      { mode: "single", submissionId: request.submissionId, triggeredByUserId: actor.userId },
+      actor,
+    );
+  }
+  return dispatchRejudge(
+    {
+      mode: "batch",
+      problemId: request.problemId,
+      triggeredByUserId: actor.userId,
+      ...(request.contestId !== undefined ? { contestId: request.contestId } : {}),
+      ...(request.assignmentId !== undefined ? { assessmentId: request.assignmentId } : {}),
+      ...(request.examId !== undefined ? { examId: request.examId } : {}),
+      ...(request.userIds !== undefined ? { userIds: request.userIds } : {}),
+      ...(request.since !== undefined ? { since: request.since } : {}),
+      ...(request.until !== undefined ? { until: request.until } : {}),
+    },
+    actor,
+  );
 }

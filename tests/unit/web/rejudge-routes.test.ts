@@ -31,19 +31,21 @@ vi.mock("#lib/server/shared/rate-limiter.js", () => ({
 }));
 
 import { submissionDomain } from "@nojv/application";
-import { GET } from "../../../apps/web/src/routes/api/rejudges/[workflowId]/+server";
-import { POST } from "../../../apps/web/src/routes/api/rejudges/[workflowId]/cancel/+server";
+import { handleApiRequest } from "#lib/server/api/handler.js";
 
 const workflowId = "rejudge-test";
 function event(method = "GET", id = workflowId): RequestEvent {
-  const url = new URL(`https://nojv.test/api/rejudges/${id}`);
+  const suffix = method === "POST" ? "/cancellation" : "";
+  const url = new URL(`https://nojv.test/api/rejudges/${id}${suffix}`);
   return {
-    params: { workflowId: id },
+    params: {},
     request: new Request(url, { method }),
     url,
-    locals: { requestId: "test-rejudge", sessionUser: { id: "owner" } },
+    locals: { requestId: "test-rejudge", sessionUser: { id: "owner" }, apiToken: null },
   } as unknown as RequestEvent;
 }
+const GET = (e: RequestEvent) => handleApiRequest(e);
+const POST = (e: RequestEvent) => handleApiRequest(e);
 function work(options: { prepared?: boolean; result?: unknown } = {}) {
   return {
     status: "succeeded",
@@ -146,7 +148,9 @@ describe("rejudge state routes", () => {
     });
     const response = await GET(event());
     expect(response.status).toBe(500);
-    expect(await response.json()).toEqual({ message: "Internal server error." });
+    const body = (await response.json()) as Record<string, unknown>;
+    expect(body).toMatchObject({ code: "internal_error", message: "Internal server error." });
+    expect(JSON.stringify(body)).not.toContain("triggeredByUserId");
     expect(mocks.logError).toHaveBeenCalledWith(
       "Request failed",
       expect.objectContaining({

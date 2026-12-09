@@ -3,8 +3,6 @@ import { baseOpenApiDocument } from "./base-document";
 import { accountPaths } from "./internal/paths/account";
 import { eventsPaths } from "./internal/paths/events";
 import { examsPaths } from "./internal/paths/exams";
-import { gradingPaths } from "./internal/paths/grading";
-import { rejudgePaths } from "./internal/paths/rejudge";
 import { systemPaths } from "./internal/paths/system";
 import { uploadsPaths } from "./internal/paths/uploads";
 import { withInternalAuthMetadata } from "./internal/auth-metadata";
@@ -17,10 +15,8 @@ const internalPaths = withInternalAuthMetadata({
   ...submissionExportPaths,
   ...accountPaths,
   ...examsPaths,
-  ...gradingPaths,
   ...uploadsPaths,
   ...eventsPaths,
-  ...rejudgePaths,
 });
 
 export async function buildOpenApiDocument(origin: string) {

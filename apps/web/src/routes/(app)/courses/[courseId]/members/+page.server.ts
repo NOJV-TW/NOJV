@@ -6,6 +6,7 @@ import { canManageCourse, canManageMembers, courseDomain } from "@nojv/applicati
 
 import type { Actions, PageServerLoad, PageServerLoadEvent } from "./$types";
 import { getCoursePermissionRole, requireAuth } from "#lib/server/auth.js";
+import { listCourseMemberViews } from "#lib/server/course-members.js";
 import { handleLoad } from "#lib/server/shared/load-wrapper.js";
 import { classifyRequestError } from "#lib/server/shared/handle-action-error.js";
 import { withAction } from "#lib/server/shared/action-handlers.js";
@@ -13,11 +14,9 @@ import { m } from "#lib/paraglide/messages.js";
 import type { FormMessage } from "#lib/types/form-message.js";
 
 const {
-  listMembersForCourse,
   bulkAddByHandle,
   canAssignCourseRole,
   changeMemberRole,
-  memberActionDenial,
   removeMember,
   correctPendingUsername,
   parseHandleInput,
@@ -43,44 +42,20 @@ export const load: PageServerLoad = handleLoad(async (event: PageServerLoadEvent
   const actor = requireAuth(event);
   const parent = await event.parent();
   const { course, isManager } = parent;
-  const actorRole = await getCoursePermissionRole(course.id, actor);
-  const writable = !course.archived;
-  const canChangeRoles = canManageMembers(actorRole);
-  const viewer = { userId: actor.userId, role: actorRole };
 
-  const [members, bulkAddForm] = await Promise.all([
-    listMembersForCourse(course.id),
+  const [{ actorRole, writable, members }, bulkAddForm] = await Promise.all([
+    listCourseMemberViews(actor, course, isManager),
     superValidate({ handles: "", role: "student" as const }, zod4(bulkAddSchema), {
       errors: false,
     }),
   ]);
 
-  const visibleMembers = members
-    .filter((member) => member.status === "active")
-    .filter((member) => isManager || !member.isPending)
-    .filter((member) => member.userId !== actor.userId || member.role !== "teacher")
-    .map((member) => {
-      const canManage = writable && memberActionDenial(viewer, member, "manage") === null;
-      return {
-        membershipId: member.membershipId,
-        userId: member.userId,
-        name: member.name,
-        username: member.username,
-        image: member.image,
-        email: isManager ? member.email : null,
-        role: member.role,
-        isPending: member.isPending,
-        canRemove: writable && memberActionDenial(viewer, member, "remove") === null,
-        canChangeRole: canManage,
-        canCorrectUsername: member.isPending && canManage,
-        joinedAt: member.joinedAt,
-      };
-    });
-
   return {
-    members: visibleMembers,
+    members: members.filter(
+      (member) => member.userId !== actor.userId || member.role !== "teacher",
+    ),
     canAddMembers: isManager && writable,
-    canChangeRoles,
+    canChangeRoles: canManageMembers(actorRole),
     canAssignTeacher: canAssignCourseRole(actorRole, "teacher"),
     bulkAddForm,
   };

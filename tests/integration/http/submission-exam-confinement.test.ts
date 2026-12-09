@@ -9,7 +9,6 @@ import * as submissionStatusRoute from "../../../apps/web/src/routes/api/submiss
 import * as submissionPendingRoute from "../../../apps/web/src/routes/api/submissions/pending/+server";
 import * as submissionHistoryRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
 import * as submissionPointRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
-import * as submissionRejudgeRoute from "../../../apps/web/src/routes/api/submissions/[id]/rejudge/+server";
 import * as submissionSourceRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
 import * as draftsRoute from "../../../apps/web/src/routes/api/drafts/+server";
 import {
@@ -290,7 +289,7 @@ describe("submission confinement at the real hooks/API boundary", () => {
         path: `/api/submissions/${current.id}/rejudge`,
         method: "POST",
         headers: { origin: "http://localhost:5173" },
-        module: submissionRejudgeRoute,
+        module: {},
         params: { id: current.id },
         user: student,
       }),

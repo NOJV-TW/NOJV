@@ -4,8 +4,6 @@ vi.setConfig({ testTimeout: 30_000 });
 
 import { callRoute } from "./_harness";
 import * as submissions from "../../../apps/web/src/routes/api/[...rest]/+server";
-import * as rejudges from "../../../apps/web/src/routes/api/rejudges/+server";
-import * as overrides from "../../../apps/web/src/routes/api/overrides/+server";
 
 const cases = [
   {
@@ -14,8 +12,8 @@ const cases = [
     module: submissions,
     method: "POST",
   },
-  { name: "POST /api/rejudges", path: "/api/rejudges", module: rejudges, method: "POST" },
-  { name: "POST /api/overrides", path: "/api/overrides", module: overrides, method: "POST" },
+  { name: "POST /api/rejudges", path: "/api/rejudges", module: submissions, method: "POST" },
+  { name: "POST /api/overrides", path: "/api/overrides", module: submissions, method: "POST" },
   {
     name: "POST /api/plagiarism-flags",
     path: "/api/plagiarism-flags",
