@@ -35,3 +35,32 @@ export function initializeGoogleAnalytics(document: Document): () => void {
     if (createdScript) script.remove();
   };
 }
+
+export type AnalyticsConsent = "granted" | "denied";
+
+const ANALYTICS_CONSENT_KEY = "nojv-analytics-consent";
+
+export function readAnalyticsConsent(): AnalyticsConsent | null {
+  try {
+    const raw = localStorage.getItem(ANALYTICS_CONSENT_KEY);
+    return raw === "granted" || raw === "denied" ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function persistAnalyticsConsent(consent: AnalyticsConsent): void {
+  try {
+    localStorage.setItem(ANALYTICS_CONSENT_KEY, consent);
+  } catch {
+    return;
+  }
+}
+
+export function clearAnalyticsConsent(): void {
+  try {
+    localStorage.removeItem(ANALYTICS_CONSENT_KEY);
+  } catch {
+    return;
+  }
+}

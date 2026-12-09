@@ -232,3 +232,13 @@ The 1.4 pass keeps the 1.3 palette and tokens and changes layout only. Assignmen
 - Rejected: a row of four stat tiles under the hero (`StatRail`/`StatTile`, removed); status and draft badges; a per-problem progress bar and allowed languages in the hero; a separate draft-guidance panel under the exam hero; a new palette.
 - Rule: a new draft surface uses the dashed outline and drops the type stripe; do not add a draft badge.
 - Code: `apps/web/src/lib/components/features/coursework/AssessmentHero.svelte`, `HeroStatus.svelte`, `HeroSchedule.svelte`
+
+### UI-24 Google Analytics loads only after the visitor consents
+
+**Decided:** 2026-12 · **Source:** [#690](https://github.com/NOJV-TW/NOJV/pull/690)
+
+No law that applies to NOJV requires a consent prompt, but the privacy policy has to match what the site does, so analytics is opt-in. A slim bar at the bottom of every page asks once; Google Analytics is injected only after Accept. The choice is kept in `localStorage` under `nojv-analytics-consent`, never in a cookie or on the server, and the privacy page has a button that clears it and asks again. Sign-in cookies are essential and are not part of the prompt.
+
+- Rejected: loading Google Analytics for everyone and only disclosing it; removing Google Analytics; a card-style or modal prompt (too prominent); a consent-management library; storing the choice per account.
+- Rule: any new analytics or tracking script loads behind the same consent check, and the privacy policy lists it in the same PR.
+- Code: `apps/web/src/lib/analytics.ts`, `apps/web/src/lib/components/primitives/layout/AnalyticsConsent.svelte`, `tests/component/web/analytics-consent.test.ts`

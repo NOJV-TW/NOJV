@@ -63,7 +63,7 @@ SvelteKit `csrf.checkOrigin` is disabled so `/api/registry/token` can accept the
 - `/api/*` rejects a foreign `Origin`, and outside `/api/auth` requires `X-Requested-With: fetch`.
 - Exempt: `/api/registry/token` (Basic/body credentials, no cookies) and API-token requests on whitelisted routes.
 
-`setSecurityHeaders` sets `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, COOP/COEP/CORP same-origin/`require-corp`/same-origin, a restrictive `Permissions-Policy`, and HSTS in production. CSP (`vite.config.ts`, nonce mode `auto`): `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `form-action 'self'`; `img-src` allows only `self`, `data:`, `blob:`, GitHub/Google avatar hosts and Google Analytics.
+`setSecurityHeaders` sets `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, COOP/COEP/CORP same-origin/`require-corp`/same-origin, a restrictive `Permissions-Policy`, and HSTS in production. CSP (`vite.config.ts`, nonce mode `auto`): `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `form-action 'self'`; `img-src` allows only `self`, `data:`, `blob:`, GitHub/Google avatar hosts and Google Analytics. Google Analytics loads only after the visitor accepts the consent banner (`AnalyticsConsent.svelte`); the choice lives in `localStorage` under `nojv-analytics-consent` and can be reset from the privacy page.
 
 ### Body size
 

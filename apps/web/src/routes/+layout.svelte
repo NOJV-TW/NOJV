@@ -4,14 +4,11 @@
   import ToastProvider from "#lib/components/primitives/ui/ToastProvider.svelte";
   import { beforeNavigate, invalidate, onNavigate } from "$app/navigation";
   import { navigating } from "$app/state";
-  import { onMount } from "svelte";
   import { serverClockNeedsRefresh } from "#lib/utils/datetime.js";
   import { recordExamNavigationAttempt } from "#lib/utils/exam-navigation.js";
-  import { initializeGoogleAnalytics } from "#lib/analytics.js";
+  import AnalyticsConsent from "#lib/components/primitives/layout/AnalyticsConsent.svelte";
 
   let { children } = $props();
-
-  onMount(() => initializeGoogleAnalytics(document));
 
   function refreshClockAfterWake() {
     if (document.visibilityState === "visible" && serverClockNeedsRefresh()) {
@@ -77,6 +74,7 @@
 {@render children()}
 
 <ToastProvider />
+<AnalyticsConsent />
 
 <style>
   .nav-progress {
