@@ -52,7 +52,8 @@ export async function callRoute(opts: CallRouteOptions): Promise<Response> {
   if (
     !["GET", "HEAD", "OPTIONS"].includes(method) &&
     !url.pathname.startsWith("/api/auth") &&
-    !headers.has("x-requested-with")
+    !headers.has("x-requested-with") &&
+    !headers.has("x-nojv-client")
   ) {
     headers.set("x-requested-with", "fetch");
   }

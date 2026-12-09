@@ -55,6 +55,14 @@ export const problemSchema = z.object({
   starterByLanguage: z.record(z.string(), z.string()),
   allowedLanguages: z.array(z.enum(supportedLanguages)),
   bookmarked: z.boolean(),
+  workspaceFiles: z.array(
+    z.object({
+      language: z.string(),
+      path: z.string(),
+      content: z.string(),
+      visibility: z.enum(["editable", "readonly"]),
+    }),
+  ),
 });
 
 const problemRef = z.string().trim().min(1).max(128);

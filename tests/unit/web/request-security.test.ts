@@ -128,6 +128,24 @@ describe("enforceCsrf — /api routes", () => {
     expect(res).toBeNull();
   });
 
+  it("allows a CLI-identified POST without x-requested-with", () => {
+    const res = run({
+      path: "/api/device-authorizations",
+      headers: { "content-type": "application/json", "x-nojv-client": "cli/0.1.0" },
+    });
+    expect(res).toBeNull();
+  });
+
+  it("allows a bearer-authenticated DELETE with no body or content type", () => {
+    const res = run({
+      method: "DELETE",
+      path: "/api/notifications/n1",
+      headers: { "content-type": "text/plain" },
+      apiToken: { userId: "u1" },
+    });
+    expect(res).toBeNull();
+  });
+
   it("blocks a cross-origin POST even with x-requested-with", () => {
     const res = run({
       path: "/api/submissions",

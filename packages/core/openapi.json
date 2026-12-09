@@ -2032,6 +2032,36 @@
                     },
                     "bookmarked": {
                       "type": "boolean"
+                    },
+                    "workspaceFiles": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "language": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "content": {
+                            "type": "string"
+                          },
+                          "visibility": {
+                            "enum": [
+                              "editable",
+                              "readonly"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "language",
+                          "path",
+                          "content",
+                          "visibility"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -2054,7 +2084,8 @@
                     "samples",
                     "starterByLanguage",
                     "allowedLanguages",
-                    "bookmarked"
+                    "bookmarked",
+                    "workspaceFiles"
                   ]
                 }
               }

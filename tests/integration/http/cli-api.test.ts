@@ -135,10 +135,12 @@ describe("CLI credentials on /api", () => {
 describe("device authorization", () => {
   it("issues a credential once the user approves the code", async () => {
     const user = await createTestUser();
+    const anonymous = { "x-nojv-client": "cli/0.1.0" };
     const start = await callRoute({
       path: "/api/device-authorizations",
       method: "POST",
       module: catchAll,
+      headers: anonymous,
       body: { clientName: "nojv CLI on test" },
     });
     expect(start.status).toBe(201);
@@ -154,6 +156,7 @@ describe("device authorization", () => {
         path: "/api/device-authorizations/token",
         method: "POST",
         module: catchAll,
+        headers: anonymous,
         body: { deviceCode: grant.deviceCode },
       });
 

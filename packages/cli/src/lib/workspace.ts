@@ -35,6 +35,7 @@ export interface Workspace {
   context: WorkspaceContext;
   language: WorkspaceLanguage;
   sourceFile: string;
+  editableFiles?: string[];
   timeLimitMs: number;
   memoryLimitMb: number;
   samples: WorkspaceSample[];
