@@ -523,6 +523,11 @@ standard judge image, runner commands and the public `/environment` page
 build when the pinned base image no longer matches the recorded Alpine or
 Node.js version.
 
+Each toolchain is its own image layer, ordered from least to most often
+repinned (OPS-24): tools, C/C++, Rust, Java, Go, Python. A repin re-pulls only
+that layer and the ones after it. The build fails when the manifest lists a
+package the Dockerfile assigns to no layer.
+
 | Component    | Pinned version                                                                                                                                                                                          |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Base OS      | `Alpine Linux 3.24.2`                                                                                                                                                                                   |

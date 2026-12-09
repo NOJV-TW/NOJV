@@ -24,18 +24,62 @@ RUN mkdir -p /judge-toolchain/node_modules/@types \
   && cp -RL "$(pnpm root -w)/typescript" /judge-toolchain/node_modules/typescript \
   && cp -RL "$(pnpm root -w)/@types/node" /judge-toolchain/node_modules/@types/node
 
+FROM node:24.22.1-alpine@sha256:6a1c190e17215d844926b0677f4bf87273ff7d5e54db06d3b5b5863ab0b09a3d AS apk-pins
+
+COPY packages/core/src/judge-environment.json /judge-environment.json
+RUN <<'EOF_PINS' node
+const { mkdirSync, readFileSync, writeFileSync } = require("node:fs");
+const { platform, apkPackages } = require("/judge-environment.json");
+const alpine = readFileSync("/etc/alpine-release", "utf8").trim();
+if (alpine !== platform.version) throw new Error(`Alpine ${alpine} != ${platform.version}`);
+if (process.version !== `v${platform.nodeVersion}`) {
+  throw new Error(`Node ${process.version} != v${platform.nodeVersion}`);
+}
+const layers = {
+  tools: ["bash", "socat"],
+  "c-cpp": ["build-base", "gcc", "g++"],
+  rust: ["rust", "cargo"],
+  java: ["openjdk21-jdk"],
+  go: ["go"],
+  python: ["python3"],
+};
+const unassigned = new Set(Object.keys(apkPackages));
+mkdirSync("/pins");
+for (const [layer, names] of Object.entries(layers)) {
+  const pins = names.map((name) => {
+    if (!unassigned.delete(name)) throw new Error(`${name} is not in apkPackages`);
+    return `${name}=${apkPackages[name]}`;
+  });
+  writeFileSync(`/pins/${layer}`, pins.join(" "));
+}
+if (unassigned.size > 0) {
+  throw new Error(`apkPackages without an image layer: ${[...unassigned].join(", ")}`);
+}
+EOF_PINS
+
 FROM node:24.22.1-alpine@sha256:6a1c190e17215d844926b0677f4bf87273ff7d5e54db06d3b5b5863ab0b09a3d
 
-COPY packages/core/src/judge-environment.json /runner/judge-environment.json
-
-RUN test "$(cat /etc/alpine-release)" = "$(node -p "require('/runner/judge-environment.json').platform.version")" \
-  && test "$(node --version)" = "v$(node -p "require('/runner/judge-environment.json').platform.nodeVersion")" \
-  && apk add --no-cache $(node -e "const { apkPackages } = require('/runner/judge-environment.json'); \
-    process.stdout.write(Object.entries(apkPackages).map(([name, version]) => name + '=' + version).join(' '))") \
-  && addgroup -S sandbox -g 10001 \
+RUN addgroup -S sandbox -g 10001 \
   && adduser -S -D -h /home/sandbox -u 10001 -G sandbox sandbox \
   && mkdir -p /runner /workspace /tmp \
   && chown -R sandbox:sandbox /runner /workspace /tmp /home/sandbox
+
+# One layer per toolchain, least often repinned first: a repin re-pulls only its
+# own layer and the ones after it.
+RUN --mount=type=bind,from=apk-pins,source=/pins/tools,target=/pins \
+  apk add --no-cache $(cat /pins)
+RUN --mount=type=bind,from=apk-pins,source=/pins/c-cpp,target=/pins \
+  apk add --no-cache $(cat /pins)
+RUN --mount=type=bind,from=apk-pins,source=/pins/rust,target=/pins \
+  apk add --no-cache $(cat /pins)
+RUN --mount=type=bind,from=apk-pins,source=/pins/java,target=/pins \
+  apk add --no-cache $(cat /pins)
+RUN --mount=type=bind,from=apk-pins,source=/pins/go,target=/pins \
+  apk add --no-cache $(cat /pins)
+RUN --mount=type=bind,from=apk-pins,source=/pins/python,target=/pins \
+  apk add --no-cache $(cat /pins)
+
+COPY packages/core/src/judge-environment.json /runner/judge-environment.json
 
 COPY apps/sandbox-runner/native/nojv-exec.c /usr/local/src/nojv-exec.c
 RUN gcc -O2 -Wall -Wextra -Werror -o /usr/local/bin/nojv-exec /usr/local/src/nojv-exec.c
