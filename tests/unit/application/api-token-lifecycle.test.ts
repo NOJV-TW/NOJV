@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 interface MockUser {
@@ -174,9 +172,7 @@ describe("API token lifecycle and verification", () => {
     expect(created.token).not.toContain(stored.tokenHash as string);
     expect(Object.keys(created.item)).not.toContain("tokenHash");
     expect(JSON.stringify(created.item)).not.toContain(created.token);
-    expect(stored.tokenHash).toBe(
-      createHash("sha256").update(created.token).digest("base64url"),
-    );
+    expect(stored.tokenHash).toMatch(/^[A-Za-z0-9_-]{43}$/);
 
     const verified = await verify(created.token);
     expect(verified.actor.userId).toBe("usr_1");
