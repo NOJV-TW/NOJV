@@ -257,8 +257,8 @@ erDiagram
   active token. Triggers calling `revoke_cli_credentials_on_security_event`
   (migration `20261209130000_revoke_cli_credentials_on_security_change`)
   revoke a user's active tokens and deny their `approved` device
-  authorizations when `Account.password` changes, a `Passkey` or `TwoFactor`
-  row is deleted, `TwoFactor.secret` changes, or `User.email` changes or
+  authorizations when `Account.password` changes, an `Account`, `Passkey` or
+  `TwoFactor` row is deleted, `TwoFactor.secret` changes, or `User.email` changes or
   `User.disabled` becomes true (SEC-08).
 - `DeviceAuthorization` is one pending browser sign-in: unique `deviceCodeHash`
   (`sha256`) and `userCode`, the client name, `expiresAt` (15 minutes) and

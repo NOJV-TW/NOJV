@@ -50,3 +50,8 @@ CREATE TRIGGER passkey_removal_revokes_cli_credentials
 AFTER DELETE ON "Passkey"
 FOR EACH ROW
 EXECUTE FUNCTION revoke_cli_credentials_on_security_event('userId');
+
+CREATE TRIGGER account_removal_revokes_cli_credentials
+AFTER DELETE ON "Account"
+FOR EACH ROW
+EXECUTE FUNCTION revoke_cli_credentials_on_security_event('userId');

@@ -117,6 +117,13 @@ describe("CLI credentials are revoked by security remediation, not by routine ch
       },
     ],
     [
+      "removing a sign-in method",
+      async (id: string) => {
+        await credentialAccount(id);
+        return () => testPrisma.account.delete({ where: { id: `acc_${id}` } });
+      },
+    ],
+    [
       "changing the email",
       async (id: string) => () =>
         testPrisma.user.update({ where: { id }, data: { email: `${id}-new@nojv.local` } }),

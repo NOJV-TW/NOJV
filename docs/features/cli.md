@@ -59,7 +59,7 @@ Not in the CLI, each for the reason recorded in UI-25: taking an exam, taking pa
 - Given a token created under Account → CLI sign-ins, when the user runs `nojv auth login --with-token` with the token on stdin (or `--token <token>`), then the CLI verifies it with `GET /api/me` and stores it.
 - Given a successful sign-in, then the CLI writes the profile (server origin, token, username) to `credentials.json` in `NOJV_CONFIG_DIR`, else `%APPDATA%\nojv` on Windows, else `$XDG_CONFIG_HOME/nojv` or `~/.config/nojv`, with the directory mode `0700` and the file mode `0600`.
 - Given several profiles (`--profile <name>` or `NOJV_PROFILE`, default `default`), when a command runs, then the server is `--url`, else `NOJV_URL`, else the profile's server, else `https://nojv.tw`; the stored token is sent only when that server's origin equals the profile's; `NOJV_TOKEN` overrides the stored token. A server that is not `https`, other than `http` on `localhost`, `127.0.0.1` or `[::1]`, is refused with exit 2.
-- Given `nojv auth logout`, then the local profile is removed and the server-side credential stays valid until it expires, is revoked on the account page, or the owner changes their password or email, removes a factor or resets TOTP, or the account is disabled (each revokes every credential, SEC-08).
+- Given `nojv auth logout`, then the local profile is removed and the server-side credential stays valid until it expires, is revoked on the account page, or the owner changes their password or email, removes a factor or sign-in method or resets TOTP, or the account is disabled (each revokes every credential, SEC-08).
 
 ### Requests with a credential
 
