@@ -43,7 +43,7 @@
 
 <PageContainer class="space-y-6">
   {#if canCreate}
-    <div class="animate-in animate-in-1 flex justify-end">
+    <div class="flex justify-end">
       <Button href={`/courses/${courseId}/assignments/new`}>
         <Plus aria-hidden="true" class="h-4 w-4" />
         {m.courseAssignments_createNew()}
@@ -53,12 +53,12 @@
 
   {#if assignments.length === 0}
     <div
-      class="animate-in animate-in-2 rounded-xl border border-dashed border-border-strong bg-[color:var(--color-panel)]/60 px-8 py-12 text-center text-body-sm text-muted-foreground"
+      class="rounded-xl border border-dashed border-border-strong bg-[color:var(--color-panel)]/60 px-8 py-12 text-center text-body-sm text-muted-foreground"
     >
       {m.courseAssignments_empty()}
     </div>
   {:else}
-    <div class="animate-in animate-in-2 space-y-8">
+    <div class="space-y-8">
       {#each groups as g (g.key)}
         <section>
           <AssessmentGroupHeading label={g.label} status={g.key} count={g.items.length} />
@@ -67,7 +67,6 @@
               <AssignmentCard
                 assignment={{ ...assignment, courseId, courseTitle: "" }}
                 showStatusIcon={false}
-                delay={i * 60}
               />
             {/each}
           </div>

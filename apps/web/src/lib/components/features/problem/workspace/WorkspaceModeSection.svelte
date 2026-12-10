@@ -35,7 +35,7 @@
     {#each options as option (option.id)}
       <button
         type="button"
-        class="flex flex-col items-start gap-1 rounded-lg border p-1 text-left transition-[transform,box-shadow,background-color,border-color] duration-fast ease-out-soft hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 {mode ===
+        class="flex flex-col items-start gap-1 rounded-lg border p-1 text-left transition-[box-shadow,background-color,border-color] duration-fast ease-out-soft disabled:cursor-not-allowed disabled:opacity-60 {mode ===
         option.id
           ? 'border-primary bg-primary/5 shadow-rest'
           : 'border-border bg-[color:var(--color-panel)] hover:border-primary/50'}"

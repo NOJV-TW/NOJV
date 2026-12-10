@@ -394,7 +394,7 @@
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translate3d(0, 18px, 0);
+    transform: translate3d(0, 8px, 0);
   }
 }
 
@@ -630,7 +630,10 @@
 }
 
 .fade-up {
-  animation: fade-up 700ms var(--ease-out-soft) both;
+  animation: fade-up var(--duration-slow) var(--ease-out-soft) both;
+}
+:root[data-navigated] .fade-up {
+  animation: none;
 }
 
 .live-dot {

@@ -16,7 +16,7 @@
   }
 </script>
 
-<PageContainer class="animate-in animate-in-2 space-y-5">
+<PageContainer class="space-y-5">
   <div>
     <h1 class="text-title-lg font-semibold">{m.navigation_exams()}</h1>
     <p class="mt-1 text-body-sm text-muted-foreground">{m.admin_contentExamsDescription()}</p>
@@ -35,7 +35,6 @@
           status={pillStatus(exam.status)}
           startsAt={exam.startsAt}
           endsAt={exam.endsAt}
-          delay={index * 30}
         />
       {/each}
     </div>

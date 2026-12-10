@@ -109,7 +109,7 @@
 </script>
 
 <PageContainer class="space-y-4">
-  <header class="animate-in flex flex-wrap items-start justify-between gap-3">
+  <header class="flex flex-wrap items-start justify-between gap-3">
     <div class="space-y-1">
       <h1 class="text-title-lg font-semibold">{m.admin_registry_title()}</h1>
       <p class="text-caption text-muted-foreground">{m.admin_registry_subtitle()}</p>

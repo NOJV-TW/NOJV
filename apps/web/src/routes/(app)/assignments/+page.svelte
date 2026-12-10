@@ -102,7 +102,7 @@
             <AssessmentGroupHeading label={g.label} status={g.key} />
             <div class="grid gap-2">
               {#each g.items as assignment, i (assignment.id)}
-                <AssignmentCard {assignment} showStatusIcon={false} delay={i * 60} />
+                <AssignmentCard {assignment} showStatusIcon={false} />
               {/each}
             </div>
           </section>
@@ -111,7 +111,7 @@
     {:else}
       <div class="grid gap-2">
         {#each assignments as assignment, i (assignment.id)}
-          <AssignmentCard {assignment} delay={i * 60} />
+          <AssignmentCard {assignment} />
         {/each}
       </div>
     {/if}

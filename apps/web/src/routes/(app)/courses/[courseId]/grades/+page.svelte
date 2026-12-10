@@ -95,7 +95,7 @@
 {/snippet}
 
 <PageContainer class="space-y-6">
-  <section data-slot="course-gradebook" class="animate-in animate-in-1 space-y-4">
+  <section data-slot="course-gradebook" class="space-y-4">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <h2 class="text-title font-medium leading-tight">

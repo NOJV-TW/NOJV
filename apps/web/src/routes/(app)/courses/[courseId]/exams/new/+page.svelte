@@ -71,7 +71,7 @@
     <p class="text-body-sm text-success">{$formMessage.text}</p>
   {/if}
 
-  <form method="POST" use:enhance class="animate-in animate-in-1 space-y-5">
+  <form method="POST" use:enhance class="space-y-5">
     <FormError message={$formMessage?.kind === "error" ? $formMessage.text : null} />
 
     <input type="hidden" name="courseId" value={$form.courseId} />

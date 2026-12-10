@@ -50,7 +50,7 @@
   <PageHeader title={m.navigation_courses()} />
 
   <FilterTabs
-    class="animate-in animate-in-1 mb-6"
+    class="mb-6"
     tabs={[
       { key: "enrolled", label: m.courses_tabEnrolled(), count: tabCounts.enrolled },
       {
@@ -74,7 +74,7 @@
 
   {#if visibleCourses.length === 0}
     {#if activeTab === "enrolled"}
-      <div class="animate-in animate-in-2">
+      <div>
         <EmptyState
           icon={GraduationCap}
           title={m.courses_emptyEnrolledTitle()}
@@ -84,7 +84,7 @@
         />
       </div>
     {:else if data.canCreate}
-      <div class="animate-in animate-in-2" data-tour="courses-create">
+      <div data-tour="courses-create">
         <EmptyState
           variant="onboarding"
           icon={BookOpen}
@@ -99,7 +99,7 @@
         />
       </div>
     {:else}
-      <div class="animate-in animate-in-2">
+      <div>
         <EmptyState
           icon={BookOpen}
           title={m.courses_emptyManagingTitle()}
@@ -108,7 +108,7 @@
       </div>
     {/if}
   {:else}
-    <div class="animate-in animate-in-2 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
       {#each visibleCourses as course (course.id)}
         <a
           href={`/courses/${course.id}`}

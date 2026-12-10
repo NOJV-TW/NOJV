@@ -271,7 +271,7 @@
             {m.common_cancel()}
           </button>
           <button
-            class="inline-flex items-center justify-center rounded-full bg-warning px-5 py-2.5 text-body-sm font-semibold text-white transition-[transform,box-shadow,background-color] duration-fast ease-out-soft hover:-translate-y-0.5 hover:bg-warning/90 disabled:cursor-not-allowed disabled:opacity-50"
+            class="inline-flex items-center justify-center rounded-full bg-warning px-5 py-2.5 text-body-sm font-semibold text-white transition-[box-shadow,background-color] duration-fast ease-out-soft hover:bg-warning/90 disabled:cursor-not-allowed disabled:opacity-50"
             type="button"
             disabled={converting || convertConfirmText !== "CONVERT"}
             onclick={submitConvert}

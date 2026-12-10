@@ -16,7 +16,7 @@
   }
 </script>
 
-<PageContainer class="animate-in animate-in-2 space-y-5">
+<PageContainer class="space-y-5">
   <div>
     <h1 class="text-title-lg font-semibold">{m.navigation_assignments()}</h1>
     <p class="mt-1 text-body-sm text-muted-foreground">
@@ -37,7 +37,6 @@
           status={pillStatus(assignment.status)}
           startsAt={assignment.opensAt}
           endsAt={assignment.closesAt}
-          delay={index * 30}
         />
       {/each}
     </div>

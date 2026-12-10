@@ -109,7 +109,7 @@
 <header
   class={cn(
     "app-nav z-[var(--z-sticky)] w-full border-b",
-    immersive ? "relative" : "sticky top-0 animate-[fade-up_500ms_var(--ease-out-soft)_both]",
+    immersive ? "relative" : "sticky top-0",
   )}
   style="
     background: var(--nav-bg);

@@ -2,7 +2,7 @@
   import { prefersReducedMotion } from "svelte/motion";
   import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "@lucide/svelte";
   import { fade, fly } from "svelte/transition";
-  import { cubicOut } from "svelte/easing";
+  import { duration, easeOutSoft } from "#lib/utils/motion.js";
   import { cn } from "#lib/utils/css.js";
   import { m } from "#lib/paraglide/messages.js";
   import { toasts, type Toast, type ToastType } from "#lib/stores/toast.js";
@@ -47,8 +47,8 @@
     )}
     role={isError ? "alert" : "status"}
     aria-live={isError ? "assertive" : "polite"}
-    in:fade|global={{ duration: 160 }}
-    out:fade|global={{ duration: 100 }}
+    in:fade|global={{ duration: duration.fast }}
+    out:fade|global={{ duration: duration.instant }}
   >
     {@render body()}
   </div>
@@ -59,8 +59,8 @@
     )}
     role={isError ? "alert" : "status"}
     aria-live={isError ? "assertive" : "polite"}
-    in:fly|global={{ x: 24, duration: 240, easing: cubicOut }}
-    out:fly|global={{ x: 24, duration: 180, easing: cubicOut }}
+    in:fly|global={{ x: 24, duration: duration.normal, easing: easeOutSoft }}
+    out:fly|global={{ x: 24, duration: duration.fast, easing: easeOutSoft }}
   >
     {@render body()}
   </div>

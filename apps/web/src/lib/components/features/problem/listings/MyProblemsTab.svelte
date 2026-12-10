@@ -148,7 +148,7 @@
       </button>
     {/each}
     <button
-      class="ml-auto inline-flex items-center justify-center rounded-full border border-border bg-[color:var(--color-panel)] p-1.5 text-muted-foreground transition-[transform,box-shadow,background-color,color] duration-fast ease-out-soft hover:-translate-y-0.5 hover:bg-accent hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+      class="ml-auto inline-flex items-center justify-center rounded-full border border-border bg-[color:var(--color-panel)] p-1.5 text-muted-foreground transition-[box-shadow,background-color,color] duration-fast ease-out-soft hover:bg-accent hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
       onclick={toggleSort}
       type="button"
       aria-label={sortDirection === "asc" ? m.problems_sortAsc() : m.problems_sortDesc()}
@@ -161,7 +161,7 @@
       {/if}
     </button>
     <button
-      class="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1.5 text-caption font-semibold text-primary transition-[transform,box-shadow,background-color] duration-fast ease-out-soft hover:-translate-y-0.5 hover:bg-primary/15 pointer-coarse:min-h-11"
+      class="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1.5 text-caption font-semibold text-primary transition-[box-shadow,background-color] duration-fast ease-out-soft hover:bg-primary/15 pointer-coarse:min-h-11"
       aria-pressed={showMineCardTags}
       onclick={() => {
         showMineCardTags = !showMineCardTags;

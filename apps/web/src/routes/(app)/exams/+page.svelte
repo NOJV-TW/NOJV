@@ -92,7 +92,7 @@
             <AssessmentGroupHeading label={g.label} status={g.key} />
             <div class="grid gap-2">
               {#each g.items as exam, i (exam.id)}
-                <ExamRow {exam} showStatusIcon={false} delay={i * 80} />
+                <ExamRow {exam} showStatusIcon={false} />
               {/each}
             </div>
           </section>
@@ -101,7 +101,7 @@
     {:else}
       <div class="grid gap-2">
         {#each sorted as exam, i (exam.id)}
-          <ExamRow {exam} delay={i * 80} />
+          <ExamRow {exam} />
         {/each}
       </div>
     {/if}

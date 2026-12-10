@@ -96,7 +96,6 @@
             showStatusIcon={currentTab !== "all"}
             score={c.raw.score}
             totalPoints={c.raw.totalPoints}
-            delay={i * 80}
           />
         {/each}
       </div>
@@ -114,7 +113,6 @@
             showStatusIcon={currentTab !== "all"}
             score={c.raw.score}
             totalPoints={c.raw.totalPoints}
-            delay={i * 60}
           />
         {/each}
       </div>

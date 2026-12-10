@@ -108,7 +108,7 @@
   {/if}
 
   <Tooltip.Provider delayDuration={200}>
-    <div class="animate-in animate-in-3 overflow-x-auto">
+    <div class="overflow-x-auto">
       <table class="w-full text-body-sm" aria-label={m.members_title()}>
         <thead class="font-mono text-micro uppercase tracking-wider text-muted-foreground">
           <tr>

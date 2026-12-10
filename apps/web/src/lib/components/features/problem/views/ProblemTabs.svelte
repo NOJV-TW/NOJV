@@ -127,10 +127,10 @@
 <div class="flex flex-col gap-6">
   <div class="flex flex-wrap items-center gap-2">
     <a
-      class="rounded-full border px-4 py-2 text-body-sm font-medium transition-[transform,box-shadow,background-color] duration-fast ease-out-soft {tab ===
+      class="rounded-full border px-4 py-2 text-body-sm font-medium transition-[box-shadow,background-color] duration-fast ease-out-soft {tab ===
       'public'
         ? 'border-primary bg-primary text-white'
-        : 'border-border hover:-translate-y-0.5 hover:bg-[color:var(--color-panel)]'}"
+        : 'border-border hover:bg-[color:var(--color-panel)]'}"
       href={tabHref("public")}
       aria-current={tab === "public" ? "page" : undefined}
     >
@@ -138,10 +138,10 @@
     </a>
     {#if showCreate}
       <a
-        class="rounded-full border px-4 py-2 text-body-sm font-medium transition-[transform,box-shadow,background-color] duration-fast ease-out-soft {tab ===
+        class="rounded-full border px-4 py-2 text-body-sm font-medium transition-[box-shadow,background-color] duration-fast ease-out-soft {tab ===
         'mine'
           ? 'border-primary bg-primary text-white'
-          : 'border-border hover:-translate-y-0.5 hover:bg-[color:var(--color-panel)]'}"
+          : 'border-border hover:bg-[color:var(--color-panel)]'}"
         href={tabHref("mine")}
         aria-current={tab === "mine" ? "page" : undefined}
         data-tour="problems-mine"
@@ -151,10 +151,10 @@
     {/if}
     {#if isAdmin}
       <a
-        class="rounded-full border px-4 py-2 text-body-sm font-medium transition-[transform,box-shadow,background-color] duration-fast ease-out-soft {tab ===
+        class="rounded-full border px-4 py-2 text-body-sm font-medium transition-[box-shadow,background-color] duration-fast ease-out-soft {tab ===
         'all'
           ? 'border-primary bg-primary text-white'
-          : 'border-border hover:-translate-y-0.5 hover:bg-[color:var(--color-panel)]'}"
+          : 'border-border hover:bg-[color:var(--color-panel)]'}"
         href={tabHref("all")}
         aria-current={tab === "all" ? "page" : undefined}
       >

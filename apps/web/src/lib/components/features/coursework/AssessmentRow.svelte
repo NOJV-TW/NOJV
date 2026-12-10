@@ -22,7 +22,6 @@
     foot?: Snippet;
     footLabel?: string | undefined;
     showStatusIcon?: boolean;
-    delay?: number;
     class?: string;
   }
 
@@ -40,7 +39,6 @@
     foot,
     footLabel,
     showStatusIcon = true,
-    delay = 0,
     class: className,
   }: Props = $props();
 
@@ -100,7 +98,6 @@
       : "glass",
     className,
   )}
-  style="animation-delay: {delay}ms;"
 >
   {#if status !== "draft"}
     <span

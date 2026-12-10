@@ -35,7 +35,7 @@
       <X aria-hidden="true" class="size-4" />
     </button>
     <button
-      class="rounded-full bg-success px-4 py-1.5 text-body-sm font-semibold text-white transition-[transform,box-shadow,background-color] duration-fast ease-out-soft hover:-translate-y-0.5 hover:bg-success/90 disabled:cursor-not-allowed disabled:opacity-60"
+      class="rounded-full bg-success px-4 py-1.5 text-body-sm font-semibold text-white transition-[box-shadow,background-color] duration-fast ease-out-soft hover:bg-success/90 disabled:cursor-not-allowed disabled:opacity-60"
       disabled={!staged || isSubmitting}
       onclick={onSubmit}
       type="button"
