@@ -63,6 +63,7 @@ async function assertProblemContextAllowed(
       if (membership?.status !== "active") {
         throw new ForbiddenError("You are not a member of this course.");
       }
+      if (exam.status !== "published") throw new NotFoundError("Exam not found.");
       if (activeExamSession?.examId !== context.examId) {
         throw new ForbiddenError("An active session for this exam is required.");
       }
@@ -74,7 +75,6 @@ async function assertProblemContextAllowed(
         now,
       });
       if (!gate.ok) throw new ForbiddenError(`Access blocked: exam ${gate.reason}.`);
-      if (exam.status !== "published") throw new NotFoundError("Exam not found.");
       if (now >= exam.endsAt) throw new ForbiddenError("Exam has ended.");
       if (!(await examProblemRepo.exists(exam.id, problemId))) {
         throw new ForbiddenError("This problem is not part of the exam.");

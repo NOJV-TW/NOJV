@@ -131,6 +131,13 @@ describe("course-scoped resources answer 403 to non-members (WEB-10)", () => {
     }
     await expect(
       codeDraftDomain.listCodeDrafts(
+        f.student,
+        { context: { type: "exam", examId: f.draftExam.id }, problemId: f.problem.id },
+        "127.0.0.1",
+      ),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    await expect(
+      codeDraftDomain.listCodeDrafts(
         f.outsider,
         { context: { type: "exam", examId: "missing" }, problemId: f.problem.id },
         "127.0.0.1",
