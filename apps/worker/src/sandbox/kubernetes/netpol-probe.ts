@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { setTimeout as delay } from "node:timers/promises";
 
 import type * as k8s from "@kubernetes/client-node";
 
@@ -319,7 +320,7 @@ async function runProbe(
 ): Promise<ProbeOutcome> {
   const podName = netpolProbePodName();
   const now = deps.now ?? (() => Date.now());
-  const sleep = deps.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
+  const sleep = deps.sleep ?? delay;
 
   await deleteProbeResources(namespace, deps);
   try {

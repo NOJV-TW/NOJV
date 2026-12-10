@@ -135,6 +135,7 @@ export default defineConfig({
           },
           include: ["tests/component/**/*.test.ts"],
           environment: "jsdom",
+          setupFiles: ["tests/setup/component-setup.ts"],
         },
       },
       {

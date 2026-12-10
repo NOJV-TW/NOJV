@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { downloadBlob } from "#lib/utils/download.js";
   import { Download } from "@lucide/svelte";
   import { buildGradebookCsv } from "@nojv/core";
   import { m } from "#lib/paraglide/messages.js";
@@ -72,15 +73,7 @@
       total: m.courseGradebook_total(),
       problem: (n) => m.courseGradebook_problemOrdinal({ n }),
     });
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `course-${data.course.id}-grades.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    downloadBlob([csv], `course-${data.course.id}-grades.csv`, "text/csv;charset=utf-8");
   }
 </script>
 

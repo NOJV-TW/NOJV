@@ -28,10 +28,10 @@ export const gradebookCsvEnglishLabels: GradebookCsvLabels = {
   problem: (ordinal) => `P${String(ordinal)}`,
 };
 
-function csvEscape(value: string | number): string {
-  const s =
-    typeof value === "string" && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
-  return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+export function csvEscape(value: string | number): string {
+  let text = String(value);
+  if (typeof value === "string" && /^\s*[=+@-]/u.test(text)) text = `'${text}`;
+  return /[",\r\n]/u.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
 export function buildGradebookCsv(

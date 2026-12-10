@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { prefersReducedMotion } from "svelte/motion";
   import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "@lucide/svelte";
   import { fade, fly } from "svelte/transition";
   import { cubicOut } from "svelte/easing";
@@ -29,18 +30,6 @@
   const Icon = $derived(icons[toast.type]);
   const isError = $derived(toast.type === "error");
 
-  let prefersReducedMotion = $state(false);
-  $effect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    prefersReducedMotion = mq.matches;
-    const handler = (e: MediaQueryListEvent) => {
-      prefersReducedMotion = e.matches;
-    };
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  });
-
   async function handleUndo() {
     if (!toast.undo) return;
     try {
@@ -51,7 +40,7 @@
   }
 </script>
 
-{#if prefersReducedMotion}
+{#if prefersReducedMotion.current}
   <div
     class={cn(
       "pointer-events-auto flex min-w-[280px] max-w-[420px] items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 shadow-hover backdrop-blur-sm",

@@ -18,6 +18,7 @@
 </script>
 
 <script lang="ts">
+  import { prefersReducedMotion } from "svelte/motion";
   import { onMount, untrack } from "svelte";
   import { flip } from "svelte/animate";
   import { cubicOut } from "svelte/easing";
@@ -137,18 +138,6 @@
       ? `linear-gradient(color-mix(in oklab, var(--primary) 8%, transparent), color-mix(in oklab, var(--primary) 8%, transparent)), ${base}`
       : base;
   }
-
-  let prefersReducedMotion = $state(false);
-  $effect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    prefersReducedMotion = mq.matches;
-    const handler = (e: MediaQueryListEvent) => {
-      prefersReducedMotion = e.matches;
-    };
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  });
 
   let selectedChartUserId = $state<string | null>(null);
 
@@ -306,7 +295,10 @@
           <tbody class="divide-y" style="border-color: var(--border-subtle);">
             {#each displayEntries as r (r.username)}
               <tr
-                animate:flip={{ duration: prefersReducedMotion ? 0 : 320, easing: cubicOut }}
+                animate:flip={{
+                  duration: prefersReducedMotion.current ? 0 : 320,
+                  easing: cubicOut,
+                }}
                 class="transition-colors {r.userId === myRow?.userId
                   ? rankPulse
                     ? 'motion-safe:animate-[pulse-soft_0.7s_ease-in-out]'
@@ -413,7 +405,10 @@
           <tbody class="divide-y" style="border-color: var(--border-subtle);">
             {#each displayEntries as r (r.username)}
               <tr
-                animate:flip={{ duration: prefersReducedMotion ? 0 : 320, easing: cubicOut }}
+                animate:flip={{
+                  duration: prefersReducedMotion.current ? 0 : 320,
+                  easing: cubicOut,
+                }}
                 class="transition-colors {r.userId === myRow?.userId
                   ? rankPulse
                     ? 'motion-safe:animate-[pulse-soft_0.7s_ease-in-out]'

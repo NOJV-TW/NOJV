@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { downloadBlob } from "#lib/utils/download.js";
   import SubmissionId from "#lib/components/features/submission/SubmissionId.svelte";
   import { Download } from "@lucide/svelte";
   import { m } from "#lib/paraglide/messages.js";
@@ -127,15 +128,7 @@
 
   function handleDownload() {
     const ext = downloadExtension[submission.language] ?? "txt";
-    const blob = new Blob([sourceCode], { type: "text/plain" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `submission-${submission.id}.${ext}`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadBlob([sourceCode], `submission-${submission.id}.${ext}`, "text/plain");
   }
 </script>
 

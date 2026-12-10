@@ -89,7 +89,7 @@ test("first login and later password plus TOTP login lead directly to /admin", a
   ).trim();
   expect(secret).not.toBe("");
   expect(backupCode).not.toBe("");
-  const setupCode = currentTotp(secret);
+  const setupCode = await currentTotp(secret);
   await page.locator('input[type="checkbox"]').check();
   await page.getByLabel("Confirm new authenticator setup").fill(setupCode);
   await page.getByRole("button", { name: "Confirm and finish setup" }).click();

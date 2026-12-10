@@ -51,7 +51,7 @@ describe("pending TOTP enrollment", () => {
     const secret = new URL(pending!.totpURI).searchParams.get("secret");
     expect(secret).not.toBeNull();
     await expect(
-      confirmPendingTotp(sessionId, proof, currentTotp(secret!)),
+      confirmPendingTotp(sessionId, proof, await currentTotp(secret!)),
     ).resolves.toMatchObject({ ok: true, state: { hasTotp: true } });
     const factors = await testPrisma.twoFactor.findMany({ where: { userId: user.id } });
     expect(factors).toHaveLength(1);
@@ -67,7 +67,9 @@ describe("pending TOTP enrollment", () => {
     const pending = await startPendingTotp(sessionId, proof, user.email);
     const secret = new URL(pending!.totpURI).searchParams.get("secret")!;
     await testPrisma.user.update({ where: { id: user.id }, data: { disabled: true } });
-    await expect(confirmPendingTotp(sessionId, proof, currentTotp(secret))).resolves.toEqual({
+    await expect(
+      confirmPendingTotp(sessionId, proof, await currentTotp(secret)),
+    ).resolves.toEqual({
       ok: false,
       reason: "stale",
     });

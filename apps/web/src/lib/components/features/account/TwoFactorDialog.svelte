@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { downloadBlob } from "#lib/utils/download.js";
   import QRCode from "qrcode";
   import { enhance } from "$app/forms";
   import { refreshAll } from "$app/navigation";
@@ -36,17 +37,11 @@
   }
 
   function downloadBackupCodes() {
-    const blob = new Blob([backupCodes.join("\n") + "\n"], {
-      type: "text/plain;charset=utf-8",
-    });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "nojv-backup-codes.txt";
-    document.body.append(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
+    downloadBlob(
+      [backupCodes.join("\n") + "\n"],
+      "nojv-backup-codes.txt",
+      "text/plain;charset=utf-8",
+    );
   }
 
   async function showEnrollment(data: Record<string, unknown>) {

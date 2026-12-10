@@ -4,12 +4,6 @@ import { parseRelativePath } from "@nojv/core";
 
 import { getStorageEnv } from "./env";
 
-let cachedBucket: string | undefined;
-function BUCKET(): string {
-  cachedBucket ??= getStorageEnv().S3_BUCKET;
-  return cachedBucket;
-}
-
 function avatarKey(userId: string, filename: string): string {
   const parsed = parseRelativePath(filename);
   if (parsed.includes("/") || !parsed.endsWith(".webp")) {
@@ -25,17 +19,12 @@ export async function downloadUserAvatar(
 ): Promise<Buffer> {
   const response = await client.send(
     new GetObjectCommand({
-      Bucket: BUCKET(),
+      Bucket: getStorageEnv().S3_BUCKET,
       Key: avatarKey(userId, filename),
     }),
   );
-  const body = response.Body;
-  if (!body) {
+  if (!response.Body) {
     throw new Error(`No body returned for avatar ${userId}`);
   }
-  const chunks: Uint8Array[] = [];
-  for await (const chunk of body as AsyncIterable<Uint8Array>) {
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks);
+  return Buffer.from(await response.Body.transformToByteArray());
 }

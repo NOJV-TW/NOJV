@@ -1,9 +1,9 @@
-import { createHmac } from "node:crypto";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { currentTotp } from "../../e2e/_two-factor";
 import { createTestUser, testPrisma } from "../../fixtures/factories";
 import { callRoute } from "./_harness";
 import { getAuth } from "#lib/auth.server.js";
@@ -43,33 +43,6 @@ function cookieHeader(response: Response): string {
     else cookies.set(name, pair.slice(separator + 1));
   }
   return [...cookies].map(([name, value]) => `${name}=${value}`).join("; ");
-}
-
-function base32Decode(input: string): Buffer {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  let bits = "";
-  for (const character of input.replace(/=+$/, "").toUpperCase()) {
-    const index = alphabet.indexOf(character);
-    if (index >= 0) bits += index.toString(2).padStart(5, "0");
-  }
-  const bytes: number[] = [];
-  for (let index = 0; index + 8 <= bits.length; index += 8) {
-    bytes.push(Number.parseInt(bits.slice(index, index + 8), 2));
-  }
-  return Buffer.from(bytes);
-}
-
-function currentTotp(secret: string): string {
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
-  const hmac = createHmac("sha1", base32Decode(secret)).update(counter).digest();
-  const offset = hmac[hmac.length - 1]! & 0x0f;
-  const code =
-    ((hmac[offset]! & 0x7f) << 24) |
-    ((hmac[offset + 1]! & 0xff) << 16) |
-    ((hmac[offset + 2]! & 0xff) << 8) |
-    (hmac[offset + 3]! & 0xff);
-  return (code % 1_000_000).toString().padStart(6, "0");
 }
 
 async function createSignedInCredentialUser(
@@ -139,7 +112,7 @@ describe("Better Auth factor-mutation route gate", () => {
       method: "POST",
       module: authRoute,
       headers: { cookie },
-      body: { code: currentTotp(secret!) },
+      body: { code: await currentTotp(secret!) },
     });
 
     expect(response.status).toBe(403);
@@ -183,9 +156,9 @@ describe("Better Auth factor-mutation route gate", () => {
     const enrollment = await beginTrustedEnrollment(cookie, password);
     const secret = new URL(enrollment.totpURI).searchParams.get("secret");
     expect(secret).not.toBeNull();
-    await runInternalFactorMutation(factorMutationPath.verifyTotp, () =>
+    await runInternalFactorMutation(factorMutationPath.verifyTotp, async () =>
       getAuth().api.verifyTOTP({
-        body: { code: currentTotp(secret!) },
+        body: { code: await currentTotp(secret!) },
         headers: new Headers({ cookie }),
       }),
     );
@@ -208,7 +181,7 @@ describe("Better Auth factor-mutation route gate", () => {
       method: "POST",
       module: authRoute,
       headers: { cookie: temporaryCookie },
-      body: { code: currentTotp(secret!) },
+      body: { code: await currentTotp(secret!) },
     });
 
     expect(verification.status).toBe(200);
@@ -242,7 +215,7 @@ describe("admin authentication regression checks", () => {
   it("never grants admin MFA for an incorrect or replayed authenticated TOTP", async () => {
     const account = await enrolledAdmin();
     const proof = securityGenerationProof(account.user);
-    const code = currentTotp(account.secret);
+    const code = await currentTotp(account.secret);
     const wrongCode = `${(Number(code[0]) + 1) % 10}${code.slice(1)}`;
     await clearVerifiedSessionProofs(account.sessionId);
     await expect(
@@ -310,7 +283,7 @@ describe("admin authentication regression checks", () => {
       method: "POST",
       module: authRoute,
       headers: { cookie },
-      body: { code: currentTotp(account.secret) },
+      body: { code: await currentTotp(account.secret) },
     });
     expect(verification.status).toBe(200);
     await expect(pendingRegularAdminSignIn(headers)).resolves.toBeNull();
