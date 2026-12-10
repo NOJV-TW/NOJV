@@ -1,7 +1,9 @@
 <script lang="ts">
   import { m } from "#lib/paraglide/messages.js";
   import type { ProblemDetail } from "#lib/types/index.js";
+  import { onDestroy } from "svelte";
   import MonacoScriptEditor from "#lib/components/primitives/ui/MonacoScriptEditor.svelte";
+  import { createDocumentMouseDrag } from "./editor-bindings";
 
   type WorkspaceFile = ProblemDetail["workspaceFiles"][number];
 
@@ -21,35 +23,34 @@
   let layoutContainer: HTMLDivElement | null = $state(null);
   let isResizing = $state(false);
 
-  function startFilesResize(e: MouseEvent) {
-    e.preventDefault();
-    const container = layoutContainer;
-    if (!container) return;
+  let containerWidth = $state(0);
+  let maxFilesWidth = $derived(Math.max(120, containerWidth * 0.7));
 
-    const onMove = (ev: MouseEvent) => {
-      const rect = container.getBoundingClientRect();
-      const next = ev.clientX - rect.left;
-      filesWidth = Math.max(120, Math.min(rect.width * 0.7, next));
-    };
-    const onUp = () => {
-      document.removeEventListener("mousemove", onMove);
-      document.removeEventListener("mouseup", onUp);
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-      isResizing = false;
-    };
-
-    isResizing = true;
-    document.body.style.cursor = "col-resize";
-    document.body.style.userSelect = "none";
-    document.addEventListener("mousemove", onMove);
-    document.addEventListener("mouseup", onUp);
+  function clampFilesWidth(next: number): number {
+    return Math.max(120, Math.min(maxFilesWidth, next));
   }
+
+  const filesDrag = createDocumentMouseDrag({
+    cursor: "col-resize",
+    onStart: () => (isResizing = true),
+    onEnd: () => (isResizing = false),
+    onMove: (ev) => {
+      const container = layoutContainer;
+      if (!container) return;
+      filesWidth = clampFilesWidth(ev.clientX - container.getBoundingClientRect().left);
+    },
+  });
+
+  onDestroy(filesDrag.dispose);
 
   let selectedFile = $derived<WorkspaceFile | undefined>(files[selectedIndex]);
 </script>
 
-<div bind:this={layoutContainer} class="absolute inset-0 flex">
+<div
+  bind:this={layoutContainer}
+  bind:clientWidth={containerWidth}
+  class="absolute inset-0 flex"
+>
   <aside
     class="shrink-0 overflow-y-auto bg-[color:var(--color-panel)] p-2"
     style="width: {filesWidth}px"
@@ -93,11 +94,14 @@
     role="separator"
     aria-orientation="vertical"
     aria-label={m.common_resizeFilesPanel()}
+    aria-valuemin={120}
+    aria-valuemax={Math.round(maxFilesWidth)}
+    aria-valuenow={Math.round(filesWidth)}
     tabindex="0"
-    onmousedown={startFilesResize}
+    onmousedown={filesDrag.start}
     onkeydown={(e) => {
-      if (e.key === "ArrowLeft") filesWidth = Math.max(120, filesWidth - 16);
-      if (e.key === "ArrowRight") filesWidth = Math.min(600, filesWidth + 16);
+      if (e.key === "ArrowLeft") filesWidth = clampFilesWidth(filesWidth - 16);
+      if (e.key === "ArrowRight") filesWidth = clampFilesWidth(filesWidth + 16);
     }}
   >
     <span

@@ -52,6 +52,7 @@
   );
 
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => () => clearTimeout(searchTimer));
   let searchValue = $state("");
   $effect(() => {
     searchValue = search;

@@ -12,10 +12,10 @@ import { toasts } from "./toast";
 
 let eventSource: EventSource | null = null;
 const listeners = new Map<string, Set<(data: SSEEvent) => void>>();
-const submissionVerdictWatchers = new Map<string, Set<(verdict: string) => void>>();
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let reconnectAttempts = 0;
 let recoveryListenersRegistered = false;
+let wanted = false;
 
 const clarificationSubs = new Map<string, number>();
 
@@ -23,7 +23,7 @@ function registerRecoveryListeners(): void {
   if (!browser || recoveryListenersRegistered) return;
   recoveryListenersRegistered = true;
   const kick = () => {
-    if (eventSource) return;
+    if (!wanted || eventSource) return;
     reconnectAttempts = 0;
     if (reconnectTimer) {
       clearTimeout(reconnectTimer);
@@ -47,7 +47,9 @@ function buildStreamUrl(): string {
 }
 
 export function connectSSE() {
-  if (!browser || eventSource) return;
+  if (!browser) return;
+  wanted = true;
+  if (eventSource) return;
   registerRecoveryListeners();
 
   eventSource = new EventSource(buildStreamUrl());
@@ -64,15 +66,6 @@ export function connectSSE() {
       if (!parsed.success) return;
 
       const data = parsed.data;
-
-      if (data.type === SSE_SUBMISSION_VERDICT) {
-        const watchers = submissionVerdictWatchers.get(data.submissionId);
-        if (watchers) {
-          for (const watcher of watchers) {
-            watcher(data.verdict);
-          }
-        }
-      }
 
       const typeListeners = listeners.get(data.type);
       if (typeListeners) {
@@ -96,6 +89,7 @@ export function connectSSE() {
     }
     eventSource?.close();
     eventSource = null;
+    if (!wanted) return;
     const delay = Math.min(5000 * 2 ** reconnectAttempts, 60_000);
     reconnectAttempts++;
     reconnectTimer = setTimeout(connectSSE, delay);
@@ -103,6 +97,7 @@ export function connectSSE() {
 }
 
 export function disconnectSSE() {
+  wanted = false;
   if (reconnectTimer) {
     clearTimeout(reconnectTimer);
     reconnectTimer = null;
@@ -124,27 +119,6 @@ export function onSSEEvent(type: string, callback: (data: SSEEvent) => void): ()
     current.delete(callback);
     if (current.size === 0) {
       listeners.delete(type);
-    }
-  };
-}
-
-export function watchSubmissionVerdict(
-  submissionId: string,
-  callback: (verdict: string) => void,
-): () => void {
-  let set = submissionVerdictWatchers.get(submissionId);
-  if (!set) {
-    set = new Set();
-    submissionVerdictWatchers.set(submissionId, set);
-  }
-  set.add(callback);
-
-  return () => {
-    const current = submissionVerdictWatchers.get(submissionId);
-    if (!current) return;
-    current.delete(callback);
-    if (current.size === 0) {
-      submissionVerdictWatchers.delete(submissionId);
     }
   };
 }

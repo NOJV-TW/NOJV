@@ -1,6 +1,5 @@
-import { createSubscriber } from "svelte/reactivity";
 import { m } from "#lib/paraglide/messages.js";
-import { serverNow } from "./datetime.js";
+import { serverClock } from "./datetime.js";
 
 interface AssignmentSchedule {
   status: string;
@@ -9,15 +8,9 @@ interface AssignmentSchedule {
   closesAt: string | null;
 }
 
-const subscribe = createSubscriber((update) => {
-  const timer = setInterval(update, 1000);
-  return () => clearInterval(timer);
-});
-
 export function assignmentTiming({ status, opensAt, dueAt, closesAt }: AssignmentSchedule) {
   if (status === "draft") return { status: "draft", target: null, label: "" };
-  subscribe();
-  const now = serverNow();
+  const now = serverClock();
   if (opensAt && now < Date.parse(opensAt))
     return {
       status: "not_started",

@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { onMount } from "svelte";
   import type { Snippet } from "svelte";
   import { cn } from "#lib/utils/css.js";
-  import { formatDateTimeCompact, serverNow } from "#lib/utils/datetime.js";
+  import { formatDateTimeCompact, serverClock } from "#lib/utils/datetime.js";
 
   interface Props {
     startIso: string;
@@ -30,13 +29,7 @@
     accent = "var(--primary)",
   }: Props = $props();
 
-  let now = $state(serverNow());
-  onMount(() => {
-    const id = setInterval(() => {
-      now = serverNow();
-    }, 1000);
-    return () => clearInterval(id);
-  });
+  const now = $derived(serverClock());
 
   const tone = $derived(inactive ? "var(--muted-foreground)" : accent);
 

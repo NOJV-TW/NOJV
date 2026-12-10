@@ -22,6 +22,8 @@
   import ProblemEditor from "../editors/Editor.svelte";
   import {
     DEFAULT_PANEL_WIDTH,
+    MAX_PANEL_WIDTH,
+    MIN_PANEL_WIDTH,
     clampPanelWidth,
     createDocumentMouseDrag,
     persistPanelWidth,
@@ -221,6 +223,9 @@
   role="separator"
   aria-orientation="vertical"
   aria-label={m.common_resizePanels()}
+  aria-valuemin={MIN_PANEL_WIDTH}
+  aria-valuemax={MAX_PANEL_WIDTH}
+  aria-valuenow={Math.round(leftPanelWidth)}
   title={m.common_resizePanelsHint()}
   tabindex="0"
   onmousedown={startResize}

@@ -2,18 +2,11 @@
   import { goto } from "$app/navigation";
   import ProblemSolveView from "#lib/components/features/problem/views/ProblemSolveView.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { formatClock, serverNow } from "#lib/utils/datetime.js";
+  import { formatClock, serverClock } from "#lib/utils/datetime.js";
 
   let { data } = $props();
 
-  let now = $state(new Date(serverNow()));
-
-  $effect(() => {
-    const interval = setInterval(() => {
-      now = new Date(serverNow());
-    }, 1000);
-    return () => clearInterval(interval);
-  });
+  const now = $derived(new Date(serverClock()));
 
   let endsAt = $derived(new Date(data.virtual.endsAt));
   let remainingMs = $derived(Math.max(0, endsAt.getTime() - now.getTime()));
