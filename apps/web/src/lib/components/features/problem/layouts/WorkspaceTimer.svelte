@@ -1,7 +1,7 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { m } from "#lib/paraglide/messages.js";
-  import { serverNow } from "#lib/utils/datetime.js";
+  import { formatClock, serverNow } from "#lib/utils/datetime.js";
   import type { ProblemWorkspaceTimer } from "./ProblemLeftPanel.svelte";
 
   let { timer }: { timer: ProblemWorkspaceTimer } = $props();
@@ -24,16 +24,7 @@
   const remainingMs = $derived(Math.max(0, (isLate ? finalMs : dueMs) - now));
   const latePenalty = $derived(timer.type === "contest" ? null : timer.latePenalty);
 
-  function formatCountdown(ms: number): string {
-    const totalSec = Math.floor(ms / 1000);
-    const hours = Math.floor(totalSec / 3600);
-    const minutes = Math.floor((totalSec % 3600) / 60);
-    const seconds = totalSec % 60;
-    const pad = (value: number) => String(value).padStart(2, "0");
-    return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
-  }
-
-  const countdown = $derived(formatCountdown(remainingMs));
+  const countdown = $derived(formatClock(remainingMs));
   const urgencyClass = $derived(
     remainingMs <= 60_000
       ? "text-destructive"

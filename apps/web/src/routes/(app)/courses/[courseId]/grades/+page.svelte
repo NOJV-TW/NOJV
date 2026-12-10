@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { csvEscape, downloadBlob } from "#lib/utils/download.js";
   import { Download } from "@lucide/svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
@@ -64,12 +65,6 @@
     return isManager ? ariaSort(sortDirection(sort, key)) : undefined;
   }
 
-  function csvEscape(value: string | number): string {
-    const s = String(value);
-    if (/[",\n]/.test(s)) return `"${s.replaceAll('"', '""')}"`;
-    return s;
-  }
-
   function exportCsv() {
     const contextRow = [m.courseGradebook_student(), ""];
     const problemRow = ["", ""];
@@ -95,15 +90,11 @@
       );
       lines.push([row.name, row.username ?? "", ...cells, row.total].map(csvEscape).join(","));
     }
-    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `course-${data.course.id}-grades.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    downloadBlob(
+      [lines.join("\n")],
+      `course-${data.course.id}-grades.csv`,
+      "text/csv;charset=utf-8",
+    );
   }
 </script>
 

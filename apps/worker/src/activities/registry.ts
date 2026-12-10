@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import { heartbeat, log } from "@temporalio/activity";
 
@@ -138,7 +139,7 @@ async function waitForJob(
     if (job?.status?.succeeded) return "succeeded";
     if (job?.status?.failed) return "failed";
     heartbeat();
-    await new Promise((resolve) => setTimeout(resolve, GC_JOB_POLL_INTERVAL_MS));
+    await sleep(GC_JOB_POLL_INTERVAL_MS);
   }
   return "failed";
 }

@@ -73,8 +73,7 @@ function exactStringSet(label, actual, expected) {
   if (
     actualSet.size !== actual.length ||
     expectedSet.size !== expected.length ||
-    actualSet.size !== expectedSet.size ||
-    [...expectedSet].some((value) => !actualSet.has(value))
+    actualSet.symmetricDifference(expectedSet).size > 0
   ) {
     throw new Error(label);
   }

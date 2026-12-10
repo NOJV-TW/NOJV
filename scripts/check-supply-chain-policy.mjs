@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -261,34 +261,20 @@ export function checkSupplyChainFile(file, content) {
 }
 
 function policyFiles(root) {
-  const files = new Set();
-  for (const directory of [".github", "apps", "infra", "packages", "scripts"]) {
-    const start = join(root, directory);
-    if (!statSync(start, { throwIfNoEntry: false })?.isDirectory()) continue;
-    const visit = (absolute) => {
-      for (const entry of readdirSync(absolute, { withFileTypes: true })) {
-        if (entry.isDirectory() && SKIPPED_DIRECTORIES.has(entry.name)) continue;
-        const path = join(absolute, entry.name);
-        if (entry.isDirectory()) {
-          visit(path);
-        } else if (entry.isFile()) {
-          const relativePath = relative(root, path);
-          if (
-            entry.name.endsWith(".sh") ||
-            isDockerfile(relativePath) ||
-            [".json", ".yml", ".yaml"].includes(extname(entry.name)) ||
-            SOURCE_EXTENSIONS.has(extname(entry.name))
-          ) {
-            files.add(path);
-          }
-        }
-      }
-    };
-    visit(start);
-  }
-  const compose = join(root, "docker-compose.yml");
-  if (statSync(compose, { throwIfNoEntry: false })?.isFile()) files.add(compose);
-  return [...files];
+  return globSync(["{.github,apps,infra,packages,scripts}/**/{*,.*}", "docker-compose.yml"], {
+    cwd: root,
+    withFileTypes: true,
+    exclude: (entry) => entry.isDirectory() && SKIPPED_DIRECTORIES.has(entry.name),
+  })
+    .filter(
+      (entry) =>
+        entry.isFile() &&
+        (entry.name.endsWith(".sh") ||
+          isDockerfile(entry.name) ||
+          [".json", ".yml", ".yaml"].includes(extname(entry.name)) ||
+          SOURCE_EXTENSIONS.has(extname(entry.name))),
+    )
+    .map((entry) => join(entry.parentPath, entry.name));
 }
 
 export function scanSupplyChainPolicy(root = process.cwd()) {

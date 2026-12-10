@@ -250,33 +250,13 @@ function compileWithCommand(
 }
 
 async function collectSourceFiles(baseDir: string, extensions: string[]): Promise<string[]> {
-  const results: string[] = [];
-
-  const walk = async (dir: string): Promise<void> => {
-    let entries;
-    try {
-      entries = await fs.readdir(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-
-    for (const entry of entries) {
-      const fullPath = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        await walk(fullPath);
-        continue;
-      }
-
-      if (entry.isFile()) {
-        const ext = path.extname(entry.name).toLowerCase();
-        if (extensions.includes(ext)) {
-          results.push(fullPath);
-        }
-      }
-    }
-  };
-
-  await walk(baseDir);
-  results.sort((a, b) => a.localeCompare(b));
-  return results;
+  const entries = await fs
+    .readdir(baseDir, { recursive: true, withFileTypes: true })
+    .catch(() => []);
+  return entries
+    .filter(
+      (entry) => entry.isFile() && extensions.includes(path.extname(entry.name).toLowerCase()),
+    )
+    .map((entry) => path.join(entry.parentPath, entry.name))
+    .sort((a, b) => a.localeCompare(b));
 }

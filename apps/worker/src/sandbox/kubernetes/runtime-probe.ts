@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { setTimeout as delay } from "node:timers/promises";
 
 import type * as k8s from "@kubernetes/client-node";
 
@@ -98,8 +99,7 @@ async function runRuntimeProbe(params: VerifyRuntimeParams): Promise<RuntimeProb
   const deps = params.deps ?? createDefaultProbeDeps();
   const podName = runtimeProbePodName();
   const now = deps.now ?? (() => Date.now());
-  const sleep =
-    deps.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
+  const sleep = deps.sleep ?? delay;
 
   try {
     await deps.readRuntimeClass(params.runtimeClassName);
