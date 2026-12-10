@@ -7,6 +7,7 @@ const h = vi.hoisted(() => ({
   setCreate: vi.fn(),
   testcaseCreateMany: vi.fn(),
   setsFindByProblemId: vi.fn(),
+  assertInUseProblemAwardsPoints: vi.fn(),
   objects: new Map<string, string>(),
 }));
 
@@ -24,6 +25,10 @@ vi.mock("../../../packages/application/src/problem/permissions", () => ({
     checkerStorage: null,
     interactorStorage: null,
   }),
+}));
+
+vi.mock("../../../packages/application/src/problem/subtask-points", () => ({
+  assertInUseProblemAwardsPoints: h.assertInUseProblemAwardsPoints,
 }));
 
 vi.mock("../../../packages/application/src/problem/storage-budget", () => ({
@@ -81,6 +86,7 @@ vi.mock("../../../packages/application/src/shared/storage-object-lifecycle", () 
 const { storagePointerFor } = await import("@nojv/storage");
 const { exportBundle, importBundle } =
   await import("../../../packages/application/src/problem/bundle");
+const { ConflictError } = await import("../../../packages/application/src/shared/errors");
 
 const actor = { userId: "usr_author", username: "author", platformRole: "teacher" as const };
 
@@ -187,6 +193,48 @@ describe("problem bundle subtasks", () => {
       ),
     ).rejects.toThrow(message);
     expect(h.setCreate).not.toHaveBeenCalled();
+  });
+
+  it("keeps a case whose input is empty", async () => {
+    const result = await importBundle(
+      actor,
+      "prob_1",
+      await bundleWith({
+        "testcases/0/input.txt": "",
+        "testcases/0/answer.txt": "hello",
+        "subtasks.json": JSON.stringify([{ weight: 100, cases: [0] }]),
+      }),
+    );
+
+    expect(result.testcaseCount).toBe(1);
+    expect(createdSets()).toEqual([expect.objectContaining({ weight: 100, ordinal: 0 })]);
+    expect(createdOrdinalsPerSet()).toEqual([[["set_0", 1]]]);
+  });
+
+  it("checks that an in-use problem still awards points after the subtasks are replaced", async () => {
+    h.assertInUseProblemAwardsPoints.mockRejectedValueOnce(
+      new ConflictError(
+        "Published or assigned problems need at least one subtask worth points.",
+      ),
+    );
+
+    await expect(
+      importBundle(
+        actor,
+        "prob_1",
+        await bundleWith({
+          ...threeCases,
+          "subtasks.json": JSON.stringify([{ weight: 0, cases: [0, 1, 2] }]),
+        }),
+      ),
+    ).rejects.toBeInstanceOf(ConflictError);
+    expect(h.assertInUseProblemAwardsPoints).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({ id: "prob_1" }),
+    );
+    expect(h.assertInUseProblemAwardsPoints.mock.invocationCallOrder[0]).toBeGreaterThan(
+      h.setCreate.mock.invocationCallOrder[0] ?? Infinity,
+    );
   });
 
   it("rejects subtasks.json that is not JSON", async () => {

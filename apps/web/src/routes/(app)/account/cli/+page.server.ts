@@ -65,7 +65,7 @@ export const actions = {
     const actor = requireAuth(event);
 
     try {
-      await requireCliStepUp(event, { factorRequired: true });
+      await requireCliStepUp(event);
       const formData = await event.request.formData();
       const result = await apiTokenDomain.createApiToken({
         expiresInDays: readExpiry(formData),
@@ -83,7 +83,7 @@ export const actions = {
     const actor = requireAuth(event);
 
     try {
-      await requireCliStepUp(event, { factorRequired: true });
+      await requireCliStepUp(event);
       const formData = await event.request.formData();
       await apiTokenDomain.revokeApiToken({
         id: readString(formData, "id"),

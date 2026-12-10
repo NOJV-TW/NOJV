@@ -199,22 +199,22 @@ const scriptOps = (role: "checker" | "interactor", judgeType: string) => ({
 const checkerOps = scriptOps("checker", "checker");
 const interactorOps = scriptOps("interactor", "interactive");
 
+export const problemListQuerySchema = z.object({
+  q: z.string().trim().max(200).optional(),
+  difficulty: difficulty.optional(),
+  tags: z.string().max(500).optional(),
+  types: csv(problemTypes),
+  judge: csv(judgeTypes),
+  status: z.enum(["solved", "attempted", "untried", "bookmarked"]).optional(),
+  sort: z.enum(["asc", "desc"]).default("asc"),
+  limit: limitParam,
+  cursor: cursorParam,
+});
+
 export const problems = {
   list: cli
     .route({ method: "GET", path: "/problems", tags, summary: "Browse problems" })
-    .input(
-      z.object({
-        q: z.string().trim().max(200).optional(),
-        difficulty: difficulty.optional(),
-        tags: z.string().max(500).optional(),
-        types: csv(problemTypes),
-        judge: csv(judgeTypes),
-        status: z.enum(["solved", "attempted", "untried", "bookmarked"]).optional(),
-        sort: z.enum(["asc", "desc"]).default("asc"),
-        limit: limitParam,
-        cursor: cursorParam,
-      }),
-    )
+    .input(problemListQuerySchema)
     .output(
       page(problemCardSchema).extend({
         totalCount: z.number(),

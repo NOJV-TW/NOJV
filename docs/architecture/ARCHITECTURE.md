@@ -211,7 +211,7 @@ sequenceDiagram
     participant Postgres
     participant Storage
 
-    Browser->>Web: GET /api/problems/{id}/judge-program?context=…
+    Browser->>Web: GET /api/problems/{id}/judge-program?context[type]=…
     Web->>Postgres: problem view access in that context; judgeConfig; script pointer
     Web->>Storage: read checker or interactor source (verified pointer)
     Web-->>Browser: { role, language, source, sha256 }

@@ -52,7 +52,9 @@
           return;
         }
       }
-      await goto(purpose === "admin-mode" ? "/admin" : (returnTo ?? "/account/cli"));
+      await goto(purpose === "admin-mode" ? "/admin" : (returnTo ?? "/account/cli"), {
+        refreshAll: true,
+      });
     } catch {
       error = m.account_passkey_verifyFailed();
     } finally {
@@ -80,7 +82,7 @@
           return;
         }
         if (result.type === "redirect") {
-          await goto(result.location);
+          await goto(result.location, { refreshAll: true });
           return;
         }
         if (result.type === "error") {

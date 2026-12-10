@@ -36,7 +36,7 @@ Out of scope: proctoring, course membership gating, score overrides and feedback
 - An actor-owned problem is attached directly. Another author's published public problem becomes an independent actor-owned private fork (PRB-10). Another author's private problem, the actor's unpublished private problem, or any later failure rolls back the contest and forks together.
 - Every attached `multi_file` problem must have an editable `main.<ext>` for each allowed language, else `ValidationError`.
 - `ContestProblem.points` is the submitted per-problem weight in `weighted_count` mode and the problem's raw total score otherwise.
-- The problem list is replaced only while the contest is a draft or has not started; later `problems` payloads are ignored.
+- The problem list is replaced only while the contest is a draft or has not started. After the start, a `problems` payload that differs from the attached list (problem IDs in order, plus points for `weighted_count`) fails with `409 window_closed` before anything is written; resending the attached list is accepted.
 
 ### Publish and delete
 
@@ -102,9 +102,9 @@ Shared with assignments and exams; see [Exams — Clarifications](exams.md#clari
 
 Students: `nojv contests list`, `show`, `register [--code]`, `unregister`, `scoreboard`, and `problems` (after the end it shows the viewer's solve status from `GET /api/contests/[id]/upsolve`). Organisers: `create` (a repeated `--problem <problem>[:<points>]`, points at least 1 and only with `--scoring weighted_count`; `--languages <lang,...>`; `--invite-code`; `--draft`), `update` (settings, `--languages`, `--scoreboard`, `--freeze-at`, `--unfreeze`), `problems <contestId> --problem ...` (replaces the problem list; without `--problem` it lists them), `publish`, `delete --yes`. `<problem>` is a problem ID or `<assignmentId>/<letter>`. Clarifications: `nojv clarifications list | ask | answer | dismiss | delete --yes` for any context. Rejudging a contest is `POST /api/rejudges`.
 
-- A credential request from a non-manager against a running contest gets `403 contest_cli_forbidden` for reading its problems (`GET /api/problems/[id]?contestId=`), submitting to it, and listing, reading, asking or deleting its clarifications. Managers and admins are exempt. Detail, registration and the scoreboard stay available.
+- A credential request from a non-manager against a running contest gets `403 contest_cli_forbidden` for reading its problems (`GET /api/problems/[id]?contestId=`), submitting to it, registering for it, and listing, reading, asking or deleting its clarifications. Managers and admins are exempt. Detail and the scoreboard stay available, and registering before the start is allowed.
 - After `endsAt`, `GET /api/problems/[id]?contestId=` follows the practice-after-close rule and upsolving is a practice submission (`nojv submit` with no contest context); a contest-context submission is refused with `"Contest has ended."`.
-- Before `startsAt`, the scoreboard returns `403 window_not_open` to non-managers and contest problems are 404.
+- `GET /api/contests/[id]/scoreboard` needs a signed-in session or credential (401 otherwise) and the same access as contest detail. Before `startsAt` it returns `403 window_not_open` to non-managers, and contest problems are 404. The chart has no API operation; only the scoreboard page loads it.
 - Web-only: running the contest (problem pages, submitting, asking while it runs), virtual contests, the live submissions table, plagiarism and the audit timeline.
 
 ### Audit timeline

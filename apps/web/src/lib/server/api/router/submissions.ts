@@ -4,7 +4,11 @@ import { requireApiAuth } from "#lib/server/auth.js";
 import { getClientIp } from "#lib/server/shared/client-ip.js";
 
 import { api } from "../procedure";
-import { assertCliAllowedForSubmission } from "../participant-block";
+import {
+  assertCliAllowedForSubmission,
+  examCliForbidden,
+  isCredentialRequest,
+} from "../participant-block";
 
 const s = api.submissions;
 const HISTORY_PAGE_SIZE = 50;
@@ -33,16 +37,21 @@ export const submissions = {
   list: s.list.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
     if (input.context) await assertCliAllowedForSubmission(context.event, actor, input.context);
-    return submissionDomain.listWorkspaceSubmissions({
+    const result = await submissionDomain.listWorkspaceSubmissions({
       actor,
       ...(input.problemId ? { problemId: input.problemId } : {}),
       ...(input.context ? { context: input.context } : {}),
       ...(input.cursor ? { cursor: input.cursor } : {}),
       limit: input.limit ?? 50,
     });
+    if (!isCredentialRequest(context.event)) return result;
+    return { ...result, items: result.items.filter((item) => item.context !== "exam") };
   }),
   history: s.history.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
+    const ownCredentialHistory =
+      isCredentialRequest(context.event) && !(input.context && input.id);
+    if (ownCredentialHistory && input.contextType === "exam") throw examCliForbidden();
     const options = {
       actor,
       limit: HISTORY_PAGE_SIZE,
@@ -59,6 +68,7 @@ export const submissions = {
         ...(input.search ? { search: input.search } : {}),
         ...(input.userSearch ? { userSearch: input.userSearch } : {}),
         ...(input.ipSearch ? { ipSearch: input.ipSearch } : {}),
+        ...(ownCredentialHistory ? { excludeExams: true } : {}),
       },
     };
     if (input.context && input.id) {

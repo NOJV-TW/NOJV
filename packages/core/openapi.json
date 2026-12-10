@@ -2,7 +2,7 @@
   "info": {
     "title": "NOJV API",
     "version": "unversioned",
-    "description": "Every operation of the NOJV HTTP API, generated from the contract the server implements.\n\nThe supported way to use NOJV from a terminal or a script is the `nojv` CLI. Calling the API directly is allowed but carries no compatibility promise: paths, fields and status codes can change with any release.\n\nOperations marked `x-cli-credential: true` accept a CLI credential as `Authorization: Bearer <credential>` together with an `x-nojv-client` header; the rest need a browser session. Taking an exam or a running contest is refused for credentials.\n\nErrors are `application/problem+json` (RFC 9457) with a stable `code`."
+    "description": "Every operation of the NOJV HTTP API, generated from the contract the server implements.\n\nThe supported way to use NOJV from a terminal or a script is the `nojv` CLI. Calling the API directly is allowed but carries no compatibility promise: paths, fields and status codes can change with any release.\n\nOperations marked `x-cli-credential: true` accept a CLI credential as `Authorization: Bearer <credential>` together with an `x-nojv-client` header; operations whose description reads \"No authentication required.\" need no sign-in; the rest need a browser session. Taking an exam or a running contest is refused for credentials.\n\nErrors are `application/problem+json` (RFC 9457) with a stable `code`."
   },
   "components": {
     "securitySchemes": {
@@ -3537,6 +3537,7 @@
                   },
                   "inviteCode": {
                     "type": "string",
+                    "minLength": 1,
                     "maxLength": 32
                   },
                   "id": {
@@ -7197,7 +7198,7 @@
       "post": {
         "operationId": "deviceAuthorizations.start",
         "summary": "Start a browser sign-in for the CLI (RFC 8628)",
-        "description": "Browser session only: a CLI credential is rejected with `credential_not_accepted`.",
+        "description": "No authentication required.",
         "tags": [
           "Sign-in"
         ],
@@ -7262,14 +7263,17 @@
             }
           }
         },
-        "x-cli-credential": false
+        "x-cli-credential": false,
+        "security": [
+          {}
+        ]
       }
     },
     "/api/device-authorizations/token": {
       "post": {
         "operationId": "deviceAuthorizations.token",
         "summary": "Exchange an approved device code for a CLI credential",
-        "description": "Browser session only: a CLI credential is rejected with `credential_not_accepted`.",
+        "description": "No authentication required.",
         "tags": [
           "Sign-in"
         ],
@@ -7322,7 +7326,10 @@
             }
           }
         },
-        "x-cli-credential": false
+        "x-cli-credential": false,
+        "security": [
+          {}
+        ]
       }
     },
     "/api/drafts": {
@@ -12516,14 +12523,6 @@
         "responses": {
           "201": {
             "description": "OK",
-            "headers": {
-              "location": {
-                "schema": {
-                  "type": "string"
-                },
-                "required": true
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {

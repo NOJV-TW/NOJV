@@ -48,6 +48,7 @@ export async function assertCanCreateAdvancedProblems(actor: {
   if (!(await canCreateAdvancedProblems(actor))) {
     throw new ForbiddenError(
       "Advanced-mode problem authoring requires permission granted by an administrator.",
+      { code: "advanced_authoring_forbidden" },
     );
   }
 }

@@ -37,7 +37,7 @@ const REVIEWED_GET_ROUTES: Record<string, ExamClassification> = {
   "/api/contests/[id]/scoreboard": "exam-confined",
   "/api/contests/[id]/upsolve": "exam-confined",
   "/api/events/stream": "exam-safe",
-  "/api/exams": "exam-safe",
+  "/api/exams": "exam-confined",
   "/api/exams/[examId]": "exam-safe",
   "/api/exams/[examId]/candidates": "exam-safe",
   "/api/exams/[examId]/ip-violations": "exam-safe",
@@ -69,8 +69,8 @@ const REVIEWED_GET_ROUTES: Record<string, ExamClassification> = {
   "/api/problems/editable": "exam-confined",
   "/api/release": "exam-safe",
   "/api/registry/token": "exam-safe",
-  "/api/rejudges": "exam-safe",
-  "/api/rejudges/[workflowId]": "exam-safe",
+  "/api/rejudges": "exam-confined",
+  "/api/rejudges/[workflowId]": "exam-confined",
   "/api/readyz": "exam-safe",
   "/api/storage/avatars/[userId]/[filename]": "exam-safe",
   "/api/storage/problem-images/[problemId]/[filename]": "exam-safe",
@@ -160,7 +160,16 @@ describe("every data-returning GET API route is a reviewed exam-confinement deci
       expect(isExamForbiddenApiRequest("/api/submissions/sub_1", method)).toBe(true);
       expect(isExamForbiddenApiRequest("/api/submissions/sub_1/source", method)).toBe(true);
     }
-    expect(isExamForbiddenApiRequest("/api/submissions/sub_1/rejudge", "POST")).toBe(true);
     expect(isExamForbiddenApiRequest("/api/submissions/sub_1/unreviewed", "GET")).toBe(true);
+  });
+
+  it("denies rejudges in both forms, as the old per-submission route was", () => {
+    expect(isExamForbiddenApiRequest("/api/rejudges", "POST")).toBe(true);
+    expect(isExamForbiddenApiRequest("/api/rejudges/wf_1", "GET")).toBe(true);
+  });
+
+  it("confines only the exam list root, not the active exam's own routes", () => {
+    expect(isExamForbiddenApiRequest("/api/exams", "GET")).toBe(true);
+    expect(isExamForbiddenApiRequest("/api/exams/exam_1/entry-attempt", "POST")).toBe(false);
   });
 });

@@ -183,7 +183,7 @@
             onSelect={() => void openApiTokens()}
           >
             <KeyRoundIcon aria-hidden="true" size={16} />
-            {m.userMenu_apiTokens()}
+            {m.userMenu_cliSignIns()}
           </DropdownMenu.Item>
         {/if}
 

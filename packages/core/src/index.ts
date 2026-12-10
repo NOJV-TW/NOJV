@@ -18,7 +18,6 @@ export * from "./schemas/required-paths";
 export * from "./schemas/path";
 export * from "./schemas/platform-settings";
 export * from "./schemas/clarification";
-export * from "./schemas/notification";
 export * from "./schemas/plagiarism";
 export * from "./validation/required-paths";
 export * from "./notification-preferences";

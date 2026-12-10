@@ -522,8 +522,8 @@ judge program's source. **Submit** always uses the server pipeline above.
 
 ### Judge programs
 
-`GET /api/problems/{id}/judge-program?context=…` (`problemDomain.getJudgeProgramSource`,
-`apiHandler` with the standard API limiter, `exam-scoped` in the exam-confinement
+`GET /api/problems/{id}/judge-program?context[type]=…` (`problems.judgeProgram` calling `problemDomain.getJudgeProgramSource`,
+with the standard API limiter, `exam-scoped` in the exam-confinement
 allowlist) returns `{ role, language, source, sha256 }` for a checker or interactive
 problem, read through the verified script pointer.
 

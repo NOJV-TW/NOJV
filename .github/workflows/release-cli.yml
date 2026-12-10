@@ -46,7 +46,7 @@ jobs:
 
   release:
     name: Version PR or publish
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && vars.NOJV_NPM_PUBLISH == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

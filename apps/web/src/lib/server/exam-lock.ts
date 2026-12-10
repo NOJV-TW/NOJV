@@ -46,6 +46,7 @@ const EXAM_FORBIDDEN_API_ROOTS = [
   "/api/courses",
   "/api/assignments",
   "/api/upcoming",
+  "/api/rejudges",
 ];
 const PROBLEM_POINT_PATTERN = /^\/api\/problems\/[^/]+$/;
 const EXAM_FORBIDDEN_PROBLEM_POSTS_PATTERN = /^\/api\/problems\/[^/]+\/posts(?:\/|$)/;
@@ -63,6 +64,7 @@ export function isExamForbiddenApiRequest(cleanPath: string, method: string): bo
   ) {
     return true;
   }
+  if (cleanPath === "/api/exams") return true;
   if (EXAM_FORBIDDEN_PROBLEM_POSTS_PATTERN.test(cleanPath)) return true;
   if (method === "GET" && PROBLEM_POINT_PATTERN.test(cleanPath)) return true;
 

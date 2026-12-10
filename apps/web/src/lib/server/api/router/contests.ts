@@ -2,6 +2,7 @@ import { contestDomain, ForbiddenError } from "@nojv/application";
 
 import { requireApiAuth, type ActorContext } from "#lib/server/auth.js";
 
+import { assertCliContestAccess } from "../participant-block";
 import { api } from "../procedure";
 
 const c = api.contests;
@@ -61,8 +62,9 @@ export const contests = {
   update: c.update.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
     const { id, visibility, ...payload } = input;
-    await contestDomain.updateContestRecord(actor, id, payload);
-    if (visibility === "published") await contestDomain.publishContest(actor, id);
+    await contestDomain.updateContestRecord(actor, id, payload, {
+      publish: visibility === "published",
+    });
     return loadContest(actor, id);
   }),
   delete: c.delete.handler(async ({ context, input }) => {
@@ -71,6 +73,7 @@ export const contests = {
   }),
   register: c.register.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
+    await assertCliContestAccess(context.event, actor, input.id);
     return contestDomain.joinContest(actor, input.id, input.inviteCode);
   }),
   unregister: c.unregister.handler(async ({ context, input }) => {

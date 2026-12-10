@@ -141,7 +141,7 @@ describe("nojv posts over a CLI credential", () => {
     });
     expect(comment.status).toBe(201);
     const commentBody = await json(comment);
-    expect(comment.headers.get("location")).toBe(`/api/comments/${String(commentBody.id)}`);
+    expect(comment.headers.get("location")).toBeNull();
     expect(commentBody).toMatchObject({
       postId,
       parentId: null,

@@ -40,6 +40,7 @@ export interface AssignmentsTopResult {
 
 export interface ListAssignmentsAcrossCoursesOptions {
   status: AssignmentsTopStatusFilter;
+  courseId?: string | undefined;
   limit?: number;
   now?: Date;
 }
@@ -79,7 +80,9 @@ export async function listAssignmentsAcrossCoursesForUser(
   const now = options.now ?? new Date();
   const limit = options.limit ?? DEFAULT_LIMIT;
 
-  const memberships = await courseMembershipRepo.listActiveForUser(userId);
+  const memberships = (await courseMembershipRepo.listActiveForUser(userId)).filter(
+    (m) => options.courseId === undefined || m.courseId === options.courseId,
+  );
   if (memberships.length === 0) {
     return {
       rows: [],

@@ -37,11 +37,13 @@ export const account = {
     await deleteAvatar(requireApiAuth(context.event));
   }),
   claimOnboardingTour: a.claimOnboardingTour.handler(async ({ context }) => {
+    requireApiAuth(context.event);
     const user = context.event.locals.sessionUser;
     if (!user || user.platformRole === "admin") return { show: false };
     return { show: await userDomain.claimOnboardingTour(user.id, user.platformRole) };
   }),
   cliAccess: a.cliAccess.handler(async ({ context }) => {
+    requireApiAuth(context.event);
     const { session, sessionUser } = context.event.locals;
     if (!session?.id || !sessionUser) {
       throw new HttpError("Session authentication is required.", 401);
@@ -53,6 +55,7 @@ export const account = {
     return { setupRequired: false, verificationRequired: !unlocked };
   }),
   setAdminMode: a.setAdminMode.handler(async ({ context, input }) => {
+    requireApiAuth(context.event);
     const { session, sessionUser } = context.event.locals;
     if (!session?.id || !sessionUser) throw new HttpError("No active session.", 401);
     if (sessionUser.isSuperAdmin) {

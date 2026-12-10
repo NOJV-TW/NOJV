@@ -31,7 +31,9 @@ function openBrowser(target: string, server: string): void {
 
 async function deviceLogin(ctx: Context, noBrowser: boolean): Promise<string> {
   const anon = await ctx.anonClient();
-  const grant = await anon.deviceAuthorizations.start({ clientName: `nojv on ${hostname()}` });
+  const grant = await anon.deviceAuthorizations.start({
+    clientName: `nojv on ${hostname()}`.slice(0, 80),
+  });
   ctx.info(`Open ${grant.verificationUri} and enter the code ${grant.userCode}`);
   ctx.info(`Or go straight to ${grant.verificationUriComplete}`);
   if (!noBrowser && process.stdout.isTTY) {
@@ -51,6 +53,10 @@ async function deviceLogin(ctx: Context, noBrowser: boolean): Promise<string> {
       if (error.code === "expired_token") break;
       if (error.code === "slow_down") {
         interval += 5;
+        continue;
+      }
+      if (error.status === 429) {
+        await sleep((error.retryAfterSec ?? interval) * 1000);
         continue;
       }
       if (error.code === "access_denied") {

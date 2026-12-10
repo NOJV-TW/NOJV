@@ -4,7 +4,10 @@ import { apiTokenDomain } from "@nojv/application";
 
 import {
   createTestContest,
+  createTestCourse,
+  createTestExam,
   createTestProblem,
+  createTestSubmission,
   createTestUser,
   testPrisma,
 } from "../../fixtures/factories";
@@ -129,6 +132,47 @@ describe("CLI credentials on /api", () => {
     const running = await submit({ type: "contest", contestId: contest.id });
     expect(running.status).toBe(403);
     await expect(running.json()).resolves.toMatchObject({ code: "contest_cli_forbidden" });
+  }, 30_000);
+
+  it("keeps the caller's exam submissions out of credential listings", async () => {
+    const user = await createTestUser();
+    const course = await createTestCourse();
+    const exam = await createTestExam({ courseId: course.id });
+    const practice = await createTestSubmission({ userId: user.id });
+    const examRow = await createTestSubmission({ userId: user.id, examId: exam.id });
+    const token = await credential(user.id);
+
+    const history = await callRoute({
+      path: "/api/submissions/history?contextType=exam",
+      module: catchAll,
+      headers: cli(token),
+    });
+    expect(history.status).toBe(403);
+    await expect(history.json()).resolves.toMatchObject({ code: "exam_cli_forbidden" });
+
+    const unfiltered = await callRoute({
+      path: "/api/submissions/history",
+      module: catchAll,
+      headers: cli(token),
+    });
+    expect(unfiltered.status).toBe(200);
+    const historyIds = ((await unfiltered.json()) as { items: { id: string }[] }).items.map(
+      (item) => item.id,
+    );
+    expect(historyIds).toContain(practice.id);
+    expect(historyIds).not.toContain(examRow.id);
+
+    const list = await callRoute({
+      path: "/api/submissions",
+      module: catchAll,
+      headers: cli(token),
+    });
+    expect(list.status).toBe(200);
+    const ids = ((await list.json()) as { items: { id: string }[] }).items.map(
+      (item) => item.id,
+    );
+    expect(ids).toContain(practice.id);
+    expect(ids).not.toContain(examRow.id);
   }, 30_000);
 });
 

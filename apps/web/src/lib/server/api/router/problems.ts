@@ -26,18 +26,37 @@ import { api } from "../procedure";
 
 const p = api.problems;
 
-async function assertCanAuthor(actor: ReturnType<typeof requireApiAuth>, advanced: boolean) {
+type Actor = ReturnType<typeof requireApiAuth>;
+
+export const streamedDownloads: Record<
+  string,
+  (actor: Actor, id: string) => Promise<{ fileName: string; body: ReadableStream<Uint8Array> }>
+> = {
+  "problems.testcaseArchive": (actor, id) => problemDomain.exportTestcaseArchive(actor, id),
+  "problems.exportBundle": async (actor, id) => ({
+    fileName: bundleFileName(id),
+    body: await problemDomain.exportBundle(actor, id),
+  }),
+  "problems.advancedScaffold": async (actor) => {
+    await problemDomain.assertCanCreateAdvancedProblems(actor);
+    return {
+      fileName: scaffoldZipFilename(),
+      body: new Blob([await buildScaffoldZip()]).stream(),
+    };
+  },
+};
+
+function servedAsStream(): never {
+  throw new Error("Zip downloads are streamed by handleApiRequest through streamedDownloads.");
+}
+
+async function assertCanAuthor(actor: Actor, advanced: boolean) {
   if (!(await problemDomain.canAuthorProblems(actor))) {
     throw new ForbiddenError("Not authorized to create problems.", {
       code: "authoring_forbidden",
     });
   }
-  if (advanced && !(await problemDomain.canCreateAdvancedProblems(actor))) {
-    throw new ForbiddenError(
-      "Advanced-mode problem authoring requires permission from an administrator.",
-      { code: "advanced_authoring_forbidden" },
-    );
-  }
+  if (advanced) await problemDomain.assertCanCreateAdvancedProblems(actor);
 }
 
 export const problems = {
@@ -168,12 +187,7 @@ export const problems = {
     });
     return problemDomain.setBookmark(actor.userId, input.id, input.bookmarked);
   }),
-  advancedScaffold: p.advancedScaffold.handler(async ({ context }) => {
-    const actor = requireApiAuth(context.event);
-    await assertCanAuthor(actor, true);
-    const zip = await buildScaffoldZip();
-    return new File([zip], scaffoldZipFilename(), { type: "application/zip" });
-  }),
+  advancedScaffold: p.advancedScaffold.handler(servedAsStream),
   update: p.update.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
     const { id, ...payload } = input;
@@ -280,24 +294,8 @@ export const problems = {
     const actor = requireApiAuth(context.event);
     await problemDomain.deleteTestcaseRecord(actor, input.id, input.testcaseId);
   }),
-  testcaseArchive: p.testcaseArchive.handler(async ({ context, input }) => {
-    const actor = requireApiAuth(context.event);
-    const { fileName, body } = await problemDomain.exportTestcaseArchive(actor, input.id);
-    return {
-      headers: {
-        "content-disposition": `attachment; filename="${fileName}"`,
-        "cache-control": "private, no-store",
-      },
-      body: new File([await new Response(body).blob()], fileName, { type: "application/zip" }),
-    };
-  }),
-  exportBundle: p.exportBundle.handler(async ({ context, input }) => {
-    const actor = requireApiAuth(context.event);
-    const stream = await problemDomain.exportBundle(actor, input.id);
-    return new File([await new Response(stream).blob()], bundleFileName(input.id), {
-      type: "application/zip",
-    });
-  }),
+  testcaseArchive: p.testcaseArchive.handler(servedAsStream),
+  exportBundle: p.exportBundle.handler(servedAsStream),
   importBundle: p.importBundle.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
     const problemId = input.params.id;

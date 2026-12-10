@@ -44,7 +44,7 @@ const contestCreateBaseSchema = z.object({
   ...contestFields,
   allowedLanguages: contestFields.allowedLanguages.default([]),
   frozenAt: isoDateTimeSchema.optional(),
-  inviteCode: z.string().trim().max(32).optional(),
+  inviteCode: z.string().trim().min(1).max(32).optional(),
   scoreboardMode: contestFields.scoreboardMode.default("live"),
   scoringMode: contestFields.scoringMode.default("problem_count"),
   id: slugSchema,

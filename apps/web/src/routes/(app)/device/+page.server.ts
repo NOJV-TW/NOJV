@@ -1,8 +1,8 @@
 import { apiTokenDomain, getSecurityFactorState } from "@nojv/application";
-import { fail, redirect } from "@sveltejs/kit";
+import { fail } from "@sveltejs/kit";
 import type { Actions, RequestEvent } from "@sveltejs/kit";
 
-import { getActorContext, requireAuth } from "#lib/server/auth.js";
+import { requireAuth } from "#lib/server/auth.js";
 import { hasCliStepUp, requireCliStepUp } from "#lib/server/cli-step-up.js";
 import { withRateLimit } from "#lib/server/shared/action-handlers.js";
 
@@ -14,17 +14,12 @@ function errorKey(err: unknown): "invalid" | "forbidden" | "unexpected" {
 }
 
 export const load = async (event: RequestEvent) => {
-  if (!getActorContext(event)) {
-    redirect(
-      302,
-      `/signin?returnTo=${encodeURIComponent(event.url.pathname + event.url.search)}`,
-    );
-  }
   const actor = requireAuth(event);
   const rawCode = event.url.searchParams.get("code");
   const factors = await getSecurityFactorState(actor.userId);
   const hasFactor = factors?.hasSecurityFactor ?? false;
   const stepUp = {
+    setupRequired: !hasFactor,
     required: hasFactor && !(await hasCliStepUp(event)),
     hasTotp: factors?.hasTotp ?? false,
     hasPasskey: factors?.hasPasskey ?? false,
@@ -46,7 +41,7 @@ export const actions = {
     const userCode = typeof rawCode === "string" ? rawCode : "";
     const approve = formData.get("decision") === "approve";
     try {
-      await requireCliStepUp(event, { factorRequired: false });
+      await requireCliStepUp(event);
       await apiTokenDomain.decideDeviceAuthorization({
         userCode,
         userId: actor.userId,

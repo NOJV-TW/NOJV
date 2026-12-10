@@ -23,9 +23,9 @@ export const assignments = {
     if (input.courseId) await loadCourseAccess(actor, input.courseId);
     const { rows } = await courseDomain.listAssignmentsAcrossCoursesForUser(actor.userId, {
       status: input.status,
+      courseId: input.courseId,
     });
-    const items = input.courseId ? rows.filter((row) => row.courseId === input.courseId) : rows;
-    return { items, nextCursor: null };
+    return { items: rows, nextCursor: null };
   }),
   get: a.get.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
@@ -61,17 +61,9 @@ export const assignments = {
   update: a.update.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
     const { assignmentId, status, ...patch } = input;
-    const { assignment, isManager } = await loadAssignmentAccess(actor, assignmentId);
+    const { isManager } = await loadAssignmentAccess(actor, assignmentId);
     if (!isManager) throw new ForbiddenError("Only course staff can edit assignments.");
-    if (status === "draft" && assignment.status === "published") {
-      await assignmentDomain.revertAssignmentToDraft(actor, assignmentId);
-    }
-    if (Object.keys(patch).length > 0) {
-      await assignmentDomain.updateAssignmentRecord(actor, assignmentId, patch);
-    }
-    if (status === "published" && assignment.status === "draft") {
-      await assignmentDomain.publishAssignment(actor, assignmentId);
-    }
+    await assignmentDomain.updateAssignmentRecord(actor, assignmentId, patch, status);
     return assignmentView(actor, assignmentId);
   }),
   delete: a.delete.handler(async ({ context, input }) => {

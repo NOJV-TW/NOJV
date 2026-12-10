@@ -254,13 +254,18 @@ erDiagram
   `active` | `revoked` with `revokedAt` / `revokedById`, and the last use
   (`lastUsedAt`, `lastUsedIp`, `lastUsedClient` from `X-NOJV-Client`). It has no
   scopes; migration `20261209120000_cli_sign_ins` dropped them and revoked every
-  active token.
+  active token. Triggers calling `revoke_cli_credentials_on_security_event`
+  (migration `20261209130000_revoke_cli_credentials_on_security_change`)
+  revoke a user's active tokens and deny their `approved` device
+  authorizations when `Account.password` changes, a `Passkey` or `TwoFactor`
+  row is deleted, `TwoFactor.secret` changes, or `User.email` changes or
+  `User.disabled` becomes true (SEC-08).
 - `DeviceAuthorization` is one pending browser sign-in: unique `deviceCodeHash`
   (`sha256`) and `userCode`, the client name, `expiresAt` (15 minutes) and
   `lastPolledAt`. `status` moves `pending` → `approved` | `denied`, and
   `approved` → `consumed` when the credential is issued; each move is a
   conditional update, so a code is decided and exchanged once. `userId` is set
-  by the deciding user. Expired rows are not deleted.
+  by the deciding user. The stale-submission sweep deletes expired rows.
 
 ### Operations
 

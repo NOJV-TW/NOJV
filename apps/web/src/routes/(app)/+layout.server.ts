@@ -13,7 +13,10 @@ export const load: LayoutServerLoad = (event) => {
 
   const session = event.locals.session;
   if (!session) {
-    redirect(302, "/signin");
+    redirect(
+      302,
+      `/signin?returnTo=${encodeURIComponent(event.url.pathname + event.url.search)}`,
+    );
   }
 
   const secret = getWebEnv().BETTER_AUTH_SECRET;

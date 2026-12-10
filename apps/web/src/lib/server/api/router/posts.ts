@@ -160,10 +160,7 @@ export const posts = {
       content: input.content,
       parentId: input.parentId ?? null,
     });
-    return {
-      headers: { location: `/api/comments/${comment.id}` },
-      body: toComment(comment),
-    };
+    return toComment(comment);
   }),
   report: p.report.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);

@@ -21,8 +21,11 @@ export async function nextTotp(secretBase32: string, previousCode: string): Prom
   return code;
 }
 
-export async function unlockSecuritySettings(page: Page): Promise<void> {
-  await page.goto("/settings?setupSecurity=1");
+export async function unlockSecuritySettings(
+  page: Page,
+  path = "/settings?setupSecurity=1",
+): Promise<void> {
+  await page.goto(path);
   const dialog = page.getByRole("dialog", { name: "Verify to edit security settings" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Email me a code" }).click();

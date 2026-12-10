@@ -6,7 +6,7 @@ Acceptance spec for writing problems with `nojv problems`. The CLI calls the sam
 
 - `packages/core/src/api/contract/problems.ts` — authoring operations, tag `Problem authoring`
 - `apps/web/src/lib/server/api/router/problems.ts` — handlers
-- `apps/web/src/routes/api/problems/[id]/bundle/+server.ts` — streaming bundle GET/PUT
+- `apps/web/src/lib/server/api/handler.ts` — streams bundle and testcase-archive downloads listed in `streamedDownloads`; `apps/web/src/lib/server/problem-bundle.ts` reads bundle uploads
 - `packages/cli/src/commands/problem-authoring.ts` — commands
 - `tests/integration/http/cli-authoring.test.ts`
 

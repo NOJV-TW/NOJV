@@ -81,10 +81,152 @@ function assertFieldsAllowedForStatus(
   }
 }
 
+type ManagedAssignment = Awaited<ReturnType<typeof requireManagedAssignment>>;
+
+async function applyAssignmentPatch(
+  tx: TransactionClient,
+  actor: ActorContext,
+  assignment: ManagedAssignment,
+  payload: AssessmentUpdate,
+) {
+  const liveStatus = deriveLiveStatus(assignment, new Date());
+  assertFieldsAllowedForStatus(
+    liveStatus,
+    {
+      opensAt: assignment.opensAt,
+      dueAt: assignment.dueAt,
+      closesAt: assignment.closesAt,
+    },
+    payload,
+  );
+
+  const closesChanged =
+    payload.closesAt !== undefined &&
+    new Date(payload.closesAt).getTime() !== assignment.closesAt.getTime();
+  const opensChanged =
+    payload.opensAt !== undefined &&
+    new Date(payload.opensAt).getTime() !== assignment.opensAt.getTime();
+  const effectiveClosesAt =
+    payload.closesAt !== undefined ? new Date(payload.closesAt) : assignment.closesAt;
+  const effectiveOpensAt =
+    payload.opensAt !== undefined ? new Date(payload.opensAt) : assignment.opensAt;
+  let effectiveDueAt = assignment.dueAt;
+  if (payload.dueAt !== undefined) {
+    effectiveDueAt = payload.dueAt ? new Date(payload.dueAt) : null;
+  }
+
+  assertEffectiveTimeWindow({
+    start: effectiveOpensAt,
+    due: effectiveDueAt,
+    end: effectiveClosesAt,
+    fields: { start: "opensAt", due: "dueAt", end: "closesAt" },
+  });
+
+  const currentRules = adjustmentRulesSchema.parse(assignment.adjustmentRules ?? []);
+  let effectiveRules = adjustmentRulesSchema.parse(payload.adjustmentRules ?? currentRules);
+  if (payload.latePenalty !== undefined) {
+    if (payload.adjustmentRules !== undefined)
+      throw new ValidationError("Use either adjustmentRules or latePenalty.");
+    const replacement = payload.latePenalty ? [payload.latePenalty] : [];
+    const index = currentRules.findIndex((rule) => rule.type !== "time_bonus");
+    effectiveRules =
+      index < 0
+        ? [...currentRules, ...replacement]
+        : currentRules.toSpliced(index, 1, ...replacement);
+  }
+  assertLateSubmissionPolicy(effectiveRules, effectiveDueAt, effectiveClosesAt);
+  if (liveStatus === "started") {
+    if (JSON.stringify(effectiveRules) !== JSON.stringify(currentRules)) {
+      throw new ValidationError(
+        "Late penalties cannot be changed once the assignment is open.",
+      );
+    }
+    const currentDue = assignment.dueAt ?? assignment.closesAt;
+    if (effectiveDueAt && effectiveDueAt < currentDue) {
+      throw new ValidationError("dueAt can only be extended, not moved earlier.");
+    }
+  }
+
+  const updateData: Prisma.AssessmentUncheckedUpdateInput = stripUndefined({
+    title: payload.title,
+    summary: payload.summary,
+    allowedLanguages: payload.allowedLanguages,
+    maxAttemptsPerDay: payload.maxAttemptsPerDay,
+    attemptResetMinuteOfDay: payload.attemptResetMinuteOfDay,
+  });
+
+  if (payload.opensAt !== undefined) updateData.opensAt = new Date(payload.opensAt);
+  if (payload.closesAt !== undefined) updateData.closesAt = new Date(payload.closesAt);
+  if (payload.dueAt !== undefined) {
+    updateData.dueAt = payload.dueAt ? new Date(payload.dueAt) : null;
+  }
+  if (payload.adjustmentRules !== undefined || payload.latePenalty !== undefined) {
+    updateData.adjustmentRules = effectiveRules;
+  }
+
+  const persisted =
+    Object.keys(updateData).length > 0
+      ? await assessmentRepo.withTx(tx).update(assignment.id, updateData)
+      : assignment;
+
+  if (payload.problems !== undefined) {
+    const links = await tx.assessmentProblem.findMany({
+      where: { assessmentId: assignment.id },
+      orderBy: { ordinal: "asc" },
+    });
+    if (payload.gradingRevision === undefined)
+      throw new ValidationError("Grading revision is required.");
+    await saveActivityGrading(tx, actor, {
+      type: "assignment",
+      id: assignment.id,
+      problems:
+        payload.problems ??
+        links.map((p) => ({ problemId: p.problemId, points: Number(p.points) })),
+      published: assignment.status === "published",
+      allowedLanguages: payload.allowedLanguages ?? assignment.allowedLanguages,
+      expectedRevision: payload.gradingRevision,
+    });
+  }
+
+  return {
+    assignment: persisted,
+    timerChanged: closesChanged || opensChanged,
+  };
+}
+
+async function revertAssignmentInTransaction(
+  tx: TransactionClient,
+  actor: ActorContext,
+  assignment: ManagedAssignment,
+) {
+  if (assignment.status !== "published") {
+    throw new ValidationError("Only published assignments can be reverted to draft.");
+  }
+  if (assignment.opensAt <= new Date()) {
+    throw new ValidationError("Cannot revert an assignment that has already opened.");
+  }
+
+  await enqueueLifecycleCancellation(tx, {
+    type: "assignment",
+    input: assignmentDueSoonInput(assignment),
+  });
+  const reverted = await assessmentRepo.withTx(tx).update(assignment.id, {
+    status: "draft",
+  });
+  await assessmentAuditLogRepo.withTx(tx).create({
+    assessmentId: assignment.id,
+    courseId: assignment.courseId,
+    actorUserId: actor.userId,
+    action: "revert_to_draft",
+  });
+  return reverted;
+}
+
 export async function updateAssignmentRecord(
   actor: ActorContext,
   assignmentId: string,
   payload: AssessmentUpdate,
+  status?: "draft" | "published",
 ): Promise<{ id: string }> {
   if (payload.problems)
     await runTransaction((tx) => requireManagedAssignment(tx, actor, assignmentId));
@@ -93,114 +235,29 @@ export async function updateAssignmentRecord(
       payload.problems.map(({ problemId }) => problemId),
     );
   const result = await runTransaction(async (tx) => {
-    const assignment = await requireManagedAssignment(tx, actor, assignmentId);
-
-    const liveStatus = deriveLiveStatus(assignment, new Date());
-    assertFieldsAllowedForStatus(
-      liveStatus,
-      {
-        opensAt: assignment.opensAt,
-        dueAt: assignment.dueAt,
-        closesAt: assignment.closesAt,
-      },
-      payload,
-    );
-
-    const closesChanged =
-      payload.closesAt !== undefined &&
-      new Date(payload.closesAt).getTime() !== assignment.closesAt.getTime();
-    const opensChanged =
-      payload.opensAt !== undefined &&
-      new Date(payload.opensAt).getTime() !== assignment.opensAt.getTime();
-    const effectiveClosesAt =
-      payload.closesAt !== undefined ? new Date(payload.closesAt) : assignment.closesAt;
-    const effectiveOpensAt =
-      payload.opensAt !== undefined ? new Date(payload.opensAt) : assignment.opensAt;
-    let effectiveDueAt = assignment.dueAt;
-    if (payload.dueAt !== undefined) {
-      effectiveDueAt = payload.dueAt ? new Date(payload.dueAt) : null;
-    }
-
-    assertEffectiveTimeWindow({
-      start: effectiveOpensAt,
-      due: effectiveDueAt,
-      end: effectiveClosesAt,
-      fields: { start: "opensAt", due: "dueAt", end: "closesAt" },
-    });
-
-    const currentRules = adjustmentRulesSchema.parse(assignment.adjustmentRules ?? []);
-    let effectiveRules = adjustmentRulesSchema.parse(payload.adjustmentRules ?? currentRules);
-    if (payload.latePenalty !== undefined) {
-      if (payload.adjustmentRules !== undefined)
-        throw new ValidationError("Use either adjustmentRules or latePenalty.");
-      const replacement = payload.latePenalty ? [payload.latePenalty] : [];
-      const index = currentRules.findIndex((rule) => rule.type !== "time_bonus");
-      effectiveRules =
-        index < 0
-          ? [...currentRules, ...replacement]
-          : currentRules.toSpliced(index, 1, ...replacement);
-    }
-    assertLateSubmissionPolicy(effectiveRules, effectiveDueAt, effectiveClosesAt);
-    if (liveStatus === "started") {
-      if (JSON.stringify(effectiveRules) !== JSON.stringify(currentRules)) {
-        throw new ValidationError(
-          "Late penalties cannot be changed once the assignment is open.",
-        );
-      }
-      const currentDue = assignment.dueAt ?? assignment.closesAt;
-      if (effectiveDueAt && effectiveDueAt < currentDue) {
-        throw new ValidationError("dueAt can only be extended, not moved earlier.");
-      }
-    }
-
-    const updateData: Prisma.AssessmentUncheckedUpdateInput = stripUndefined({
-      title: payload.title,
-      summary: payload.summary,
-      allowedLanguages: payload.allowedLanguages,
-      maxAttemptsPerDay: payload.maxAttemptsPerDay,
-      attemptResetMinuteOfDay: payload.attemptResetMinuteOfDay,
-    });
-
-    if (payload.opensAt !== undefined) updateData.opensAt = new Date(payload.opensAt);
-    if (payload.closesAt !== undefined) updateData.closesAt = new Date(payload.closesAt);
-    if (payload.dueAt !== undefined) {
-      updateData.dueAt = payload.dueAt ? new Date(payload.dueAt) : null;
-    }
-    if (payload.adjustmentRules !== undefined || payload.latePenalty !== undefined) {
-      updateData.adjustmentRules = effectiveRules;
-    }
-
-    const persisted =
-      Object.keys(updateData).length > 0
-        ? await assessmentRepo.withTx(tx).update(assignment.id, updateData)
-        : assignment;
-
-    if (payload.problems !== undefined) {
-      const links = await tx.assessmentProblem.findMany({
-        where: { assessmentId: assignment.id },
-        orderBy: { ordinal: "asc" },
-      });
-      if (payload.gradingRevision === undefined)
-        throw new ValidationError("Grading revision is required.");
-      await saveActivityGrading(tx, actor, {
-        type: "assignment",
-        id: assignment.id,
-        problems:
-          payload.problems ??
-          links.map((p) => ({ problemId: p.problemId, points: Number(p.points) })),
-        published: assignment.status === "published",
-        allowedLanguages: payload.allowedLanguages ?? assignment.allowedLanguages,
-        expectedRevision: payload.gradingRevision,
-      });
-    }
-
+    const current = await requireManagedAssignment(tx, actor, assignmentId);
+    const revert = status === "draft" && current.status === "published";
+    const publish = status === "published" && current.status === "draft";
+    const assignment = revert
+      ? await revertAssignmentInTransaction(tx, actor, current)
+      : current;
+    const patched = Object.values(payload).some((value) => value !== undefined)
+      ? await applyAssignmentPatch(tx, actor, assignment, payload)
+      : { assignment, timerChanged: false };
     return {
-      assignment: persisted,
-      timerChanged: closesChanged || opensChanged,
+      assignment: publish
+        ? await publishAssignmentInTransaction(tx, actor, patched.assignment)
+        : patched.assignment,
+      timerChanged: patched.timerChanged,
+      published: publish,
     };
   });
 
-  if (result.assignment.status === "published" && result.timerChanged) {
+  if (result.published) {
+    await getDomainOrchestration().ensureAssignmentDueSoon(
+      assignmentDueSoonInput(result.assignment),
+    );
+  } else if (result.assignment.status === "published" && result.timerChanged) {
     await getDomainOrchestration().replaceAssignmentDueSoon(
       assignmentDueSoonInput(result.assignment),
     );
@@ -253,28 +310,11 @@ export async function revertAssignmentToDraft(
   actor: ActorContext,
   assignmentId: string,
 ): Promise<void> {
-  await runTransaction(async (tx) => {
-    const assignment = await requireManagedAssignment(tx, actor, assignmentId);
-
-    if (assignment.status !== "published") {
-      throw new ValidationError("Only published assignments can be reverted to draft.");
-    }
-    if (assignment.opensAt <= new Date()) {
-      throw new ValidationError("Cannot revert an assignment that has already opened.");
-    }
-
-    await enqueueLifecycleCancellation(tx, {
-      type: "assignment",
-      input: assignmentDueSoonInput(assignment),
-    });
-    await assessmentRepo.withTx(tx).update(assignment.id, {
-      status: "draft",
-    });
-    await assessmentAuditLogRepo.withTx(tx).create({
-      assessmentId: assignment.id,
-      courseId: assignment.courseId,
-      actorUserId: actor.userId,
-      action: "revert_to_draft",
-    });
-  });
+  await runTransaction(async (tx) =>
+    revertAssignmentInTransaction(
+      tx,
+      actor,
+      await requireManagedAssignment(tx, actor, assignmentId),
+    ),
+  );
 }

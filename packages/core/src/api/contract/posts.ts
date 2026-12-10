@@ -132,10 +132,9 @@ export const posts = {
       tags,
       summary: "Comment on a post or reply to a comment",
       successStatus: 201,
-      outputStructure: "detailed",
     })
     .input(idParam.extend(postCommentSubmitSchema.shape))
-    .output(created(postCommentSchema)),
+    .output(postCommentSchema),
   report: cli
     .route({
       method: "POST",

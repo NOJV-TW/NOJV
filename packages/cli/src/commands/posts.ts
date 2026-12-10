@@ -223,7 +223,7 @@ export const postCommands: Command[] = [
       }
       const content = words || flagged;
       if (content === undefined) throw new UsageError(CONTENT_HINT);
-      const { body: comment } = await (
+      const comment = await (
         await ctx.client()
       ).posts.addComment({ id, content, parentId: str(values, "reply-to") });
       ctx.out(`Commented ${comment.id}.`);

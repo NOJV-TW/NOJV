@@ -142,6 +142,7 @@
     />
     <Input
       class="rounded-full pl-9"
+      maxlength={200}
       oninput={handleSearch}
       placeholder={m.problems_searchProblems()}
       type="text"

@@ -20,6 +20,9 @@
     return null;
   });
   const returnTo = $derived(page.url.pathname + page.url.search);
+  const setupHref = $derived(
+    `/settings?setupSecurity=1&returnTo=${encodeURIComponent(returnTo)}`,
+  );
 </script>
 
 <PageContainer width="form">
@@ -43,7 +46,10 @@
           <p class="text-body-sm text-muted-foreground">
             {m.device_checkCode({ code: data.request.userCode })}
           </p>
-          {#if data.stepUp.required}
+          {#if data.stepUp.setupRequired}
+            <p class="text-body-sm text-muted-foreground">{m.device_setupRequired()}</p>
+            <Button href={setupHref}>{m.device_setupAction()}</Button>
+          {:else if data.stepUp.required}
             <StepUpForm
               purpose="cli"
               hasTotp={data.stepUp.hasTotp}

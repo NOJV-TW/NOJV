@@ -10,6 +10,8 @@ const {
   verifyStepUpCodeMock,
   createApiTokenMock,
   revokeApiTokenMock,
+  decideDeviceMock,
+  describeDeviceMock,
   stepUpConsumeMock,
   apiConsumeMock,
   formLimitMock,
@@ -22,6 +24,8 @@ const {
   verifyStepUpCodeMock: vi.fn(),
   createApiTokenMock: vi.fn(),
   revokeApiTokenMock: vi.fn(),
+  decideDeviceMock: vi.fn(),
+  describeDeviceMock: vi.fn(),
   stepUpConsumeMock: vi.fn(),
   apiConsumeMock: vi.fn(),
   formLimitMock: vi.fn(),
@@ -57,6 +61,8 @@ vi.mock("@nojv/application", async () => {
       ...actual.apiTokenDomain,
       createApiToken: createApiTokenMock,
       revokeApiToken: revokeApiTokenMock,
+      decideDeviceAuthorization: decideDeviceMock,
+      describeDeviceAuthorization: describeDeviceMock,
       listApiTokens: vi.fn(),
       expiryPresets: [],
     },
@@ -65,6 +71,10 @@ vi.mock("@nojv/application", async () => {
 
 import { actions, load } from "../../../apps/web/src/routes/(app)/account/cli/+page.server.js";
 import { actions as verifyActions } from "../../../apps/web/src/routes/(app)/account/cli/verify/+page.server.js";
+import {
+  actions as deviceActions,
+  load as deviceLoad,
+} from "../../../apps/web/src/routes/(app)/device/+page.server.js";
 import { findApiOperation } from "@nojv/core/api";
 import { handleApiRequest } from "#lib/server/api/handler.js";
 
@@ -138,6 +148,10 @@ beforeEach(() => {
   verifyStepUpCodeMock.mockReset();
   createApiTokenMock.mockReset();
   revokeApiTokenMock.mockReset();
+  decideDeviceMock.mockReset().mockResolvedValue(undefined);
+  describeDeviceMock
+    .mockReset()
+    .mockResolvedValue({ userCode: "ABCD-EFGH", clientName: "cli" });
   stepUpConsumeMock.mockReset().mockResolvedValue("allowed");
   apiConsumeMock.mockReset().mockResolvedValue("allowed");
   formLimitMock.mockReset().mockResolvedValue(null);
@@ -361,5 +375,50 @@ describe("api-tokens verify action", () => {
 
     expect(grantAdminModeMock).not.toHaveBeenCalled();
     expect(thrown).toEqual({ status: 303, location: "/account/cli" });
+  });
+});
+
+function deviceEvent(): RequestEvent {
+  const body = new FormData();
+  body.set("userCode", "ABCD-EFGH");
+  body.set("decision", "approve");
+  const event = makeEvent(body);
+  event.url = new URL("http://localhost/device?code=ABCD-EFGH");
+  return event;
+}
+
+describe("device approval gate", () => {
+  it("asks a user without a security factor to set one up", async () => {
+    getSecurityFactorStateMock.mockResolvedValue({
+      hasSecurityFactor: false,
+      hasTotp: false,
+      hasPasskey: false,
+    });
+    const data = await deviceLoad(deviceEvent());
+    expect(data.stepUp).toMatchObject({ setupRequired: true, required: false });
+  });
+
+  it("refuses approval without a security factor", async () => {
+    getSecurityFactorStateMock.mockResolvedValue({ hasSecurityFactor: false });
+    const result = await deviceActions.default(deviceEvent());
+    expect(result).toMatchObject({ status: 403 });
+    expect(decideDeviceMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses approval without a fresh step-up", async () => {
+    hasFreshStepUpMock.mockResolvedValue(false);
+    const result = await deviceActions.default(deviceEvent());
+    expect(result).toMatchObject({ status: 403 });
+    expect(decideDeviceMock).not.toHaveBeenCalled();
+  });
+
+  it("approves with a factor and a fresh step-up", async () => {
+    const result = await deviceActions.default(deviceEvent());
+    expect(result).toEqual({ decided: "approved" });
+    expect(decideDeviceMock).toHaveBeenCalledWith({
+      userCode: "ABCD-EFGH",
+      userId: "usr_1",
+      approve: true,
+    });
   });
 });

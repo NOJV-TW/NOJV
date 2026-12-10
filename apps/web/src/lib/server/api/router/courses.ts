@@ -1,5 +1,5 @@
 import { courseDomain, ForbiddenError, NotFoundError } from "@nojv/application";
-import { buildGradebookCsv, courseUpdateSchema } from "@nojv/core";
+import { buildGradebookCsv } from "@nojv/core";
 
 import { requireApiAuth, type ActorContext } from "#lib/server/auth.js";
 import { loadCourseAccess } from "#lib/server/course-access.js";
@@ -94,26 +94,9 @@ export const courses = {
   }),
   update: c.update.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
-    const { courseId, archived, ...patch } = input;
+    const { courseId, ...patch } = input;
     await loadManagedCourse(actor, courseId);
-    const current = await requireCourseRecord(actor, courseId);
-    if (archived === false && current.archived) {
-      await courseDomain.setCourseArchived(actor, courseId, false);
-    }
-    if (Object.keys(patch).length > 0) {
-      const settings = courseUpdateSchema.parse({
-        title: patch.title ?? current.title,
-        description: patch.description ?? current.description,
-        academicYear:
-          patch.academicYear === undefined ? current.academicYear : patch.academicYear,
-        semester: patch.semester === undefined ? current.semester : patch.semester,
-      });
-      await courseDomain.updateCourse(actor, courseId, settings);
-    }
-    if (archived === true && !current.archived) {
-      await courseDomain.setCourseArchived(actor, courseId, true);
-    }
-    return courseRecord(await requireCourseRecord(actor, courseId));
+    return courseRecord(await courseDomain.patchCourse(actor, courseId, patch));
   }),
   delete: c.delete.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
@@ -195,17 +178,10 @@ export const courses = {
   updateMember: c.updateMember.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
     const { course } = await loadManagedCourse(actor, input.courseId);
-    if (input.username !== undefined) {
-      await courseDomain.correctPendingUsername(
-        actor,
-        course.id,
-        input.membershipId,
-        input.username,
-      );
-    }
-    if (input.role !== undefined) {
-      await courseDomain.changeMemberRole(actor, course.id, input.membershipId, input.role);
-    }
+    await courseDomain.updateMember(actor, course.id, input.membershipId, {
+      role: input.role,
+      username: input.username,
+    });
     return memberView(actor, course, input.membershipId);
   }),
   removeMember: c.removeMember.handler(async ({ context, input }) => {

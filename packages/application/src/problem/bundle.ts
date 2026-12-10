@@ -32,6 +32,7 @@ import {
   type ProblemActorContext,
 } from "./permissions";
 import { PROBLEM_STORAGE_BUDGET_BYTES } from "./storage-budget";
+import { assertInUseProblemAwardsPoints } from "./subtask-points";
 import { MAX_TESTCASE_SETS_PER_PROBLEM, subtaskName } from "./testcase";
 import { readZipEntryBounded } from "./zip-utils";
 
@@ -212,7 +213,7 @@ function materializeTestcases(
   const sortedIndices = Array.from(testcaseMap.keys()).sort((a, b) => a - b);
   for (const idx of sortedIndices) {
     const bucket = testcaseMap.get(idx);
-    if (!bucket?.input) continue;
+    if (bucket?.input === undefined) continue;
     testcases.push({
       index: idx,
       input: bucket.input,
@@ -464,6 +465,7 @@ export async function importBundle(
       });
       await testcaseRepo.withTx(tx).createMany(rows);
     }
+    await assertInUseProblemAwardsPoints(tx, problem);
 
     if (preparedWorkspace.length > 0) {
       const rows: Prisma.ProblemWorkspaceFileCreateManyInput[] = preparedWorkspace.map(

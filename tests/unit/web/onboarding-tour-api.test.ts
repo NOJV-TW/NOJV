@@ -17,6 +17,8 @@ vi.mock("@nojv/application", async (importOriginal) => {
   return { ...actual, userDomain: { ...actual.userDomain, claimOnboardingTour } };
 });
 
+import { HttpError } from "@nojv/application";
+
 import { handleApiRequest } from "#lib/server/api/handler.js";
 
 const POST = (event: RequestEvent) => handleApiRequest(event);
@@ -57,6 +59,27 @@ describe("onboarding tour claim API", () => {
     const response = await POST(eventFor(null));
 
     expect(response.status).toBe(401);
+    expect(claimOnboardingTour).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["POST", "/api/account/onboarding-tour", undefined],
+    ["GET", "/api/api-token-access", undefined],
+    ["POST", "/api/admin-mode", JSON.stringify({ active: true })],
+  ])("%s %s refuses a session whose profile is incomplete", async (method, path, body) => {
+    requireApiAuth.mockImplementation(() => {
+      throw new HttpError("Complete your profile first.", 403, { code: "profile_incomplete" });
+    });
+    const url = new URL(`https://nojv.test${path}`);
+    const headers = body ? { "content-type": "application/json" } : undefined;
+    const response = await handleApiRequest({
+      url,
+      request: new Request(url, { method, body, headers }),
+      locals: { sessionUser: { id: "usr_new", platformRole: "student" }, session: { id: "s" } },
+    } as unknown as RequestEvent);
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: "profile_incomplete" });
     expect(claimOnboardingTour).not.toHaveBeenCalled();
   });
 });

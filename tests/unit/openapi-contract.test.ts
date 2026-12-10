@@ -85,6 +85,19 @@ describe("the contract is the API", () => {
     }
   });
 
+  it("documents anonymous operations as needing no authentication", async () => {
+    const document = await generateContractDocument();
+    const anonymous = apiOperations.filter((op) => op.meta.anonymous);
+    expect(anonymous.length).toBeGreaterThan(0);
+    for (const op of anonymous) {
+      const operation = document.paths[op.path]?.[op.method.toLowerCase()];
+      expect(operation?.security, `${op.method} ${op.path}`).toEqual([{}]);
+      expect(operation?.description, `${op.method} ${op.path}`).toBe(
+        "No authentication required.",
+      );
+    }
+  });
+
   it("matches the committed contract document (UPDATE_OPENAPI=1 rewrites it)", async () => {
     const generated = `${JSON.stringify(await generateContractDocument(), null, 2)}\n`;
     if (process.env.UPDATE_OPENAPI === "1") writeFileSync(committedContract, generated);

@@ -75,6 +75,7 @@ async function historyPage(opts: HistoryOptions, context?: SubmissionContextRef)
         search: filters.search ?? null,
         userSearch: filters.userSearch ?? null,
         ipSearch: filters.ipSearch ?? null,
+        excludeExams: filters.excludeExams ?? false,
       }),
     )
     .digest("hex");

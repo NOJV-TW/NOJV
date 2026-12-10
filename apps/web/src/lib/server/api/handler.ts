@@ -13,6 +13,7 @@ import { errorResponse, JSON_BODY_LIMIT_BYTES } from "#lib/server/shared/api-han
 import { problemResponse } from "./problem";
 import { gate } from "./procedure";
 import { router } from "./router";
+import { streamedDownloads } from "./router/problems";
 
 const MB = 1024 * 1024;
 
@@ -62,18 +63,37 @@ function limitBody(
   };
 }
 
+const problemIdOf = (event: RequestEvent) => event.url.pathname.split("/")[3] ?? "";
+
+async function streamDownload(
+  event: RequestEvent,
+  download: (typeof streamedDownloads)[string],
+): Promise<Response> {
+  try {
+    const { fileName, body } = await download(requireApiAuth(event), problemIdOf(event));
+    return new Response(body, {
+      headers: {
+        "content-type": "application/zip",
+        "content-disposition": `attachment; filename="${fileName}"`,
+        "cache-control": "private, no-store",
+      },
+    });
+  } catch (error) {
+    return errorResponse(error, event);
+  }
+}
+
 export async function handleApiRequest(event: RequestEvent): Promise<Response> {
   const operation = findApiOperation(event.request.method, event.url.pathname);
   if (!operation) return problemResponse(404, "No such API operation.");
   const refused = await gate(event, operation.meta);
   if (refused) return refused;
+  const download = streamedDownloads[operation.key];
+  if (download) return streamDownload(event, download);
   const problemLimit = PROBLEM_BODY_LIMITS[operation.key];
   if (problemLimit) {
     try {
-      await problemDomain.assertProblemEditAccess(
-        requireApiAuth(event),
-        event.url.pathname.split("/")[3] ?? "",
-      );
+      await problemDomain.assertProblemEditAccess(requireApiAuth(event), problemIdOf(event));
     } catch (error) {
       return errorResponse(error, event);
     }

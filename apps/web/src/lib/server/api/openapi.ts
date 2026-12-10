@@ -7,10 +7,12 @@ const generator = new OpenAPIGenerator({ schemaConverters: [new ZodToJsonSchemaC
 const SESSION_ONLY =
   "Browser session only: a CLI credential is rejected with `credential_not_accepted`.";
 
+const ANONYMOUS = "No authentication required.";
+
 const description = [
   "Every operation of the NOJV HTTP API, generated from the contract the server implements.",
   "The supported way to use NOJV from a terminal or a script is the `nojv` CLI. Calling the API directly is allowed but carries no compatibility promise: paths, fields and status codes can change with any release.",
-  `Operations marked \`x-cli-credential: true\` accept a CLI credential as \`Authorization: Bearer <credential>\` together with an \`${CLIENT_HEADER}\` header; the rest need a browser session. Taking an exam or a running contest is refused for credentials.`,
+  `Operations marked \`x-cli-credential: true\` accept a CLI credential as \`Authorization: Bearer <credential>\` together with an \`${CLIENT_HEADER}\` header; operations whose description reads "${ANONYMOUS}" need no sign-in; the rest need a browser session. Taking an exam or a running contest is refused for credentials.`,
   "Errors are `application/problem+json` (RFC 9457) with a stable `code`.",
 ].join("\n\n");
 
@@ -31,15 +33,19 @@ export async function generateContractDocument(): Promise<Document> {
     const prefixed = `${API_PREFIX}${path}`;
     const operations: Record<string, Operation> = {};
     for (const [method, operation] of Object.entries(item as Record<string, Operation>)) {
-      const credentials =
-        apiOperations.find((op) => op.path === prefixed && op.method === method.toUpperCase())
-          ?.meta.credentials ?? false;
+      const meta = apiOperations.find(
+        (op) => op.path === prefixed && op.method === method.toUpperCase(),
+      )?.meta;
+      const credentials = meta?.credentials ?? false;
+      const anonymous = meta?.anonymous ?? false;
       operations[method] = {
         ...operation,
         "x-cli-credential": credentials,
-        ...(credentials
-          ? { security: [{ CliCredential: [] }, {}] }
-          : { description: SESSION_ONLY }),
+        ...(anonymous
+          ? { security: [{}], description: ANONYMOUS }
+          : credentials
+            ? { security: [{ CliCredential: [] }, {}] }
+            : { description: SESSION_ONLY }),
       };
     }
     paths[prefixed] = operations;

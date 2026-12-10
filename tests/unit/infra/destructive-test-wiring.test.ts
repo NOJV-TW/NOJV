@@ -97,7 +97,8 @@ describe("Playwright destructive database isolation", () => {
   it("seeds first-factor setup OTP state through the security-settings flow", () => {
     const helper = readFileSync(join(repoRoot, "tests/e2e/_two-factor.ts"), "utf8");
     expect(helper).toContain("storeSecuritySetupOtp");
-    expect(helper).toContain('page.goto("/settings?setupSecurity=1")');
+    expect(helper).toContain('path = "/settings?setupSecurity=1"');
+    expect(helper).toContain("page.goto(path)");
     expect(helper).toContain('name: "Verify to edit security settings"');
     expect(helper).not.toContain("storeActivationOtp");
     expect(helper).not.toContain("devOtp");

@@ -15,17 +15,10 @@ export async function hasCliStepUp(event: RequestEvent): Promise<boolean> {
   return hasFreshStepUp(sessionId, securityGenerationProof(sessionUser));
 }
 
-export async function requireCliStepUp(
-  event: RequestEvent,
-  { factorRequired }: { factorRequired: boolean },
-): Promise<void> {
+export async function requireCliStepUp(event: RequestEvent): Promise<void> {
   const actor = requireAuth(event);
-  const hasFactor = (await getSecurityFactorState(actor.userId))?.hasSecurityFactor ?? false;
-  if (!hasFactor) {
-    if (factorRequired) throw new ForbiddenError("Set up an authenticator or passkey first.");
-    if (!event.locals.session?.id)
-      throw new ForbiddenError("Session authentication is required.");
-    return;
+  if (!(await getSecurityFactorState(actor.userId))?.hasSecurityFactor) {
+    throw new ForbiddenError("Set up an authenticator or passkey first.");
   }
   if (!(await hasCliStepUp(event))) throw new ForbiddenError("Step-up verification required.");
 }

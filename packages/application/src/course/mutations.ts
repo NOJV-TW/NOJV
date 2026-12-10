@@ -1,4 +1,9 @@
-import { courseRolloverDays, shiftCourseDate, type CourseRollover } from "@nojv/core";
+import {
+  courseRolloverDays,
+  courseUpdateSchema,
+  shiftCourseDate,
+  type CourseRollover,
+} from "@nojv/core";
 import { courseScheduleRevision } from "./schedule-revision";
 import { ensurePublicProblemImageInventories } from "../shared/uploaded-image";
 import { assertEffectiveTimeWindow } from "../shared/effective-time-window";
@@ -163,6 +168,43 @@ export async function updateCourse(
       title: payload.title,
       academicYear: payload.academicYear ?? null,
       semester: payload.semester ?? null,
+    });
+  });
+}
+
+export interface CoursePatch {
+  title?: string | undefined;
+  description?: string | undefined;
+  academicYear?: number | null | undefined;
+  semester?: number | null | undefined;
+  archived?: boolean | undefined;
+}
+
+export async function patchCourse(actor: ActorContext, courseId: string, patch: CoursePatch) {
+  const { archived, ...fields } = patch;
+  return runTransaction(async (tx) => {
+    await courseRepo.withTx(tx).lockForUpdate(courseId);
+    const course = await requireCourse(tx, courseId);
+    await assertCourseManager(actor, courseId, tx);
+    const nextArchived = archived ?? course.archived;
+    if (Object.values(fields).every((value) => value === undefined)) {
+      if (nextArchived === course.archived) return course;
+      return courseRepo.withTx(tx).update(courseId, { archived: nextArchived });
+    }
+    assertCourseWritable({ archived: course.archived && nextArchived });
+    const settings = courseUpdateSchema.parse({
+      title: fields.title ?? course.title,
+      description: fields.description ?? course.description,
+      academicYear:
+        fields.academicYear === undefined ? course.academicYear : fields.academicYear,
+      semester: fields.semester === undefined ? course.semester : fields.semester,
+    });
+    return courseRepo.withTx(tx).update(courseId, {
+      title: settings.title,
+      description: settings.description,
+      academicYear: settings.academicYear ?? null,
+      semester: settings.semester ?? null,
+      archived: nextArchived,
     });
   });
 }

@@ -15,14 +15,21 @@ vi.mock("#lib/server/auth.js", async (original) => ({
   ...(await original<typeof import("#lib/server/auth.js")>()),
   requireApiAuth: () => ({ userId: "teacher_1", platformRole: "teacher" }),
 }));
-vi.mock("@nojv/application", async (original) => ({
-  ...(await original<typeof import("@nojv/application")>()),
-  problemDomain: {
-    createProblemRecord: mocks.create,
-    canAuthorProblems: mocks.canAuthor,
-    canCreateAdvancedProblems: mocks.canCreateAdvanced,
-  },
-}));
+vi.mock("@nojv/application", async (original) => {
+  const actual = await original<typeof import("@nojv/application")>();
+  return {
+    ...actual,
+    problemDomain: {
+      createProblemRecord: mocks.create,
+      canAuthorProblems: mocks.canAuthor,
+      assertCanCreateAdvancedProblems: async () => {
+        if (!(await mocks.canCreateAdvanced())) {
+          throw new actual.ForbiddenError("denied", { code: "advanced_authoring_forbidden" });
+        }
+      },
+    },
+  };
+});
 const { fallback: POST } =
   await import("../../../apps/web/src/routes/api/[...rest]/+server.js");
 

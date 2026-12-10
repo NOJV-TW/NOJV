@@ -25,6 +25,8 @@
   } from "../problem-display";
   import ProblemFilterSidebar from "./ProblemFilterSidebar.svelte";
   import BookmarkButton from "./BookmarkButton.svelte";
+  import { problemListQuerySchema } from "@nojv/core/api";
+  import type { z } from "zod";
   import { api, apiErrorMessage } from "#lib/services/api.js";
   import { toasts } from "#lib/stores/toast.js";
 
@@ -88,13 +90,21 @@
 
   let hasMore = $derived(!exhausted && allProblems.length < publicResult.totalCount);
 
+  const listFields: Record<string, z.ZodType> = problemListQuerySchema.shape;
+
+  function validListParams(params: URLSearchParams): ProblemListQuery {
+    return Object.fromEntries(
+      [...params].filter(([key, value]) => listFields[key]?.safeParse(value).success),
+    ) as ProblemListQuery;
+  }
+
   async function loadMore() {
     if (loadingMore || !hasMore) return;
     loadingMore = true;
     try {
       const body = await api.problems
         .list({
-          ...(Object.fromEntries(currentUrl.searchParams) as ProblemListQuery),
+          ...validListParams(currentUrl.searchParams),
           cursor: String(publicResult.page + pagesLoaded + 1),
         })
         .catch(() => null);

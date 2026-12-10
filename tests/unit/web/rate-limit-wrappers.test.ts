@@ -43,7 +43,7 @@ function writeEvent(): RequestEvent {
   const url = new URL("http://localhost/api/account/onboarding-tour");
   return {
     locals: {
-      sessionUser: { id: "usr_1", platformRole: "student" },
+      sessionUser: { id: "usr_1", platformRole: "student", username: "student1" },
       apiTokenActor: null,
     },
     request: new Request(url, { method: "POST" }),

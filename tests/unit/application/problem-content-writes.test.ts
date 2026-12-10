@@ -27,7 +27,7 @@ vi.mock("@nojv/db", () => ({
   Prisma: { DbNull: null },
   runTransaction: async (fn: (tx: unknown) => Promise<unknown>) => {
     if (h.revokeAtCommit) h.revoked = true;
-    return fn({});
+    return fn({ problem: { findFirst: () => Promise.resolve(null) } });
   },
   userRepo: { findById: () => Promise.resolve({ canCreateAdvancedProblems: true }) },
   problemRepo: {

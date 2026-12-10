@@ -108,6 +108,7 @@ export const submissionHistory = {
             : {}),
           ...(filters.contextType === "assignment" ? { assessmentId: { not: null } } : {}),
           ...(filters.contextType === "exam" ? { examId: { not: null } } : {}),
+          ...(filters.excludeExams ? { examId: null } : {}),
           ...(filters.contextType === "contest"
             ? { contestId: { not: null }, participationId: null }
             : {}),
