@@ -18,7 +18,7 @@ import { dispatchPlagiarismCheck } from "./dispatch";
 import { lockWritableContextCourse } from "../shared/course-writable";
 import { IntegrityError, NotFoundError } from "../shared/errors";
 import { toJsonValue } from "../shared/to-json-value";
-import { getSubmissionSources } from "../submission/details";
+import { getSubmissionSources, readSubmissionSources } from "../submission/details";
 import {
   plagiarismGradedContext,
   plagiarismTargetFilter,
@@ -56,8 +56,15 @@ export async function listSubmissionsForCheck(
     ...(await reportSubmissionFilter(target)),
     status: "accepted",
   });
+  const seen = new Set<string>();
+  const best = rows.filter((row) => {
+    const key = `${row.userId}::${row.problemId}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   const loadOne = async (row: (typeof rows)[number]): Promise<PlagiarismSubmission> => {
-    const sources = await getSubmissionSources(row.id);
+    const sources = await readSubmissionSources(row.sourceStorage);
     const marker = boundaryMarkerFor(row.language);
     const merged = sources
       .slice()
@@ -76,8 +83,8 @@ export async function listSubmissionsForCheck(
 
   const CONCURRENCY = 16;
   const result: PlagiarismSubmission[] = [];
-  for (let i = 0; i < rows.length; i += CONCURRENCY) {
-    result.push(...(await Promise.all(rows.slice(i, i + CONCURRENCY).map(loadOne))));
+  for (let i = 0; i < best.length; i += CONCURRENCY) {
+    result.push(...(await Promise.all(best.slice(i, i + CONCURRENCY).map(loadOne))));
   }
   return result;
 }

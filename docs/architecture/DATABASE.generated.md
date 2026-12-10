@@ -1338,7 +1338,7 @@ Indexes & constraints: `@@index([assessmentId, problemId, createdAt(sort: Desc)]
 | `judgeExecutions` | `JudgeExecution[]` | — |
 | `rejudgeLogs` | `SubmissionRejudgeLog[]` | — |
 
-Indexes & constraints: `@@index([problemId, createdAt])`, `@@index([userId, createdAt])`, `@@index([userId, examId, sampleOnly, createdAt(sort: Desc), id(sort: Desc)])`, `@@index([courseId, assessmentId, createdAt])`, `@@index([contestId, problemId, createdAt])`, `@@index([examId, problemId, createdAt])`, `@@index([participationId, problemId, createdAt])`, `@@index([assessmentId, problemId, createdAt])`, `@@index([assessmentId, createdAt(sort: Desc), id(sort: Desc)])`, `@@index([examId, createdAt(sort: Desc), id(sort: Desc)])`, `@@index([status, updatedAt])`, `@@index([problemId, sampleOnly, userId, status])`, `@@index([createdAt])`, `@@index([problemId, isReferenceSolution, createdAt])`
+Indexes & constraints: `@@index([problemId, createdAt])`, `@@index([userId, createdAt])`, `@@index([userId, examId, sampleOnly, createdAt(sort: Desc), id(sort: Desc)])`, `@@index([courseId, assessmentId, createdAt])`, `@@index([contestId, problemId, createdAt])`, `@@index([examId, problemId, createdAt])`, `@@index([participationId, problemId, createdAt])`, `@@index([assessmentId, problemId, createdAt])`, `@@index([assessmentId, createdAt(sort: Desc), id(sort: Desc)])`, `@@index([examId, createdAt(sort: Desc), id(sort: Desc)])`, `@@index([status, updatedAt])`, `@@index([problemId, sampleOnly, userId, status])`, `@@index([problemId, userId, status], where: { sampleOnly: false, isReferenceSolution: false })`, `@@index([createdAt])`, `@@index([problemId, isReferenceSolution, createdAt])`
 
 #### `SubmissionFeedback`
 

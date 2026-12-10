@@ -149,13 +149,14 @@ export async function getProblemPageDataWithAccess(
   id: string,
   opts?: { includeAdvancedConfig?: boolean },
 ) {
-  const persistedProblem = await problemRepo.findDetailById(id);
+  const [persistedProblem, [stats]] = await Promise.all([
+    problemRepo.findDetailById(id),
+    submissionRepo.countUserStatsByProblem([id]),
+  ]);
 
   if (!persistedProblem) {
     throw new NotFoundError(`Problem not found: ${id}`);
   }
-
-  const [stats] = await submissionRepo.countUserStatsByProblem([persistedProblem.id]);
 
   const detail = await mapPersistedProblemDetail(
     persistedProblem,

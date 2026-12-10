@@ -88,7 +88,7 @@ export async function getExamProblemViewByProblemId(options: {
 
   const problemIds = problems.map((ep) => ep.problem.id);
 
-  const [problem, submissionRows, bestRows] = await Promise.all([
+  const [problem, submissionRows, bestRows, maxByProblem, overrides] = await Promise.all([
     getProblemPageData(current.problem.id),
     submissionRepo.findMany({
       where: {
@@ -122,6 +122,8 @@ export async function getExamProblemViewByProblemId(options: {
       sampleOnly: false,
       createdAt: { lt: exam.endsAt },
     }),
+    getProblemTotalScores(problemIds),
+    scoreOverrideRepo.findForExamUser(options.examId, options.actorUserId),
   ]);
 
   const submissions: ExamProblemViewSubmission[] = (
@@ -135,11 +137,6 @@ export async function getExamProblemViewByProblemId(options: {
     }
   }
 
-  const maxByProblem = await getProblemTotalScores(problemIds);
-  const overrides = await scoreOverrideRepo.findForExamUser(
-    options.examId,
-    options.actorUserId,
-  );
   for (const override of overrides)
     bestByProblemId.set(override.problemId, override.overrideScore);
 
