@@ -7,7 +7,7 @@ nodeOptions: --max-old-space-size=4096
 engineStrict: true
 
 overrides:
-  readdir-glob@3>minimatch: ^11.0.8
+  readdir-glob@3>minimatch: ^11.0.10
   terser@>=5.0.0 <5.51.3: ^5.51.3
   kysely: 0.28.17
   "@temporalio/activity": 1.26.0
