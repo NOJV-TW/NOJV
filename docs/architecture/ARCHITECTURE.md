@@ -28,7 +28,7 @@ flows. Judge internals live in [Judge Pipeline](./JUDGE_PIPELINE.md); schema in
 | Persistence    | `@nojv/db` repositories                                                  | Prisma queries; raw client only for better-auth    |
 | Infrastructure | `@nojv/core`, `redis`, `storage`, `temporal`, `mailer`, `sandbox-docker` | Contracts, connections, key registries, dispatch   |
 | Data           | PostgreSQL 18, Redis 8, S3-compatible storage, Temporal                  | PostgreSQL is the source of truth (DAT-10)         |
-| Client         | `packages/cli` (`nojv` on npm)                                           | CLI commands, SDK, local workspace and credentials |
+| Client         | `packages/cli` (`nojv` on npm)                                           | CLI commands, local workspace and credentials      |
 
 Layering rationale: ENG-02, DAT-01, DAT-14. Per-package responsibilities and
 public entries are in each package README ([index](../../packages/README.md)).
@@ -80,16 +80,18 @@ abandoned objects (DAT-06, PRB-04).
 | `apps/worker`    | 8080 (`PORT`, health only) | Temporal workers; runs sandboxes via Docker or Kubernetes (`EXECUTION_BACKEND`)                             |
 | `sandbox-runner` | none                       | Runs untrusted code inside the hardened sandbox; see [Security](../operations/SECURITY.md)                  |
 
-The HTTP API serves NOJV's own clients only: the web app, the `nojv` CLI and its
-SDK (ENG-05). Contract operations are declared with oRPC in `@nojv/core/api` and
-served by `routes/api/[...rest]`, whose procedure middleware requires a session
-or CLI credential (except the device-flow endpoints), applies the API or write
-rate limit and maps domain errors to problem details; each handler calls the
-same `@nojv/application` function as the page that does the same thing. Other
-`/api` routes are plain `+server.ts` files. `/api/openapi.json` merges the
-generated contract document with hand-written entries for those routes; the
-committed `packages/core/openapi.json` and `tests/unit/openapi-contract.test.ts`
-guard drift. Route table and request pipeline: [Frontend](./FRONTEND.md#api-routes);
+Every JSON operation under `/api` is declared with oRPC in `@nojv/core/api` and
+served by `routes/api/[...rest]` (ENG-05). One procedure middleware reads each
+operation's contract `meta` to require a session or CLI credential, pick the
+rate limiter and map domain errors to problem details; each handler calls the
+same `@nojv/application` function as the page that does the same thing. The web
+app and the `nojv` CLI are the supported clients; direct calls are documented
+but promised nothing. Hand-written `+server.ts` files remain only for protocols
+the contract cannot express (better-auth, probes, the registry token exchange,
+the event stream, the streamed submission export, image bytes).
+`/api/openapi.json` is generated from the contract; the committed
+`packages/core/openapi.json` and `tests/unit/openapi-contract.test.ts` guard
+drift. Route table and request pipeline: [Frontend](./FRONTEND.md#api-routes);
 credential rules: [Security](../operations/SECURITY.md#authentication-and-sessions).
 
 ### Worker modes and task queues

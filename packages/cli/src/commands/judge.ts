@@ -4,7 +4,7 @@ import type { Language, LocalRunLimits } from "@nojv/core";
 
 import type { Command, Context } from "../lib/command";
 import { CliError, EXIT, UsageError } from "../lib/errors";
-import { findWorkspace, LANGUAGE_FILES, readSource } from "../lib/workspace";
+import { findWorkspace, isLanguage, LANGUAGE_FILES, readSource } from "../lib/workspace";
 import {
   languageForFile,
   readBundleDirectory,
@@ -115,10 +115,6 @@ function printSolution(ctx: Context, result: SolutionResult): void {
   ctx.out(
     `\n${result.file}: ${result.verdict} (${String(result.passed)}/${String(result.total)} passed)`,
   );
-}
-
-function isLanguage(value: string): value is Language {
-  return value in LANGUAGE_FILES;
 }
 
 export const judgeCommands: Command[] = [

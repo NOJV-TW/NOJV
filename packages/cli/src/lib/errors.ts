@@ -1,4 +1,4 @@
-import { NojvApiError } from "../sdk/client";
+import { NojvApiError } from "../lib/client";
 
 export const EXIT = { ok: 0, error: 1, usage: 2, auth: 3, limited: 4 } as const;
 

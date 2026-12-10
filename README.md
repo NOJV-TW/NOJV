@@ -26,7 +26,7 @@
 - **Plagiarism detection**: Dolos AST similarity, self-hosted
 - **Durable judging**: Temporal workflows with immutable snapshots and bounded recovery
 - **Sign-in**: GitHub and Google OAuth; no public password registration
-- **Command line**: the `nojv` CLI and SDK on npm (`npm install --global nojv`) for students, scripts and coding agents
+- **Command line**: the `nojv` CLI on npm (`npm install --global nojv`) for students, scripts and coding agents
 - **i18n**: English and Traditional Chinese
 
 ## Quick start
@@ -57,7 +57,7 @@ Production deploys through the Helm chart in `infra/charts/nojv`: [Deployment Gu
 | [Reliability](docs/operations/RELIABILITY.md)         | SLOs, invariants, failure modes           |
 | [Deployment](docs/operations/DEPLOYMENT.md)           | Helm chart, configuration, releases       |
 | [Runbooks](docs/runbooks/README.md)                   | Operational procedures                    |
-| [nojv CLI and SDK](docs/features/cli.md)              | Commands, sign-in and SDK behavior        |
+| [nojv CLI](docs/features/cli.md)                      | Commands, sign-in and direct API calls    |
 | [Decision log](docs/decisions/README.md)              | Why the system is shaped this way         |
 
 ## Contributing

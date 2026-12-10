@@ -87,11 +87,4 @@ export const contests = {
     const contest = await loadStartedContest(actor, input.id);
     return contestDomain.getScoreboard(contest.id, { canSeeLive: contest.isManager });
   }),
-  scoreboardChart: c.scoreboardChart.handler(async ({ context, input }) => {
-    const actor = requireApiAuth(context.event);
-    const contest = await loadStartedContest(actor, input.id);
-    return contestDomain.getScoreboardChart(contest.id, input.topN, {
-      canSeeLive: contest.isManager,
-    });
-  }),
 };

@@ -104,6 +104,29 @@ export const submissions = {
         newCount: z.number().int(),
       }),
     ),
+  pending: op
+    .route({
+      method: "GET",
+      path: "/submissions/pending",
+      tags,
+      summary: "Your submissions that are still being judged",
+    })
+    .input(z.object({ cursor: cursorParam }))
+    .output(page(submissionOperationSchema)),
+  status: op
+    .route({
+      method: "GET",
+      path: "/submissions/status",
+      tags,
+      summary: "Status of up to 100 submissions by id",
+    })
+    .input(z.object({ ids: z.string().min(1).max(12_900) }))
+    .output(
+      z.object({
+        items: z.array(submissionOperationSchema),
+        unavailableIds: z.array(z.string()),
+      }),
+    ),
   get: cli
     .route({
       method: "GET",

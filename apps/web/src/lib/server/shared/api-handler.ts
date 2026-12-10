@@ -1,33 +1,16 @@
 import { error, isRedirect } from "@sveltejs/kit";
 import type { RequestEvent } from "@sveltejs/kit";
-import { ZodError, type ZodType } from "zod";
+import { ZodError } from "zod";
 import { HttpError } from "@nojv/application";
 
+import { problemResponse } from "../api/problem";
 import { classifyRequestError } from "./handle-action-error";
-import {
-  apiRateLimiter,
-  draftApiRateLimiter,
-  registryTokenRateLimiter,
-  writeApiRateLimiter,
-  type RateLimiterLike,
-} from "./rate-limiter";
+import { apiRateLimiter, registryTokenRateLimiter, type RateLimiterLike } from "./rate-limiter";
 import { getClientIp } from "./client-ip";
 
 type ApiHandler = (event: RequestEvent) => Promise<Response>;
 
 export const JSON_BODY_LIMIT_BYTES = 1024 * 1024;
-
-export function assertJsonBodyWithinLimit(
-  event: RequestEvent,
-  maxBytes: number = JSON_BODY_LIMIT_BYTES,
-): void {
-  const header = event.request.headers.get("content-length");
-  if (header === null) return;
-  const declared = Number(header);
-  if (Number.isFinite(declared) && declared > maxBytes) {
-    error(413, "Request body too large");
-  }
-}
 
 export async function readBodyWithinLimit(
   request: Request,
@@ -65,59 +48,27 @@ export async function readFormData(event: RequestEvent, maxBytes: number): Promi
   });
 }
 
-export async function readJsonBody(
-  event: RequestEvent,
-  maxBytes: number = JSON_BODY_LIMIT_BYTES,
-): Promise<unknown> {
-  const text = new TextDecoder().decode(await readBodyWithinLimit(event.request, maxBytes));
-  try {
-    return JSON.parse(text);
-  } catch (reason) {
-    if (!(reason instanceof SyntaxError)) throw reason;
-    error(400, "Invalid request body: expected valid JSON.");
-  }
-}
-
-export function parseJsonContextParam(raw: string | null): unknown {
-  if (raw === null) throw new HttpError("context is required.", 400);
-  try {
-    return JSON.parse(raw);
-  } catch {
-    throw new HttpError("context must be JSON.", 400);
-  }
-}
-
-export function parseContextQuery<T>(url: URL, schema: ZodType<T>): T {
-  const type = url.searchParams.get("type");
-  if (!type) return schema.parse({ type });
-  const idParam = `${type}Id`;
-  return schema.parse({ type, [idParam]: url.searchParams.get(idParam) });
-}
-
-function errorResponse(error: unknown, event: RequestEvent): Response {
+export function errorResponse(error: unknown, event: RequestEvent): Response {
   const classified = classifyRequestError(error, event);
-  return Response.json(
-    {
-      message: classified.message,
-      ...(error instanceof ZodError ? { issues: error.issues } : {}),
-    },
-    { status: classified.status },
-  );
+  return problemResponse(classified.status, classified.message, {
+    ...(error instanceof HttpError ? { ...error.data, code: error.code } : {}),
+    ...(error instanceof ZodError ? { issues: error.issues } : {}),
+  });
 }
 
-function resolveRateLimitKey(event: RequestEvent): string {
+export function rateLimitKey(event: RequestEvent): string {
   const userId = event.locals.sessionUser?.id ?? event.locals.apiTokenActor?.userId ?? null;
   return userId ? `u:${userId}` : getClientIp(event);
 }
 
 function wrapHandler(handler: ApiHandler, rateLimiter: RateLimiterLike): ApiHandler {
   return async (event) => {
-    const rateLimit = await rateLimiter.consume(resolveRateLimitKey(event));
+    const rateLimit = await rateLimiter.consume(rateLimitKey(event));
     if (rateLimit === "limited") {
-      return Response.json({ message: "Too many requests" }, { status: 429 });
+      return problemResponse(429, "Too many requests.", { retryAfterSec: 60 });
     }
     if (rateLimit === "unavailable") {
-      return Response.json({ message: "Rate limiter unavailable" }, { status: 503 });
+      return problemResponse(503, "Rate limiter unavailable.");
     }
 
     try {
@@ -133,14 +84,6 @@ function wrapHandler(handler: ApiHandler, rateLimiter: RateLimiterLike): ApiHand
 
 export function apiHandler(handler: ApiHandler): ApiHandler {
   return wrapHandler(handler, apiRateLimiter);
-}
-
-export function writeApiHandler(handler: ApiHandler): ApiHandler {
-  return wrapHandler(handler, writeApiRateLimiter);
-}
-
-export function draftApiHandler(handler: ApiHandler): ApiHandler {
-  return wrapHandler(handler, draftApiRateLimiter);
 }
 
 export function registryTokenApiHandler(handler: ApiHandler): ApiHandler {

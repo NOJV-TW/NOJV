@@ -1,19 +1,12 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import { isClientVersionSupported } from "@nojv/core/api";
+
 import { version } from "../../package.json";
 import { cacheDir } from "./config";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function newer(latest: string, current: string): boolean {
-  const a = latest.split(/[.-]/).map(Number);
-  const b = current.split(/[.-]/).map(Number);
-  for (let i = 0; i < 3; i++) {
-    if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
-  }
-  return false;
-}
 
 export async function latestPublishedVersion(): Promise<string | null> {
   const response = await fetch("https://registry.npmjs.org/nojv/latest", {
@@ -34,11 +27,9 @@ export async function notifyIfOutdated(): Promise<void> {
     .then(() => writeFile(stamp, JSON.stringify({ checkedAt: Date.now() })))
     .catch(() => undefined);
   const latest = await latestPublishedVersion().catch(() => null);
-  if (latest && newer(latest, version)) {
+  if (latest && !isClientVersionSupported(version, latest)) {
     process.stderr.write(
       `nojv ${latest} is available (you have ${version}). Run \`nojv update\`.\n`,
     );
   }
 }
-
-export { newer as isNewerVersion };

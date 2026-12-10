@@ -1,36 +1,96 @@
-import { describe, expect, it, vi } from "vitest";
+import type { RequestEvent } from "@sveltejs/kit";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  assertJsonBodyWithinLimit,
-  JSON_BODY_LIMIT_BYTES,
-  readJsonBody,
-  readFormData,
-} from "#lib/server/shared/api-handler.js";
+const { exitAdminMode, loggerError } = vi.hoisted(() => ({
+  exitAdminMode: vi.fn(),
+  loggerError: vi.fn(),
+}));
 
-function eventWithContentLength(value: string | null) {
+vi.mock("@nojv/application", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@nojv/application")>();
+  return { ...actual, exitAdminMode };
+});
+vi.mock("#lib/server/auth.js", () => ({ requireApiAuth: vi.fn() }));
+vi.mock("#lib/server/shared/rate-limiter.js", () => ({
+  apiRateLimiter: { consume: async () => "allowed" },
+  writeApiRateLimiter: { consume: async () => "allowed" },
+  draftApiRateLimiter: { consume: async () => "allowed" },
+  registryTokenRateLimiter: { consume: async () => "allowed" },
+}));
+vi.mock("#lib/server/logger.js", () => ({ createLogger: () => ({ error: loggerError }) }));
+
+import { handleApiRequest } from "#lib/server/api/handler.js";
+import { JSON_BODY_LIMIT_BYTES, readFormData } from "#lib/server/shared/api-handler.js";
+
+const BODY = '{"active":false}';
+
+function jsonEvent(body: string, headers: Record<string, string> = {}): RequestEvent {
+  const url = new URL("https://nojv.test/api/admin-mode");
   return {
-    request: { headers: { get: (k: string) => (k === "content-length" ? value : null) } },
-  } as never;
+    url,
+    request: new Request(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...headers },
+      body,
+    }),
+    locals: {
+      requestId: "json-body",
+      session: { id: "sess_1" },
+      sessionUser: { id: "usr_1", platformRole: "student", isSuperAdmin: false },
+      apiTokenActor: null,
+    },
+  } as unknown as RequestEvent;
 }
 
-describe("assertJsonBodyWithinLimit", () => {
-  it("passes when content-length is under the limit", () => {
-    expect(() => assertJsonBodyWithinLimit(eventWithContentLength("500"))).not.toThrow();
+beforeEach(() => {
+  vi.clearAllMocks();
+  exitAdminMode.mockResolvedValue(undefined);
+});
+
+describe("contract JSON body limit", () => {
+  it("accepts a body under the default 1MB limit", async () => {
+    const response = await handleApiRequest(jsonEvent(BODY));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ active: false });
+    expect(exitAdminMode).toHaveBeenCalledExactlyOnceWith("sess_1");
   });
 
-  it("passes when content-length header is absent", () => {
-    expect(() => assertJsonBodyWithinLimit(eventWithContentLength(null))).not.toThrow();
+  it("rejects a declared content-length over the limit before reading the body", async () => {
+    const response = await handleApiRequest(
+      jsonEvent(BODY, { "content-length": String(JSON_BODY_LIMIT_BYTES + 1) }),
+    );
+    expect(response.status).toBe(413);
+    expect(response.headers.get("content-type")).toBe("application/problem+json");
+    expect(await response.json()).toMatchObject({ status: 413, code: "payload_too_large" });
+    expect(exitAdminMode).not.toHaveBeenCalled();
   });
 
-  it("throws when content-length exceeds the default 1MB limit", () => {
-    expect(() =>
-      assertJsonBodyWithinLimit(eventWithContentLength(String(JSON_BODY_LIMIT_BYTES + 1))),
-    ).toThrow();
+  it("validates actual bytes without a Content-Length header", async () => {
+    const atLimit = BODY.padEnd(JSON_BODY_LIMIT_BYTES, " ");
+    expect((await handleApiRequest(jsonEvent(atLimit))).status).toBe(200);
+    exitAdminMode.mockClear();
+
+    const overflow = jsonEvent(`${atLimit} `);
+    expect(overflow.request.headers.has("content-length")).toBe(false);
+    const response = await handleApiRequest(overflow);
+    expect(response.status).toBe(413);
+    expect(exitAdminMode).not.toHaveBeenCalled();
   });
 
-  it("honors a caller-supplied limit", () => {
-    expect(() => assertJsonBodyWithinLimit(eventWithContentLength("2000"), 1000)).toThrow();
-    expect(() => assertJsonBodyWithinLimit(eventWithContentLength("800"), 1000)).not.toThrow();
+  it("counts multi-byte characters as bytes", async () => {
+    const padded = BODY.padEnd(JSON_BODY_LIMIT_BYTES - 1, " ");
+    expect(padded.length).toBeLessThan(JSON_BODY_LIMIT_BYTES);
+    const response = await handleApiRequest(jsonEvent(`${padded}\u00a0`));
+    expect(response.status).toBe(413);
+    expect(exitAdminMode).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed JSON as a 400 without logging a server error", async () => {
+    const response = await handleApiRequest(jsonEvent("{"));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ status: 400, code: "invalid_request" });
+    expect(exitAdminMode).not.toHaveBeenCalled();
+    expect(loggerError).not.toHaveBeenCalled();
   });
 });
 
@@ -69,23 +129,5 @@ describe("readFormData", () => {
     const request = new Request("http://localhost/upload", { method: "POST", body: form });
     const parsed = await readFormData({ request } as never, 1024);
     expect(await (parsed.get("image") as File).text()).toBe("image");
-  });
-});
-
-describe("readJsonBody", () => {
-  function event(body: string) {
-    return { request: new Request("http://localhost/test", { method: "POST", body }) } as never;
-  }
-
-  it("validates actual bytes without a Content-Length header", async () => {
-    await expect(readJsonBody(event('"éé"'), 5)).rejects.toMatchObject({ status: 413 });
-    await expect(readJsonBody(event('"éé"'), 6)).resolves.toBe("éé");
-  });
-
-  it("rejects malformed JSON with a clear 400", async () => {
-    await expect(readJsonBody(event("{"))).rejects.toMatchObject({
-      status: 400,
-      body: { message: "Invalid request body: expected valid JSON." },
-    });
   });
 });

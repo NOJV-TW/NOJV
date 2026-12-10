@@ -12,10 +12,6 @@ nojv status`;
   const teacher = `nojv courses list
 nojv assignments list --course <courseId>
 nojv --help`;
-  const sdk = `import { createClient } from "nojv";
-
-const nojv = createClient({ token: process.env.NOJV_TOKEN });
-const { items } = await nojv.upcoming.list();`;
 
   const blocks = [
     { heading: m.cliGuide_studentHeading, body: m.cliGuide_studentBody, code: student },
@@ -78,9 +74,8 @@ const { items } = await nojv.upcoming.list();`;
   </section>
 
   <section class="space-y-3">
-    <h2 class="text-title-sm font-semibold text-foreground">{m.cliGuide_sdkHeading()}</h2>
-    <p class="text-body text-muted-foreground">{m.cliGuide_sdkBody()}</p>
-    {@render codeBlock(sdk)}
+    <h2 class="text-title-sm font-semibold text-foreground">{m.cliGuide_apiHeading()}</h2>
+    <p class="text-body text-muted-foreground">{m.cliGuide_apiBody()}</p>
     <p class="text-body text-muted-foreground">
       <a href="/docs/api" class="text-primary underline underline-offset-2">
         {m.cliGuide_referenceLink()}

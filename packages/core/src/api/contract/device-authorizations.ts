@@ -1,11 +1,11 @@
 import { z } from "zod";
 
-import { op } from "../base";
+import { anonymous } from "../base";
 
 const tags = ["Sign-in"];
 
 export const deviceAuthorizations = {
-  start: op
+  start: anonymous
     .route({
       method: "POST",
       path: "/device-authorizations",
@@ -24,7 +24,7 @@ export const deviceAuthorizations = {
         interval: z.number().int(),
       }),
     ),
-  token: op
+  token: anonymous
     .route({
       method: "POST",
       path: "/device-authorizations/token",

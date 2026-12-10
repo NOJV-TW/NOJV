@@ -1,7 +1,9 @@
+import { account } from "./account";
 import { assignments } from "./assignments";
 import { clarifications } from "./clarifications";
 import { contests } from "./contests";
 import { courses } from "./courses";
+import { drafts } from "./drafts";
 import { deviceAuthorizations } from "./device-authorizations";
 import { exams } from "./exams";
 import { feedback } from "./feedback";
@@ -16,11 +18,13 @@ import { submissions } from "./submissions";
 import { upcoming } from "./upcoming";
 
 export const contract = {
+  account,
   assignments,
   clarifications,
   contests,
   courses,
   deviceAuthorizations,
+  drafts,
   exams,
   feedback,
   me,

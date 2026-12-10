@@ -3,45 +3,26 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import type { Command, Context, Values } from "../lib/command";
+import { arg, int, str } from "../lib/args";
+import type { Command, Context } from "../lib/command";
 import { CliError, EXIT, UsageError } from "../lib/errors";
 import { localTime, table } from "../lib/format";
 import {
   findWorkspace,
   insideWorkspace,
+  isLanguage,
   LANGUAGE_FILES,
   readWorkspaceFile,
   readSource,
   writeWorkspace,
   type Workspace,
   type WorkspaceContext,
-  type WorkspaceLanguage,
 } from "../lib/workspace";
 
 const PENDING = new Set(["pending_upload", "queued", "compiling", "running"]);
 
 function keepExisting(error: unknown): void {
   if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-}
-
-function str(values: Values, key: string): string | undefined {
-  const value = values[key];
-  return typeof value === "string" ? value : undefined;
-}
-
-function num(values: Values, key: string): number | undefined {
-  const raw = str(values, key);
-  if (raw === undefined) return undefined;
-  const n = Number(raw);
-  if (!Number.isInteger(n) || n <= 0)
-    throw new UsageError(`--${key} must be a positive integer.`);
-  return n;
-}
-
-function need(positionals: string[], index: number, name: string): string {
-  const value = positionals[index];
-  if (!value) throw new UsageError(`Missing <${name}>.`);
-  return value;
 }
 
 function slug(text: string): string {
@@ -52,10 +33,6 @@ function slug(text: string): string {
       .replace(/^-+|-+$/g, "")
       .slice(0, 40) || "problem"
   );
-}
-
-function isLanguage(value: string): value is WorkspaceLanguage {
-  return value in LANGUAGE_FILES;
 }
 
 function readme(problem: {
@@ -181,7 +158,7 @@ export const studentCommands: Command[] = [
       const course = await (
         await ctx.client()
       ).courses.get({
-        courseId: need(positionals, 0, "courseId"),
+        courseId: arg(positionals, 0, "courseId"),
       });
       ctx.out(
         `${course.title}  (${course.ownerDisplayName}, ${String(course.studentCount)} students)`,
@@ -232,7 +209,7 @@ export const studentCommands: Command[] = [
       const a = await (
         await ctx.client()
       ).assignments.get({
-        assignmentId: need(positionals, 0, "assignmentId"),
+        assignmentId: arg(positionals, 0, "assignmentId"),
       });
       ctx.out(
         `${a.title} (${a.courseTitle}) · ${a.status} · due ${localTime(a.dueAt ?? a.closesAt)}`,
@@ -275,7 +252,7 @@ export const studentCommands: Command[] = [
         difficulty: str(values, "difficulty") as "easy" | undefined,
         status: str(values, "status") as "solved" | undefined,
         tags: str(values, "tags"),
-        limit: num(values, "limit"),
+        limit: int(values, "limit", "a positive integer", 1),
         cursor: str(values, "cursor"),
       });
       ctx.out(
@@ -302,7 +279,7 @@ export const studentCommands: Command[] = [
       const problem = await (
         await ctx.client()
       ).problems.get({
-        id: need(positionals, 0, "problemId"),
+        id: arg(positionals, 0, "problemId"),
         assignmentId: str(values, "assignment"),
       });
       ctx.out(readme(problem));
@@ -315,7 +292,7 @@ export const studentCommands: Command[] = [
     usage: "<problemId> [--remove]",
     options: { remove: { type: "boolean" } },
     async run(ctx, values, positionals) {
-      const id = need(positionals, 0, "problemId");
+      const id = arg(positionals, 0, "problemId");
       const result = await (
         await ctx.client()
       ).problems.bookmark({
@@ -341,7 +318,7 @@ export const studentCommands: Command[] = [
       const client = await ctx.client();
       const { problemId, assignmentId } = await resolveProblemRef(
         ctx,
-        need(positionals, 0, "problem"),
+        arg(positionals, 0, "problem"),
         str(values, "assignment"),
       );
       const problem = await client.problems.get({ id: problemId, assignmentId });
@@ -466,7 +443,11 @@ export const studentCommands: Command[] = [
         return { submission: receipt.body, result: null };
       }
       ctx.info("Judging...");
-      const result = await waitForVerdict(ctx, submissionId, num(values, "timeout") ?? 300);
+      const result = await waitForVerdict(
+        ctx,
+        submissionId,
+        int(values, "timeout", "a positive integer", 1) ?? 300,
+      );
       ctx.out(describeVerdict(result));
       return { submission: receipt.body, result };
     },
@@ -477,7 +458,7 @@ export const studentCommands: Command[] = [
     usage: "<problem> <file...> --language <lang> [--timeout <sec>]",
     options: { language: { type: "string" }, timeout: { type: "string" } },
     async run(ctx, values, positionals) {
-      const problemId = need(positionals, 0, "problem");
+      const problemId = arg(positionals, 0, "problem");
       const files = positionals.slice(1);
       if (files.length === 0) throw new UsageError("Pass the solution file(s).");
       const language = str(values, "language");
@@ -505,7 +486,7 @@ export const studentCommands: Command[] = [
       const result = await waitForVerdict(
         ctx,
         receipt.body.submissionId,
-        num(values, "timeout") ?? 300,
+        int(values, "timeout", "a positive integer", 1) ?? 300,
       );
       ctx.out(describeVerdict(result));
       return { submission: receipt.body, result };
@@ -584,7 +565,7 @@ export const studentCommands: Command[] = [
       ).submissions.list({
         problemId,
         context,
-        limit: num(values, "limit"),
+        limit: int(values, "limit", "a positive integer", 1),
         cursor: str(values, "cursor"),
       });
       ctx.out(
@@ -610,7 +591,7 @@ export const studentCommands: Command[] = [
     usage: "<submissionId> [--wait]",
     options: { wait: { type: "boolean" } },
     async run(ctx, values, positionals) {
-      const id = need(positionals, 0, "submissionId");
+      const id = arg(positionals, 0, "submissionId");
       const result =
         values.wait === true
           ? await waitForVerdict(ctx, id, 300)
@@ -631,7 +612,7 @@ export const studentCommands: Command[] = [
       const result = await (
         await ctx.client()
       ).submissions.source({
-        id: need(positionals, 0, "submissionId"),
+        id: arg(positionals, 0, "submissionId"),
       });
       const out = str(values, "out");
       if (out) {
@@ -661,7 +642,7 @@ export const studentCommands: Command[] = [
       const result = await (
         await ctx.client()
       ).notifications.list({
-        limit: num(values, "limit"),
+        limit: int(values, "limit", "a positive integer", 1),
         cursor: str(values, "cursor"),
       });
       ctx.out(`${String(result.unreadCount)} unread`);
@@ -691,7 +672,7 @@ export const studentCommands: Command[] = [
         values.all === true
           ? await client.notifications.markAllRead({ read: true })
           : await client.notifications.markRead({
-              id: need(positionals, 0, "notificationId"),
+              id: arg(positionals, 0, "notificationId"),
               read: true,
             });
       ctx.out(`Marked ${String(result.updated)} as read.`);
@@ -714,7 +695,7 @@ export const studentCommands: Command[] = [
         ctx.out("Deleted read notifications.");
         return { deleted: true };
       }
-      const id = need(positionals, 0, "notificationId");
+      const id = arg(positionals, 0, "notificationId");
       await client.notifications.delete({ id });
       ctx.out(`Deleted ${id}.`);
       return { deleted: true, id };

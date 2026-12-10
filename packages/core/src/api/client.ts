@@ -1,15 +1,15 @@
 export const CLIENT_HEADER = "x-nojv-client";
 export const MIN_CLIENT_VERSION = "0.1.0";
 
-export type ClientKind = "cli" | "sdk";
-
 export function parseClientHeader(
   value: string | null,
-): { kind: ClientKind; version: string } | null {
-  const match = /^(cli|sdk)\/(\d+\.\d+\.\d+)(?:[-+][\w.-]+)?$/.exec(value?.trim() ?? "");
-  const [, kind, version] = match ?? [];
-  if (!kind || !version) return null;
-  return { kind: kind as ClientKind, version };
+): { name: string; version: string } | null {
+  const match = /^([a-z][a-z0-9-]{0,31})\/(\d+\.\d+\.\d+)(?:[-+][\w.-]+)?$/.exec(
+    value?.trim() ?? "",
+  );
+  const [, name, version] = match ?? [];
+  if (!name || !version) return null;
+  return { name, version };
 }
 
 export function isClientVersionSupported(

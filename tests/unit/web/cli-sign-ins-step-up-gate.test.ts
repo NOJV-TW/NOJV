@@ -29,6 +29,8 @@ const {
 
 vi.mock("#lib/server/shared/rate-limiter.js", () => ({
   apiRateLimiter: { consume: apiConsumeMock },
+  writeApiRateLimiter: { consume: apiConsumeMock },
+  draftApiRateLimiter: { consume: apiConsumeMock },
   consumeFormRateLimitInternal: formLimitMock,
   stepUpAttemptRateLimiter: { consume: stepUpConsumeMock },
 }));
@@ -63,7 +65,13 @@ vi.mock("@nojv/application", async () => {
 
 import { actions, load } from "../../../apps/web/src/routes/(app)/account/cli/+page.server.js";
 import { actions as verifyActions } from "../../../apps/web/src/routes/(app)/account/cli/verify/+page.server.js";
-import { GET as apiTokenAccess } from "../../../apps/web/src/routes/api/api-token-access/+server.js";
+import { findApiOperation } from "@nojv/core/api";
+import { handleApiRequest } from "#lib/server/api/handler.js";
+
+function apiTokenAccess(event: RequestEvent): Promise<Response> {
+  const url = new URL("http://localhost/api/api-token-access");
+  return handleApiRequest({ ...event, url, request: new Request(url) });
+}
 
 function makeEvent(body?: FormData): RequestEvent {
   return {
@@ -154,16 +162,17 @@ describe("api-tokens load gate", () => {
 });
 
 describe("api-token access status", () => {
-  it("rejects API token authentication even when a cookie session is present", async () => {
+  it("does not accept CLI credentials, so the request gate refuses a bearer token", () => {
+    expect(findApiOperation("GET", "/api/api-token-access")?.meta).toMatchObject({
+      credentials: false,
+      anonymous: false,
+    });
+  });
+
+  it("rejects a request without a cookie session", async () => {
     const event = makeEvent();
-    event.locals.apiTokenActor = {
-      displayName: "Token owner",
-      email: "token@example.com",
-      emailVerified: true,
-      platformRole: "student",
-      userId: "usr_token",
-      username: "token-owner",
-    };
+    event.locals.session = null;
+    event.locals.sessionUser = null;
 
     const response = await apiTokenAccess(event);
 

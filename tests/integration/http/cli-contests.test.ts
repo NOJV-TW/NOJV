@@ -418,8 +418,6 @@ describe("contests over the CLI", () => {
 
     const board = await call(student.headers, `/api/contests/${contest.id}/scoreboard`);
     expect(board.status).toBe(200);
-    const chart = await call(student.headers, `/api/contests/${contest.id}/scoreboard/chart`);
-    expect(chart.status).toBe(200);
   });
 
   it("hides problems and the scoreboard before the start", async () => {

@@ -382,3 +382,12 @@ function deriveSummaryForFactory(detail: Prisma.InputJsonValue): Prisma.InputJso
   }
   return { caseSummary };
 }
+
+export async function problemStorageUsed(problemId: string): Promise<number> {
+  const problem = await testPrisma.problem.findUniqueOrThrow({ where: { id: problemId } });
+  const images = await testPrisma.uploadedImage.aggregate({
+    where: { problemId },
+    _sum: { size: true },
+  });
+  return problem.activeStorageBytes + (images._sum.size ?? 0);
+}

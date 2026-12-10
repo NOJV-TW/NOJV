@@ -69,6 +69,14 @@ export const submissions = {
     }
     return submissionDomain.listUserSubmissions(options);
   }),
+  pending: s.pending.handler(async ({ context, input }) => {
+    const actor = requireApiAuth(context.event);
+    return submissionDomain.listPendingSubmissionOperations(actor, input.cursor);
+  }),
+  status: s.status.handler(async ({ context, input }) => {
+    const actor = requireApiAuth(context.event);
+    return submissionDomain.listSubmissionOperations(actor, input.ids.split(","));
+  }),
   get: s.get.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
     return submissionDomain.getSubmissionOperation(actor, input.id, true);

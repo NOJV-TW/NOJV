@@ -40,7 +40,7 @@ Acceptance spec for security factors, the security-settings unlock, admin mode, 
 
 ### CLI sign-ins
 
-CLI sign-ins replace the former API tokens; every token issued before them was revoked by the migration that introduced them. Using a credential from the CLI or SDK: [nojv CLI and SDK](cli.md).
+CLI sign-ins replace the former API tokens; every token issued before them was revoked by the migration that introduced them. Using a credential: [nojv CLI](cli.md).
 
 - Given a user without a TOTP or passkey factor opens `/account/cli`, then they are sent to factor setup and return there afterwards. Given a factor but no page proof for this session, then they go to `/account/cli/verify`; a verified factor unlocks the page for an hour.
 - Given the page is unlocked, then it lists one row per credential, whether from a browser sign-in or a pasted token, with its name, status (active, expired or revoked), creation and expiry dates, and last use, IP and client version.

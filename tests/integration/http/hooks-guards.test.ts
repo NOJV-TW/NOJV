@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RateLimiterMemory, RateLimiterRes } from "rate-limiter-flexible";
 import { examSignInRateLimiter } from "#lib/server/shared/rate-limiter.js";
 
-import { createTestProblem, createTestUser, testPrisma } from "../../fixtures/factories";
+import {
+  createTestProblem,
+  createTestUser,
+  problemStorageUsed,
+  testPrisma,
+} from "../../fixtures/factories";
 import { callRoute } from "./_harness";
 
 const {
@@ -135,9 +140,7 @@ describe("judge script replacements at the shared problem storage limit", () => 
         });
         expect(response.status, await response.text()).toBe(expectedStatus);
       }
-      expect((await problemDomain.getProblemStorageUsage(problem.id)).used).toBe(
-        50 * 1024 * 1024 - 2,
-      );
+      expect(await problemStorageUsed(problem.id)).toBe(50 * 1024 * 1024 - 2);
     },
     30_000,
   );

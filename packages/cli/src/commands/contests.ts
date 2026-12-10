@@ -1,4 +1,5 @@
-import type { NojvClient } from "../sdk/client";
+import { int, one, oneOf, str, time } from "../lib/args";
+import type { NojvClient } from "../lib/client";
 import type { Command, Values } from "../lib/command";
 import { UsageError } from "../lib/errors";
 import { localTime, table } from "../lib/format";
@@ -7,37 +8,7 @@ const SCORING = ["problem_count", "weighted_count", "point_sum"] as const;
 const BOARD = ["live", "frozen", "hidden"] as const;
 const TEMPLATES = ["noComment", "readProblem", "yes", "no"] as const;
 
-function str(values: Values, name: string): string | undefined {
-  const value = values[name];
-  return typeof value === "string" ? value : undefined;
-}
-
-function one(positionals: string[], what: string): string {
-  const [value, ...rest] = positionals;
-  if (!value || rest.length > 0) throw new UsageError(`Give exactly one ${what}.`);
-  return value;
-}
-
-function iso(value: string, flag: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) throw new UsageError(`--${flag} is not a date: ${value}`);
-  return date.toISOString();
-}
-
-function int(value: string, flag: string): number {
-  const n = Number(value);
-  if (!Number.isInteger(n)) throw new UsageError(`--${flag} must be an integer: ${value}`);
-  return n;
-}
-
-function pick<T extends string>(value: string, allowed: readonly T[], flag: string): T {
-  if (!(allowed as readonly string[]).includes(value)) {
-    throw new UsageError(`--${flag} must be one of ${allowed.join(", ")}.`);
-  }
-  return value as T;
-}
-
-function list(value: string): string[] {
+function csv(value: string): string[] {
   return value
     .split(",")
     .map((v) => v.trim())
@@ -45,11 +16,12 @@ function list(value: string): string[] {
 }
 
 function problemList(value: string) {
-  return list(value).map((entry) => {
+  return csv(value).map((entry) => {
     const [problemId = "", points] = entry.split(":");
-    return points === undefined
-      ? { problemId }
-      : { problemId, points: int(points, "problems") };
+    if (points === undefined) return { problemId };
+    if (!/^-?\d+$/.test(points))
+      throw new UsageError(`--problems points must be integers: ${entry}`);
+    return { problemId, points: Number(points) };
   });
 }
 
@@ -89,26 +61,26 @@ function settings(values: Values): Settings {
   if (title !== undefined) out.title = title;
   const summary = v("summary");
   if (summary !== undefined) out.summary = summary;
-  const starts = v("starts");
-  if (starts !== undefined) out.startsAt = iso(starts, "starts");
-  const ends = v("ends");
-  if (ends !== undefined) out.endsAt = iso(ends, "ends");
+  const starts = time(values, "starts");
+  if (starts !== undefined) out.startsAt = starts;
+  const ends = time(values, "ends");
+  if (ends !== undefined) out.endsAt = ends;
   const problems = v("problems");
   if (problems !== undefined) out.problems = problemList(problems);
   const languages = v("languages");
   if (languages !== undefined) {
-    out.allowedLanguages = list(languages) as NonNullable<Settings["allowedLanguages"]>;
+    out.allowedLanguages = csv(languages) as NonNullable<Settings["allowedLanguages"]>;
   }
-  const scoring = v("scoring");
-  if (scoring !== undefined) out.scoringMode = pick(scoring, SCORING, "scoring");
-  const board = v("scoreboard");
-  if (board !== undefined) out.scoreboardMode = pick(board, BOARD, "scoreboard");
-  const freezeAt = v("freeze-at");
-  if (freezeAt !== undefined) out.frozenAt = iso(freezeAt, "freeze-at");
-  const cooldown = v("cooldown");
-  if (cooldown !== undefined) out.submitCooldownSec = int(cooldown, "cooldown");
-  const penalty = v("penalty");
-  if (penalty !== undefined) out.penaltyMinutesPerWrong = int(penalty, "penalty");
+  const scoring = oneOf(values, "scoring", SCORING);
+  if (scoring !== undefined) out.scoringMode = scoring;
+  const board = oneOf(values, "scoreboard", BOARD);
+  if (board !== undefined) out.scoreboardMode = board;
+  const freezeAt = time(values, "freeze-at");
+  if (freezeAt !== undefined) out.frozenAt = freezeAt;
+  const cooldown = int(values, "cooldown");
+  if (cooldown !== undefined) out.submitCooldownSec = cooldown;
+  const penalty = int(values, "penalty");
+  if (penalty !== undefined) out.penaltyMinutesPerWrong = penalty;
   return out;
 }
 
@@ -231,8 +203,8 @@ export const contestCommands: Command[] = [
       ).contests.scoreboard({
         id: one(positionals, "contest id"),
       });
-      const top = str(values, "top");
-      const entries = top ? board.entries.slice(0, int(top, "top")) : board.entries;
+      const top = int(values, "top");
+      const entries = top === undefined ? board.entries : board.entries.slice(0, top);
       const letters = board.problems.map((p) => String.fromCharCode(64 + p.ordinal));
       ctx.out(
         table(
@@ -450,12 +422,12 @@ export const clarificationCommands: Command[] = [
     options: { ...contextOptions, since: { type: "string" } },
     async run(ctx, values) {
       const [type, id] = contextOf(values);
-      const since = str(values, "since");
+      const since = time(values, "since");
       const { items } = await (
         await ctx.client()
       ).clarifications.list({
         [`${type}Id`]: id,
-        ...(since ? { since: iso(since, "since") } : {}),
+        ...(since ? { since } : {}),
       });
       ctx.out(table(clarificationRows(items), clarificationColumns));
       return items;
@@ -500,7 +472,7 @@ export const clarificationCommands: Command[] = [
       const [id, ...words] = positionals;
       if (!id) throw new UsageError("Give the clarification id.");
       const text = words.join(" ").trim();
-      const template = str(values, "template");
+      const template = oneOf(values, "template", TEMPLATES);
       if (Boolean(text) === Boolean(template)) {
         throw new UsageError("Give either an answer or --template.");
       }
@@ -511,9 +483,7 @@ export const clarificationCommands: Command[] = [
         await ctx.client()
       ).clarifications.answer({
         id,
-        ...(template
-          ? { template: pick(template, TEMPLATES, "template") }
-          : { answerText: text, isPublic: values.private !== true }),
+        ...(template ? { template } : { answerText: text, isPublic: values.private !== true }),
       });
       ctx.out(`Answered ${row.id}${row.isPublic ? " for everyone" : " privately"}.`);
       return row;

@@ -179,15 +179,15 @@ async function authenticateApiToken(
   if (!client) {
     return jsonErrorResponse({
       code: "client_required",
-      message: `Credential requests must send ${CLIENT_HEADER}: cli/<version> or sdk/<version>.`,
+      message: `Credential requests must send ${CLIENT_HEADER}: <client name>/<version>.`,
       requestId,
       status: 400,
     });
   }
-  if (!isClientVersionSupported(client.version)) {
+  if (client.name === "cli" && !isClientVersionSupported(client.version)) {
     return jsonErrorResponse({
       code: "upgrade_required",
-      message: `This ${client.kind} is too old. Upgrade to ${MIN_CLIENT_VERSION} or newer.`,
+      message: `This nojv is too old. Upgrade to ${MIN_CLIENT_VERSION} or newer.`,
       requestId,
       status: 426,
       extra: { minimumVersion: MIN_CLIENT_VERSION },
@@ -203,7 +203,7 @@ async function authenticateApiToken(
     );
     if (denied) return denied;
     const verified = await apiTokenDomain.verifyApiToken({ ip, token });
-    event.locals.apiToken = { ...verified, client: `${client.kind}/${client.version}` };
+    event.locals.apiToken = { ...verified, client: `${client.name}/${client.version}` };
     event.locals.apiTokenActor = verified.actor;
   } catch (err) {
     const classified = classifyRequestError(err, event);

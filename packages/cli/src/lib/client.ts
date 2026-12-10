@@ -4,9 +4,10 @@ import type { JsonifiedClient } from "@orpc/openapi-client";
 import { OpenAPILink } from "@orpc/openapi-client/fetch";
 import { API_PREFIX, CLIENT_HEADER, contract } from "@nojv/core/api";
 
-import { version as packageVersion } from "../../package.json";
+import { version } from "../../package.json";
 
 export const DEFAULT_URL = "https://nojv.tw";
+export const CLIENT_ID = `cli/${version}`;
 
 export interface ProblemDetails {
   type?: string;
@@ -37,9 +38,8 @@ export class NojvApiError extends Error {
 }
 
 export interface ClientOptions {
+  url: string;
   token?: string | undefined;
-  url?: string | undefined;
-  client?: string | undefined;
   fetch?: typeof globalThis.fetch | undefined;
 }
 
@@ -62,14 +62,12 @@ async function toApiError(response: Response): Promise<NojvApiError> {
   );
 }
 
-export function createClient(options: ClientOptions = {}): NojvClient {
-  let baseUrl = options.url ?? DEFAULT_URL;
-  while (baseUrl.endsWith("/")) baseUrl = baseUrl.slice(0, -1);
+export function createClient(options: ClientOptions): NojvClient {
   const doFetch = options.fetch ?? globalThis.fetch;
   const link = new OpenAPILink(contract, {
-    url: `${baseUrl}${API_PREFIX}`,
+    url: `${options.url}${API_PREFIX}`,
     headers: () => ({
-      [CLIENT_HEADER]: options.client ?? `sdk/${packageVersion}`,
+      [CLIENT_HEADER]: CLIENT_ID,
       ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
     }),
     fetch: async (request, init) => {

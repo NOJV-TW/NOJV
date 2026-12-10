@@ -1,7 +1,6 @@
 import type { ParseArgsOptionsConfig } from "node:util";
 
-import { createClient, DEFAULT_URL, type NojvClient } from "../sdk/client";
-import { version } from "../../package.json";
+import { createClient, DEFAULT_URL, type NojvClient } from "./client";
 import { loadProfile, type Profile } from "./config";
 import { CliError, EXIT, UsageError } from "./errors";
 
@@ -14,8 +13,6 @@ export interface Command {
   options?: ParseArgsOptionsConfig;
   run(ctx: Context, values: Values, positionals: string[]): Promise<unknown>;
 }
-
-export const CLIENT_ID = `cli/${version}`;
 
 export class Context {
   constructor(
@@ -59,7 +56,7 @@ export class Context {
   }
 
   async anonClient(): Promise<NojvClient> {
-    return createClient({ url: await this.url(), client: CLIENT_ID });
+    return createClient({ url: await this.url() });
   }
 
   async client(): Promise<NojvClient> {
@@ -75,6 +72,6 @@ export class Context {
         "unauthenticated",
       );
     }
-    return createClient({ url, token, client: CLIENT_ID });
+    return createClient({ url, token });
   }
 }

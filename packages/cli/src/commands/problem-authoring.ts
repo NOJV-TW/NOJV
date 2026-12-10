@@ -3,37 +3,15 @@ import path from "node:path";
 
 import JSZip from "jszip";
 
+import { arg, int, list, str } from "../lib/args";
 import type { Command, Context, Values } from "../lib/command";
 import { CliError, EXIT, UsageError } from "../lib/errors";
 import { table } from "../lib/format";
+import { insideWorkspace } from "../lib/workspace";
 
 const BUNDLE_MARKER = path.join(".nojv", "bundle.json");
 const BUNDLE_ENTRY =
   /^(testcases\/\d+\/(input|answer)\.txt|workspace\/.+|(checker|interactor)\.(cpp|py))$/;
-
-function str(values: Values, name: string): string | undefined {
-  const value = values[name];
-  return typeof value === "string" ? value : undefined;
-}
-
-function list(values: Values, name: string): string[] {
-  const value = values[name];
-  return Array.isArray(value) ? value : [];
-}
-
-function arg(positionals: string[], index: number, name: string): string {
-  const value = positionals[index];
-  if (!value) throw new UsageError(`Missing <${name}>.`);
-  return value;
-}
-
-function int(values: Values, name: string): number | undefined {
-  const raw = str(values, name);
-  if (raw === undefined) return undefined;
-  const n = Number(raw);
-  if (!Number.isInteger(n)) throw new UsageError(`--${name} must be an integer.`);
-  return n;
-}
 
 async function readText(ctx: Context, file: string): Promise<string> {
   const target = path.resolve(ctx.cwd, file);
@@ -196,8 +174,8 @@ async function readBundleMarker(root: string): Promise<string | undefined> {
 }
 
 function safeJoin(root: string, entry: string): string {
-  const target = path.resolve(root, entry);
-  if (!target.startsWith(root + path.sep)) {
+  const target = insideWorkspace(root, entry);
+  if (!target) {
     throw new CliError(
       `Refusing to write outside ${root}: ${entry}`,
       EXIT.error,
@@ -208,8 +186,8 @@ function safeJoin(root: string, entry: string): string {
 }
 
 async function caseFiles(ctx: Context, values: Values) {
-  const inputs = list(values, "input");
-  const outputs = list(values, "output");
+  const inputs = list(values, "input") ?? [];
+  const outputs = list(values, "output") ?? [];
   const dir = str(values, "dir");
   if (dir !== undefined) {
     const root = path.resolve(ctx.cwd, dir);

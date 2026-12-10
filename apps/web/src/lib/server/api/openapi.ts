@@ -1,34 +1,48 @@
 import { OpenAPIGenerator } from "@orpc/openapi";
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
-import { API_PREFIX, apiOperations, contract } from "@nojv/core/api";
+import { API_PREFIX, apiOperations, CLIENT_HEADER, contract } from "@nojv/core/api";
 
 const generator = new OpenAPIGenerator({ schemaConverters: [new ZodToJsonSchemaConverter()] });
 
-type OperationObject = Record<string, unknown>;
-type Document = { paths?: Record<string, Record<string, OperationObject>> } & Record<
-  string,
-  unknown
->;
+const SESSION_ONLY =
+  "Browser session only: a CLI credential is rejected with `credential_not_accepted`.";
+
+const description = [
+  "Every operation of the NOJV HTTP API, generated from the contract the server implements.",
+  "The supported way to use NOJV from a terminal or a script is the `nojv` CLI. Calling the API directly is allowed but carries no compatibility promise: paths, fields and status codes can change with any release.",
+  `Operations marked \`x-cli-credential: true\` accept a CLI credential as \`Authorization: Bearer <credential>\` together with an \`${CLIENT_HEADER}\` header; the rest need a browser session. Taking an exam or a running contest is refused for credentials.`,
+  "Errors are `application/problem+json` (RFC 9457) with a stable `code`.",
+].join("\n\n");
+
+type Operation = Record<string, unknown>;
+type Document = Record<string, unknown> & { paths: Record<string, Record<string, Operation>> };
 
 export async function generateContractDocument(): Promise<Document> {
-  const doc = (await generator.generate(contract, {
-    info: { title: "NOJV API", version: "contract" },
-  })) as unknown as Document;
-  const paths: Record<string, Record<string, OperationObject>> = {};
+  const doc = await generator.generate(contract, {
+    info: { title: "NOJV API", version: "unversioned", description },
+    components: {
+      securitySchemes: {
+        CliCredential: { type: "http", scheme: "bearer", bearerFormat: "nojv CLI credential" },
+      },
+    },
+  });
+  const paths: Document["paths"] = {};
   for (const [path, item] of Object.entries(doc.paths ?? {})) {
     const prefixed = `${API_PREFIX}${path}`;
-    paths[prefixed] = {};
-    for (const [method, operation] of Object.entries(item)) {
-      const meta = apiOperations.find(
-        (op) => op.path === prefixed && op.method === method.toUpperCase(),
-      )?.meta;
-      paths[prefixed][method] = {
+    const operations: Record<string, Operation> = {};
+    for (const [method, operation] of Object.entries(item as Record<string, Operation>)) {
+      const credentials =
+        apiOperations.find((op) => op.path === prefixed && op.method === method.toUpperCase())
+          ?.meta.credentials ?? false;
+      operations[method] = {
         ...operation,
-        "x-cli-credential": meta?.credentials ?? false,
-        "x-public": meta?.public ?? false,
-        ...(meta?.credentials ? { security: [{ CliCredential: [] }, {}] } : {}),
+        "x-cli-credential": credentials,
+        ...(credentials
+          ? { security: [{ CliCredential: [] }, {}] }
+          : { description: SESSION_ONLY }),
       };
     }
+    paths[prefixed] = operations;
   }
   return { ...doc, paths };
 }

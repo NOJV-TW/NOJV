@@ -1,7 +1,7 @@
 {
   "name": "nojv",
   "version": "0.1.0",
-  "description": "Command-line interface and SDK for NOJV, the online judge",
+  "description": "Command-line interface for NOJV, the online judge",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -13,21 +13,13 @@
   "keywords": [
     "nojv",
     "online-judge",
-    "cli",
-    "sdk"
+    "cli"
   ],
   "engines": {
     "node": ">=20.12.0"
   },
   "bin": {
     "nojv": "./dist/cli.mjs"
-  },
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.mts",
-      "import": "./dist/index.mjs"
-    },
-    "./package.json": "./package.json"
   },
   "files": [
     "dist",

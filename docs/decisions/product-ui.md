@@ -252,4 +252,4 @@ The web app is the graphical interface and `nojv` the text one, so a student, a 
 - Rejected: a CLI that mirrors the API one command per endpoint, or a generic `nojv api` command (ENG-05); taking an exam or a running contest from the CLI (integrity; upsolving and the scoreboard work after a contest ends); viewing or regenerating temporary exam passwords (a leaked one signs in as a candidate, SEC-02); `/admin` (credentials never carry admin elevation, SEC-05); account security and credential management (step-up, SEC-04, SEC-08); interactive prompts.
 - Rule: a new command is designed from the corresponding web page and task, and keeps the `--json`, no-prompt, `--yes` and exit-code rules.
 - Rule: the exclusions above are enforced on the server, never only by omitting a command.
-- Code: `packages/cli/src/commands/`, `packages/cli/src/lib/errors.ts`, [nojv CLI and SDK](../features/cli.md)
+- Code: `packages/cli/src/commands/`, `packages/cli/src/lib/errors.ts`, [nojv CLI](../features/cli.md)

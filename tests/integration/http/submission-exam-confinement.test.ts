@@ -1,16 +1,16 @@
 import * as examLayout from "../../../apps/web/src/routes/(app)/exams/[examId]/+layout.server";
-import * as entryAttemptRoute from "../../../apps/web/src/routes/api/exams/[examId]/entry-attempt/+server";
+import * as entryAttemptRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ActorContext } from "@nojv/application";
 import { examDomain, feedbackDomain } from "@nojv/application";
 
-import * as submissionStatusRoute from "../../../apps/web/src/routes/api/submissions/status/+server";
-import * as submissionPendingRoute from "../../../apps/web/src/routes/api/submissions/pending/+server";
+import * as submissionStatusRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
+import * as submissionPendingRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
 import * as submissionHistoryRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
 import * as submissionPointRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
 import * as submissionSourceRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
-import * as draftsRoute from "../../../apps/web/src/routes/api/drafts/+server";
+import * as draftsRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
 import {
   createTestCourse,
   createTestExam,
@@ -142,7 +142,7 @@ describe("exam work is denied by the domain even with page lock disabled", () =>
           body,
         }),
         await callRoute({
-          path: `/api/drafts?problemId=${problem.id}&context=${encodeURIComponent(JSON.stringify(context))}`,
+          path: `/api/drafts?problemId=${problem.id}&context[type]=exam&context[examId]=${currentExam.id}`,
           user: student,
           module: draftsRoute,
         }),

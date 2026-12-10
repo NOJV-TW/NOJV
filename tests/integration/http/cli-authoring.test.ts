@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { apiTokenDomain } from "@nojv/application";
 
-import { createClient } from "../../../packages/cli/src/sdk/client";
+import { createClient } from "../../../packages/cli/src/lib/client";
 import { createTestProblem, createTestUser, testPrisma } from "../../fixtures/factories";
 import { callRoute } from "./_harness";
 
@@ -32,8 +32,6 @@ vi.mock("#lib/server/shared/rate-limiter.js", async () => {
 });
 
 const catchAll = await import("../../../apps/web/src/routes/api/[...rest]/+server");
-const bundleRoute =
-  await import("../../../apps/web/src/routes/api/problems/[id]/bundle/+server");
 
 const PNG = Uint8Array.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -132,7 +130,6 @@ describe("problem authoring with CLI credentials", () => {
       expect(res.status).toBe(403);
       expect(res.headers.get("content-type")).toBe("application/problem+json");
       expect((await api(who, "GET", `/problems/${problem.id}/testcase-sets`)).status).toBe(404);
-      expect((await api(who, "GET", `/problems/${problem.id}/storage-usage`)).status).toBe(403);
     }
     const published = await createTestProblem({ authorId: author.user.id });
     const revert = await api(author, "PATCH", `/problems/${published.id}`, {
@@ -270,12 +267,9 @@ describe("problem authoring with CLI credentials", () => {
       },
     });
     expect(broken.status).toBe(400);
-
-    const usage = await api(author, "GET", `${base}/storage-usage`);
-    await expect(usage.json()).resolves.toMatchObject({ limit: 50 * 1024 * 1024 });
   }, 60_000);
 
-  it("pushes and pulls a bundle through the streaming route", async () => {
+  it("pushes and pulls a bundle", async () => {
     const author = await signIn();
     const student = await signIn("student");
     const problem = await draftOf(author);
@@ -290,7 +284,7 @@ describe("problem authoring with CLI credentials", () => {
       callRoute({
         path: `/api/problems/${problem.id}/bundle`,
         method: "PUT",
-        module: bundleRoute,
+        module: catchAll,
         params: { id: problem.id },
         headers: { ...who.headers, "content-type": "application/zip" },
         rawBody: new Uint8Array(body),
@@ -310,7 +304,7 @@ describe("problem authoring with CLI credentials", () => {
 
     const pulled = await callRoute({
       path: `/api/problems/${problem.id}/bundle`,
-      module: bundleRoute,
+      module: catchAll,
       params: { id: problem.id },
       headers: author.headers,
     });
@@ -367,7 +361,6 @@ describe("problem authoring with CLI credentials", () => {
     const client = createClient({
       url: "http://localhost:5173",
       token: author.headers.authorization.slice("Bearer ".length),
-      client: "cli/0.1.0",
       fetch: async (input) => {
         const request = input as Request;
         const url = new URL(request.url);
@@ -378,8 +371,8 @@ describe("problem authoring with CLI credentials", () => {
         return callRoute({
           path: `${url.pathname}${url.search}`,
           method: request.method,
-          module: rest.endsWith("/bundle") ? bundleRoute : catchAll,
-          params: rest.endsWith("/bundle") ? { id: problem.id } : { rest },
+          module: catchAll,
+          params: { rest },
           headers: Object.fromEntries(request.headers),
           ...(body ? { rawBody: body } : {}),
         });

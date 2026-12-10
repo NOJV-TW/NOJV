@@ -208,9 +208,9 @@ Durable decisions for NOJV, grouped by area. Each entry records what was decided
 - ENG-02 Strict top-down layers with business logic in `@nojv/application`, enforced by lint
 - ENG-03 Config and registration surfaces get executable fitness tests
 - ENG-04 HTTP routes are tested through an in-process SvelteKit harness
-- ENG-05 The HTTP API is defined by one contract and serves only NOJV's own clients
+- ENG-05 The HTTP API is one contract; `nojv` is the supported client and direct calls carry no promise
 - ENG-06 Audit findings are re-verified against code before acting
 - ENG-07 Cleanups keep the app/package layers and behavior
 - ENG-08 Local databases are built from migrations, not `prisma db push`
 - ENG-09 CI trusts Turborepo and pnpm store caches
-- ENG-10 `nojv` ships the CLI and SDK in one package with its own semver, released by Changesets
+- ENG-10 `nojv` is one CLI package with its own semver, released by Changesets

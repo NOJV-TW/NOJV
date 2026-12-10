@@ -2,16 +2,11 @@ import { spawn } from "node:child_process";
 import { hostname } from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { createClient, NojvApiError } from "../sdk/client";
-import { CLIENT_ID, type Command, type Context } from "../lib/command";
+import { readStdin } from "../lib/args";
+import { createClient, NojvApiError } from "../lib/client";
+import type { Command, Context } from "../lib/command";
 import { removeProfile, saveProfile } from "../lib/config";
 import { CliError, EXIT, UsageError } from "../lib/errors";
-
-async function readStdin(): Promise<string> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
-  return Buffer.concat(chunks).toString("utf8").trim();
-}
 
 function openBrowser(target: string, server: string): void {
   let url: URL;
@@ -82,12 +77,12 @@ export const authCommands: Command[] = [
     },
     async run(ctx, values) {
       let token = typeof values.token === "string" ? values.token.trim() : undefined;
-      if (values["with-token"]) token = await readStdin();
+      if (values["with-token"]) token = (await readStdin()).trim();
       if (token === "") throw new UsageError("The token is empty.");
       token ??= await deviceLogin(ctx, values["no-browser"] === true);
 
       const url = await ctx.url();
-      const me = await createClient({ url, token, client: CLIENT_ID }).me.get();
+      const me = await createClient({ url, token }).me.get();
       await saveProfile(ctx.profileName, { url, token, username: me.username ?? undefined });
       ctx.out(`Signed in to ${url} as ${me.username ?? me.name}.`);
       return { url, profile: ctx.profileName, user: me };

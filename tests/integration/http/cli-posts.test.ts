@@ -14,7 +14,7 @@ import { callRoute } from "./_harness";
 import { Context, type Command } from "../../../packages/cli/src/lib/command";
 import { plagiarismCommands } from "../../../packages/cli/src/commands/plagiarism";
 import { postCommands } from "../../../packages/cli/src/commands/posts";
-import { createClient } from "../../../packages/cli/src/sdk/client";
+import { createClient } from "../../../packages/cli/src/lib/client";
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -501,7 +501,6 @@ class RouteContext extends Context {
       createClient({
         url: "http://localhost:5173",
         token: this.token,
-        client: "cli/0.1.0",
         fetch: async (input, init) => {
           const request = new Request(input, init);
           const url = new URL(request.url);

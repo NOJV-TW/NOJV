@@ -1,14 +1,18 @@
 import { ORPCError, implement } from "@orpc/server";
 import type { RequestEvent } from "@sveltejs/kit";
-import { contract } from "@nojv/core/api";
+import { contract, type ApiMeta } from "@nojv/core/api";
 import { HttpError } from "@nojv/application";
 import { ZodError } from "zod";
 
 import { classifyRequestError } from "#lib/server/shared/handle-action-error.js";
-import { apiRateLimiter, writeApiRateLimiter } from "#lib/server/shared/rate-limiter.js";
-import { getClientIp } from "#lib/server/shared/client-ip.js";
+import {
+  apiRateLimiter,
+  draftApiRateLimiter,
+  writeApiRateLimiter,
+} from "#lib/server/shared/rate-limiter.js";
+import { rateLimitKey } from "#lib/server/shared/api-handler.js";
 
-import { codeForStatus } from "./problem";
+import { codeForStatus, problemResponse } from "./problem";
 
 export interface ApiContext {
   event: RequestEvent;
@@ -29,48 +33,30 @@ function toOrpcError(error: unknown, event: RequestEvent): ORPCError<string, unk
   });
 }
 
-function rateLimitKey(event: RequestEvent): string {
-  const userId = event.locals.sessionUser?.id ?? event.locals.apiTokenActor?.userId ?? null;
-  return userId ? `u:${userId}` : getClientIp(event);
+export async function gate(event: RequestEvent, meta: ApiMeta): Promise<Response | null> {
+  if (!meta.anonymous && !event.locals.sessionUser && !event.locals.apiTokenActor) {
+    return problemResponse(401, "Sign in required.");
+  }
+  const limiter =
+    meta.rateLimit === "draft"
+      ? draftApiRateLimiter
+      : event.request.method === "GET" || meta.anonymous
+        ? apiRateLimiter
+        : writeApiRateLimiter;
+  const verdict = await limiter.consume(rateLimitKey(event));
+  if (verdict === "limited") {
+    return problemResponse(429, "Too many requests.", { retryAfterSec: 60 });
+  }
+  if (verdict === "unavailable") return problemResponse(503, "Rate limiter unavailable.");
+  return null;
 }
 
 export const api = implement(contract)
   .$context<ApiContext>()
-  .use(async ({ context, next, path }) => {
-    const { event } = context;
-    if (
-      path[0] !== "deviceAuthorizations" &&
-      !event.locals.sessionUser &&
-      !event.locals.apiTokenActor
-    ) {
-      throw new ORPCError("UNAUTHORIZED", {
-        status: 401,
-        message: "Sign in required.",
-        data: { code: "unauthenticated" },
-      });
-    }
-    const limiter =
-      event.request.method === "GET" || path[0] === "deviceAuthorizations"
-        ? apiRateLimiter
-        : writeApiRateLimiter;
-    const verdict = await limiter.consume(rateLimitKey(event));
-    if (verdict === "limited") {
-      throw new ORPCError("TOO_MANY_REQUESTS", {
-        status: 429,
-        message: "Too many requests.",
-        data: { code: "rate_limited", retryAfterSec: 60 },
-      });
-    }
-    if (verdict === "unavailable") {
-      throw new ORPCError("SERVICE_UNAVAILABLE", {
-        status: 503,
-        message: "Rate limiter unavailable.",
-        data: { code: "unavailable" },
-      });
-    }
+  .use(async ({ context, next }) => {
     try {
       return await next();
     } catch (error) {
-      throw toOrpcError(error, event);
+      throw toOrpcError(error, context.event);
     }
   });

@@ -4,6 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import type { Language } from "@nojv/core";
+import { isClientVersionSupported } from "@nojv/core/api";
 
 import { cacheDir } from "../lib/config";
 import { CliError, EXIT } from "../lib/errors";
@@ -36,19 +37,8 @@ export function toolchainsFor(languages: readonly Language[]): Toolchain[] {
   return [...new Set(languages.map((language) => TOOLCHAINS[language]))].sort();
 }
 
-function versionAtLeast(actual: string, minimum: string): boolean {
-  const a = actual.split(".").map(Number);
-  const b = minimum.split(".").map(Number);
-  for (let i = 0; i < b.length; i++) {
-    const x = a[i] ?? 0;
-    const y = b[i] ?? 0;
-    if (x !== y) return x > y;
-  }
-  return true;
-}
-
 export function assertNodeVersion(actual = process.versions.node): void {
-  if (!versionAtLeast(actual, MIN_NODE_VERSION)) {
+  if (!isClientVersionSupported(actual, MIN_NODE_VERSION)) {
     throw new CliError(
       `Local judging needs Node.js ${MIN_NODE_VERSION} or later (the WASM-OJ runtime requires it); this is Node.js ${actual}. Upgrade Node.js, or submit with \`nojv submit\` to judge on the server.`,
       EXIT.error,

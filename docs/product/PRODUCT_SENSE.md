@@ -7,7 +7,7 @@ NOJV is a single-institution online judge for university programming courses: pr
 - `apps/web/src/routes/(app)/` — signed-in product surface (`problems`, `submissions`, `courses`, `assignments`, `exams`, `contests`, `dashboard`, `settings`, `admin`)
 - `apps/web/src/routes/(public)/` — home, public profiles, about/legal, guides, verdicts; `apps/web/src/routes/(auth)/` — sign-in, onboarding, admin sign-in, school verification
 - `packages/application/src/<domain>/` — business rules per domain
-- `packages/cli/` — the `nojv` command-line interface and SDK
+- `packages/cli/` — the `nojv` command-line interface
 
 ## Users
 
@@ -88,8 +88,8 @@ NOJV is a single-institution online judge for university programming courses: pr
 ### Command line
 
 - `nojv` on npm is the text interface beside the web app, for people and coding agents: sign-in, what is due, courses, assignments, problem browsing, problem workspaces, local judging, submission with the verdict, submission history, notifications, contests, clarifications, discussions and editorials; for staff also exam setup and proctoring, contest organisation and plagiarism review. Every command has `--json` output and never prompts (UI-25, [spec](../features/cli.md)).
-- The same package is a typed JavaScript SDK. The HTTP API itself is internal (ENG-05).
-- The CLI never takes an exam or a running contest, and never reaches temporary exam passwords, `/admin` or account security (UI-25). Course management, problem authoring, grading and rejudging are web-only for now.
+- The HTTP API is documented and may be called directly, with no compatibility promise; there is no SDK (ENG-05).
+- The CLI never takes an exam or a running contest, and never reaches temporary exam passwords, `/admin` or account security (UI-25).
 
 ### Platform
 
@@ -114,4 +114,4 @@ NOJV is a single-institution online judge for university programming courses: pr
 - CSV user import or submission zip export.
 - Problem review queues or moderation of student-authored problems (PRB-11).
 - Remote proctoring (webcam, screen recording, lockdown browser).
-- A public HTTP API: third parties build on the `nojv` SDK; no URL is promised to other clients (ENG-05).
+- A supported public HTTP API or an SDK: `nojv` is the supported client; direct API calls work but nothing is promised to them (ENG-05).

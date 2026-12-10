@@ -1,6 +1,6 @@
 # CLI release
 
-How the `nojv` npm package (the CLI and SDK in `packages/cli`) is versioned and published, and how to recover from a bad publish. It is released independently of the web app (ENG-10); web releases are in [Deployment](../operations/DEPLOYMENT.md#releasing). What the package does: [nojv CLI and SDK](../features/cli.md).
+How the `nojv` npm package (the CLI in `packages/cli`) is versioned and published, and how to recover from a bad publish. It is released independently of the web app (ENG-10); web releases are in [Deployment](../operations/DEPLOYMENT.md#releasing). What the package does: [nojv CLI and SDK](../features/cli.md).
 
 ## Key code
 
@@ -40,7 +40,7 @@ Expected result: the npm page of the published version shows a provenance statem
 
 ## Cut a release
 
-1. In the PR that changes what `nojv` users get (commands, flags, `--json` output, exit codes, SDK exports, or a server contract change the client needs), run from the repository root:
+1. In the PR that changes what `nojv` users get (commands, flags, `--json` output, exit codes, or a server contract change the client needs), run from the repository root:
 
    ```bash
    pnpm changeset

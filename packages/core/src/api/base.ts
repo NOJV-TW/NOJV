@@ -3,11 +3,16 @@ import { z } from "zod";
 
 export interface ApiMeta {
   credentials: boolean;
-  public: boolean;
+  anonymous: boolean;
+  rateLimit: "standard" | "draft";
 }
 
-export const op = oc.$meta<ApiMeta>({ credentials: false, public: false });
-export const cli = op.meta({ credentials: true, public: false });
+const session: ApiMeta = { credentials: false, anonymous: false, rateLimit: "standard" };
+
+export const op = oc.$meta<ApiMeta>(session);
+export const cli = op.meta({ ...session, credentials: true });
+export const anonymous = op.meta({ ...session, anonymous: true });
+export const draft = op.meta({ ...session, rateLimit: "draft" });
 
 export const isoDate = z.iso.datetime();
 export const idParam = z.object({ id: z.string().trim().min(1).max(128) });

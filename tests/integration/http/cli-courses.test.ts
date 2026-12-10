@@ -8,7 +8,7 @@ import {
   createTestUser,
   testPrisma,
 } from "../../fixtures/factories";
-import { createClient } from "../../../packages/cli/src/sdk/client";
+import { createClient } from "../../../packages/cli/src/lib/client";
 import { callRoute, stubDomainOrchestration } from "./_harness";
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -561,13 +561,12 @@ describe("nojv rejudges", () => {
   });
 });
 
-describe("nojv SDK client against the staff operations", () => {
+describe("the CLI's typed client against the staff operations", () => {
   it("unwraps created resources and downloads the gradebook CSV", async () => {
     const teacher = await signIn("teacher");
     const client = createClient({
       url: "http://localhost:5173",
       token: teacher.token,
-      client: "cli/0.1.0",
       fetch: async (input, init) => {
         const request = new Request(input, init);
         const raw = request.method === "GET" ? "" : await request.text();

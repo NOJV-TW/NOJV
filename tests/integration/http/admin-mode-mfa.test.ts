@@ -31,7 +31,7 @@ vi.mock("#lib/auth.server.js", () => ({
 }));
 
 const sessionId = "test-session";
-const adminModeRoute = await import("../../../apps/web/src/routes/api/admin-mode/+server.js");
+const adminModeRoute = await import("../../../apps/web/src/routes/api/[...rest]/+server.js");
 const inspectAccess: RequestHandler = (event) =>
   new Response(JSON.stringify({ active: event.locals.adminAccessActive }));
 

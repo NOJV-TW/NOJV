@@ -449,15 +449,6 @@ export const problems = {
         body: z.object({ id: z.string() }),
       }),
     ),
-  storageUsage: cli
-    .route({
-      method: "GET",
-      path: "/problems/{id}/storage-usage",
-      tags: authoringTags,
-      summary: "Bytes used against the problem's storage budget",
-    })
-    .input(idParam)
-    .output(z.object({ used: z.number().int(), limit: z.number().int() })),
   judgeProgram: cli
     .route({
       method: "GET",

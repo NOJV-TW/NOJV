@@ -8,7 +8,7 @@ import {
   languageSchema,
   scoreboardModeSchema,
 } from "../../types";
-import { cli, isoDate, page } from "../base";
+import { cli, isoDate, op, page } from "../base";
 
 const tags = ["Exams"];
 const id = z.string().trim().min(1).max(128);
@@ -131,6 +131,15 @@ export const examChangeSchema = examUpdateSchema.safeExtend({
 const studentParam = examIdParam.extend({ userId: id });
 
 export const exams = {
+  entryAttempt: op
+    .route({
+      method: "POST",
+      path: "/exams/{examId}/entry-attempt",
+      tags,
+      summary: "Check that this browser may enter the exam, recording an IP violation if not",
+      successStatus: 204,
+    })
+    .input(examIdParam),
   list: cli
     .route({
       method: "GET",
@@ -182,8 +191,7 @@ export const exams = {
       summary: "Delete a draft exam",
       successStatus: 204,
     })
-    .input(examIdParam)
-    .output(z.void()),
+    .input(examIdParam),
   candidates: cli
     .route({
       method: "GET",
@@ -210,8 +218,7 @@ export const exams = {
       summary: "Clear a student's IP pin and allow ten minutes from any address",
       successStatus: 204,
     })
-    .input(studentParam)
-    .output(z.void()),
+    .input(studentParam),
   releaseSession: cli
     .route({
       method: "DELETE",
@@ -220,8 +227,7 @@ export const exams = {
       summary: "End a student's active exam session",
       successStatus: 204,
     })
-    .input(studentParam)
-    .output(z.void()),
+    .input(studentParam),
   results: cli
     .route({
       method: "GET",

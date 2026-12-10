@@ -28,10 +28,6 @@ export const notifications = {
       unreadCount,
     };
   }),
-  unreadCount: n.unreadCount.handler(async ({ context }) => {
-    const actor = requireApiAuth(context.event);
-    return { count: await notificationDomain.countUnread(actor.userId) };
-  }),
   markAllRead: n.markAllRead.handler(async ({ context }) => {
     const actor = requireApiAuth(context.event);
     return { updated: await notificationDomain.markAllAsRead(actor.userId) };

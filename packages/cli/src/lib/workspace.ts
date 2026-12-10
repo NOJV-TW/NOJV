@@ -74,6 +74,10 @@ export async function writeWorkspace(root: string, workspace: Workspace): Promis
   );
 }
 
+export function isLanguage(value: string): value is WorkspaceLanguage {
+  return value in LANGUAGE_FILES;
+}
+
 export function insideWorkspace(root: string, relative: string): string | null {
   const target = path.resolve(root, relative);
   return target.startsWith(root + path.sep) ? target : null;

@@ -194,23 +194,4 @@ export const contests = {
     })
     .input(contestRef)
     .output(scoreboardSchema),
-  scoreboardChart: cli
-    .route({
-      method: "GET",
-      path: "/contests/{id}/scoreboard/chart",
-      tags,
-      summary: "Score over time for the leaders",
-    })
-    .input(contestRef.extend({ topN: z.coerce.number().int().min(1).max(50).default(10) }))
-    .output(
-      z.object({
-        series: z.array(
-          z.object({
-            userId: z.string(),
-            username: z.string(),
-            points: z.array(z.object({ time: z.number(), score: z.number() })),
-          }),
-        ),
-      }),
-    ),
 };

@@ -1,10 +1,294 @@
 {
   "info": {
     "title": "NOJV API",
-    "version": "contract"
+    "version": "unversioned",
+    "description": "Every operation of the NOJV HTTP API, generated from the contract the server implements.\n\nThe supported way to use NOJV from a terminal or a script is the `nojv` CLI. Calling the API directly is allowed but carries no compatibility promise: paths, fields and status codes can change with any release.\n\nOperations marked `x-cli-credential: true` accept a CLI credential as `Authorization: Bearer <credential>` together with an `x-nojv-client` header; the rest need a browser session. Taking an exam or a running contest is refused for credentials.\n\nErrors are `application/problem+json` (RFC 9457) with a stable `code`."
+  },
+  "components": {
+    "securitySchemes": {
+      "CliCredential": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "nojv CLI credential"
+      }
+    }
   },
   "openapi": "3.1.1",
   "paths": {
+    "/api/account/avatar": {
+      "put": {
+        "operationId": "account.setAvatar",
+        "summary": "Replace your avatar with a webp image",
+        "description": "Browser session only: a CLI credential is rejected with `credential_not_accepted`.",
+        "tags": [
+          "Account"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "contentMediaType": "*/*"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "contentMediaType": "*/*"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "image": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "image"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": false
+      },
+      "delete": {
+        "operationId": "account.deleteAvatar",
+        "summary": "Remove your avatar",
+        "description": "Browser session only: a CLI credential is rejected with `credential_not_accepted`.",
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "204": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": false
+      }
+    },
+    "/api/account/onboarding-tour": {
+      "post": {
+        "operationId": "account.claimOnboardingTour",
+        "summary": "Claim the first-visit tour; true only the first time",
+        "description": "Browser session only: a CLI credential is rejected with `credential_not_accepted`.",
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "show": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "show"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": false
+      }
+    },
+    "/api/api-token-access": {
+      "get": {
+        "operationId": "account.cliAccess",
+        "summary": "Whether the CLI sign-ins page needs a security factor or a fresh verification",
+        "description": "Browser session only: a CLI credential is rejected with `credential_not_accepted`.",
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "setupRequired": {
+                      "type": "boolean"
+                    },
+                    "verificationRequired": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "setupRequired",
+                    "verificationRequired"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": false
+      }
+    },
+    "/api/admin-mode": {
+      "post": {
+        "operationId": "account.setAdminMode",
+        "summary": "Enter or leave Admin mode for this session",
+        "description": "Browser session only: a CLI credential is rejected with `credential_not_accepted`.",
+        "tags": [
+          "Account"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "active": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "active"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "verificationRequired": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "active"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": false
+      }
+    },
+    "/api/uploads/image": {
+      "post": {
+        "operationId": "account.uploadImage",
+        "summary": "Upload an image, or copy one from an HTTPS URL, into your own storage",
+        "description": "Browser session only: a CLI credential is rejected with `credential_not_accepted`.",
+        "tags": [
+          "Account"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "contentMediaType": "*/*"
+                  },
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2048
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "contentMediaType": "*/*"
+                  },
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2048
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": false
+      }
+    },
     "/api/assignments": {
       "get": {
         "operationId": "assignments.list",
@@ -132,7 +416,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -584,7 +867,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -880,7 +1162,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -1403,7 +1684,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -1447,7 +1727,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -1646,7 +1925,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -1927,7 +2205,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -2231,7 +2508,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -2457,7 +2733,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -2699,7 +2974,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -2743,7 +3017,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -2999,7 +3272,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -3150,7 +3422,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -3482,7 +3753,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -3694,7 +3964,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -4014,7 +4283,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -4058,7 +4326,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -4134,7 +4401,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -4178,7 +4444,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -4276,7 +4541,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -4465,102 +4729,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
-        "security": [
-          {
-            "CliCredential": []
-          },
-          {}
-        ]
-      }
-    },
-    "/api/contests/{id}/scoreboard/chart": {
-      "get": {
-        "operationId": "contests.scoreboardChart",
-        "summary": "Score over time for the leaders",
-        "tags": [
-          "Contests"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 128
-            }
-          },
-          {
-            "name": "topN",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 50,
-              "default": 10
-            },
-            "allowEmptyValue": true,
-            "allowReserved": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "series": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "userId": {
-                            "type": "string"
-                          },
-                          "username": {
-                            "type": "string"
-                          },
-                          "points": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "time": {
-                                  "type": "number"
-                                },
-                                "score": {
-                                  "type": "number"
-                                }
-                              },
-                              "required": [
-                                "time",
-                                "score"
-                              ]
-                            }
-                          }
-                        },
-                        "required": [
-                          "userId",
-                          "username",
-                          "points"
-                        ]
-                      }
-                    }
-                  },
-                  "required": [
-                    "series"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -4686,7 +4854,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -4813,7 +4980,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -4956,7 +5122,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -5086,7 +5251,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -5130,7 +5294,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -5265,7 +5428,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -5416,7 +5578,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -5535,7 +5696,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -5669,7 +5829,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -5801,7 +5960,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -5855,7 +6013,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -5993,7 +6150,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -6093,7 +6249,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -6244,7 +6399,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -6298,7 +6452,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -6496,7 +6649,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -6689,7 +6841,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -6764,7 +6915,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -6820,7 +6970,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -6995,7 +7144,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -7037,7 +7185,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -7050,6 +7197,7 @@
       "post": {
         "operationId": "deviceAuthorizations.start",
         "summary": "Start a browser sign-in for the CLI (RFC 8628)",
+        "description": "Browser session only: a CLI credential is rejected with `credential_not_accepted`.",
         "tags": [
           "Sign-in"
         ],
@@ -7114,14 +7262,14 @@
             }
           }
         },
-        "x-cli-credential": false,
-        "x-public": false
+        "x-cli-credential": false
       }
     },
     "/api/device-authorizations/token": {
       "post": {
         "operationId": "deviceAuthorizations.token",
         "summary": "Exchange an approved device code for a CLI credential",
+        "description": "Browser session only: a CLI credential is rejected with `credential_not_accepted`.",
         "tags": [
           "Sign-in"
         ],
@@ -7174,8 +7322,448 @@
             }
           }
         },
-        "x-cli-credential": false,
-        "x-public": false
+        "x-cli-credential": false
+      }
+    },
+    "/api/drafts": {
+      "get": {
+        "operationId": "drafts.list",
+        "summary": "Your saved code drafts for one problem in one context",
+        "description": "Browser session only: a CLI credential is rejected with `credential_not_accepted`.",
+        "tags": [
+          "Drafts"
+        ],
+        "parameters": [
+          {
+            "name": "context",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "practice"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "assessmentId": {
+                      "type": "string",
+                      "minLength": 3,
+                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                    },
+                    "courseId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "type": {
+                      "const": "assignment"
+                    }
+                  },
+                  "required": [
+                    "assessmentId",
+                    "courseId",
+                    "type"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "exam"
+                    },
+                    "examId": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "examId"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "contest"
+                    },
+                    "contestId": {
+                      "type": "string",
+                      "minLength": 3,
+                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "contestId"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "virtual"
+                    },
+                    "participationId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "participationId"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "style": "deepObject",
+            "explode": true,
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "problemId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "language": {
+                            "enum": [
+                              "c",
+                              "cpp",
+                              "go",
+                              "java",
+                              "javascript",
+                              "python",
+                              "rust",
+                              "typescript"
+                            ],
+                            "type": "string"
+                          },
+                          "sourceCode": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "sourceFiles": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "maxItems": 200,
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "path": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 300
+                                    },
+                                    "content": {
+                                      "type": "string",
+                                      "maxLength": 500000
+                                    }
+                                  },
+                                  "required": [
+                                    "path",
+                                    "content"
+                                  ]
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "language",
+                          "sourceCode",
+                          "sourceFiles",
+                          "updatedAt"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": false
+      },
+      "put": {
+        "operationId": "drafts.save",
+        "summary": "Save the code draft for one language",
+        "description": "Browser session only: a CLI credential is rejected with `credential_not_accepted`.",
+        "tags": [
+          "Drafts"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "context": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "practice"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "assessmentId": {
+                            "type": "string",
+                            "minLength": 3,
+                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                          },
+                          "courseId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "type": {
+                            "const": "assignment"
+                          }
+                        },
+                        "required": [
+                          "assessmentId",
+                          "courseId",
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "exam"
+                          },
+                          "examId": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "examId"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "contest"
+                          },
+                          "contestId": {
+                            "type": "string",
+                            "minLength": 3,
+                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "contestId"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "virtual"
+                          },
+                          "participationId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128,
+                            "pattern": "^[A-Za-z0-9_-]+$"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "participationId"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "problemId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z0-9_-]+$"
+                  },
+                  "language": {
+                    "enum": [
+                      "c",
+                      "cpp",
+                      "go",
+                      "java",
+                      "javascript",
+                      "python",
+                      "rust",
+                      "typescript"
+                    ],
+                    "type": "string"
+                  },
+                  "sourceCode": {
+                    "type": "string",
+                    "maxLength": 500000
+                  },
+                  "sourceFiles": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
+                        },
+                        "content": {
+                          "type": "string",
+                          "maxLength": 500000
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "content"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "context",
+                  "problemId",
+                  "language"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": false
+      }
+    },
+    "/api/exams/{examId}/entry-attempt": {
+      "post": {
+        "operationId": "exams.entryAttempt",
+        "summary": "Check that this browser may enter the exam, recording an IP violation if not",
+        "description": "Browser session only: a CLI credential is rejected with `credential_not_accepted`.",
+        "tags": [
+          "Exams"
+        ],
+        "parameters": [
+          {
+            "name": "examId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": false
       }
     },
     "/api/exams": {
@@ -7290,7 +7878,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -7763,7 +8350,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -8037,7 +8623,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -8488,7 +9073,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -8521,9 +9105,7 @@
               "application/json": {
                 "schema": {
                   "anyOf": [
-                    {
-                      "not": {}
-                    },
+                    {},
                     {
                       "not": {}
                     }
@@ -8534,7 +9116,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -8692,7 +9273,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -8803,7 +9383,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -8848,9 +9427,7 @@
               "application/json": {
                 "schema": {
                   "anyOf": [
-                    {
-                      "not": {}
-                    },
+                    {},
                     {
                       "not": {}
                     }
@@ -8861,7 +9438,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -8906,9 +9482,7 @@
               "application/json": {
                 "schema": {
                   "anyOf": [
-                    {
-                      "not": {}
-                    },
+                    {},
                     {
                       "not": {}
                     }
@@ -8919,7 +9493,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -9118,7 +9691,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -9282,7 +9854,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -9442,7 +10013,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -9488,7 +10058,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -9553,7 +10122,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -9682,7 +10250,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -9737,7 +10304,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -9787,46 +10353,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
-        "security": [
-          {
-            "CliCredential": []
-          },
-          {}
-        ]
-      }
-    },
-    "/api/notifications/unread-count": {
-      "get": {
-        "operationId": "notifications.unreadCount",
-        "summary": "Count unread notifications",
-        "tags": [
-          "Notifications"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "count": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    }
-                  },
-                  "required": [
-                    "count"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -9895,7 +10421,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -9939,7 +10464,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -10120,7 +10644,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -10311,7 +10834,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -10454,7 +10976,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -10498,7 +11019,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -10703,7 +11223,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -10794,7 +11313,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -10897,7 +11415,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -11033,7 +11550,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -11079,7 +11595,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -11280,7 +11795,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -11438,7 +11952,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -11556,7 +12069,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -11694,7 +12206,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -11738,7 +12249,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -11823,7 +12333,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -11949,7 +12458,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -12089,7 +12597,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -12198,7 +12705,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -12244,7 +12750,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -12353,7 +12858,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -12632,7 +13136,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -12704,7 +13207,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -12959,7 +13461,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -13005,7 +13506,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -13187,7 +13687,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -13254,7 +13753,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -13284,7 +13782,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -13450,7 +13947,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -13507,7 +14003,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -13581,7 +14076,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -13638,7 +14132,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -13712,7 +14205,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -13812,7 +14304,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -13985,7 +14476,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -14116,7 +14606,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -14227,7 +14716,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -14317,7 +14805,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -14373,7 +14860,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -14443,7 +14929,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -14517,7 +15002,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -14573,7 +15057,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -14629,7 +15112,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -14671,7 +15153,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -14741,7 +15222,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -14833,7 +15313,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -14890,64 +15369,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
-        "security": [
-          {
-            "CliCredential": []
-          },
-          {}
-        ]
-      }
-    },
-    "/api/problems/{id}/storage-usage": {
-      "get": {
-        "operationId": "problems.storageUsage",
-        "summary": "Bytes used against the problem's storage budget",
-        "tags": [
-          "Problem authoring"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 128
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "used": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "limit": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    }
-                  },
-                  "required": [
-                    "used",
-                    "limit"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -15119,7 +15540,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -15239,7 +15659,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -15369,7 +15788,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -15437,7 +15855,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -15525,7 +15942,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -15787,7 +16203,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -16215,7 +16630,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -16228,6 +16642,7 @@
       "get": {
         "operationId": "submissions.history",
         "summary": "Paged submission table",
+        "description": "Browser session only: a CLI credential is rejected with `credential_not_accepted`.",
         "tags": [
           "Submissions"
         ],
@@ -16528,8 +16943,746 @@
             }
           }
         },
-        "x-cli-credential": false,
-        "x-public": false
+        "x-cli-credential": false
+      }
+    },
+    "/api/submissions/pending": {
+      "get": {
+        "operationId": "submissions.pending",
+        "summary": "Your submissions that are still being judged",
+        "description": "Browser session only: a CLI credential is rejected with `credential_not_accepted`.",
+        "tags": [
+          "Submissions"
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "execution": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "enum": [
+                                      "queued",
+                                      "waiting_capacity",
+                                      "running",
+                                      "recovering",
+                                      "blocked",
+                                      "finalizing",
+                                      "completed",
+                                      "cancelled"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "generation": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "problemGeneration": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "reasonCode": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "capacity",
+                                          "cleanup_required",
+                                          "original_version_unavailable",
+                                          "system_failure"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "lastProgressAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "nextRetryAt": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "state",
+                                  "generation",
+                                  "problemGeneration",
+                                  "reasonCode",
+                                  "lastProgressAt",
+                                  "nextRetryAt"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "problemId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "problemTitle": {
+                            "type": "string"
+                          },
+                          "judgeGeneration": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "result": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "accepted": {
+                                    "type": "boolean"
+                                  },
+                                  "caseResults": {
+                                    "type": "array",
+                                    "maxItems": 10000,
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "index": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "verdict": {
+                                          "type": "string",
+                                          "maxLength": 16
+                                        },
+                                        "timeMs": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "memoryKb": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "stdout": {
+                                          "type": "string",
+                                          "maxLength": 1000000
+                                        },
+                                        "stderr": {
+                                          "type": "string",
+                                          "maxLength": 100000
+                                        },
+                                        "testcaseId": {
+                                          "type": "string"
+                                        },
+                                        "staffFeedback": {
+                                          "type": "string",
+                                          "maxLength": 10000
+                                        }
+                                      },
+                                      "required": [
+                                        "index",
+                                        "verdict",
+                                        "timeMs"
+                                      ]
+                                    }
+                                  },
+                                  "feedback": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 10000
+                                  },
+                                  "runtimeMs": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "memoryKb": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "score": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "subtaskResults": {
+                                    "type": "array",
+                                    "maxItems": 1000,
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "cases": {
+                                          "type": "array",
+                                          "maxItems": 10000,
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "index": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "verdict": {
+                                                "type": "string",
+                                                "maxLength": 16
+                                              },
+                                              "timeMs": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "memoryKb": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "stdout": {
+                                                "type": "string",
+                                                "maxLength": 1000000
+                                              },
+                                              "stderr": {
+                                                "type": "string",
+                                                "maxLength": 100000
+                                              },
+                                              "testcaseId": {
+                                                "type": "string"
+                                              },
+                                              "staffFeedback": {
+                                                "type": "string",
+                                                "maxLength": 10000
+                                              }
+                                            },
+                                            "required": [
+                                              "index",
+                                              "verdict",
+                                              "timeMs"
+                                            ]
+                                          }
+                                        },
+                                        "label": {
+                                          "type": "string",
+                                          "maxLength": 200
+                                        },
+                                        "passed": {
+                                          "type": "boolean"
+                                        },
+                                        "rawScore": {
+                                          "type": "number",
+                                          "minimum": 0
+                                        },
+                                        "testcaseSetId": {
+                                          "type": "string"
+                                        },
+                                        "weight": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": [
+                                        "cases",
+                                        "label",
+                                        "passed",
+                                        "testcaseSetId",
+                                        "weight"
+                                      ]
+                                    }
+                                  },
+                                  "verdict": {
+                                    "enum": [
+                                      "accepted",
+                                      "wrong_answer",
+                                      "compile_error",
+                                      "runtime_error",
+                                      "time_limit_exceeded",
+                                      "memory_limit_exceeded",
+                                      "system_error"
+                                    ],
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "accepted",
+                                  "feedback",
+                                  "runtimeMs",
+                                  "score",
+                                  "verdict"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "status": {
+                            "enum": [
+                              "pending_upload",
+                              "queued",
+                              "compiling",
+                              "running",
+                              "accepted",
+                              "wrong_answer",
+                              "compile_error",
+                              "runtime_error",
+                              "time_limit_exceeded",
+                              "memory_limit_exceeded",
+                              "system_error"
+                            ],
+                            "type": "string"
+                          },
+                          "submissionId": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "problemId",
+                          "problemTitle",
+                          "judgeGeneration",
+                          "updatedAt",
+                          "result",
+                          "status",
+                          "submissionId"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": false
+      }
+    },
+    "/api/submissions/status": {
+      "get": {
+        "operationId": "submissions.status",
+        "summary": "Status of up to 100 submissions by id",
+        "description": "Browser session only: a CLI credential is rejected with `credential_not_accepted`.",
+        "tags": [
+          "Submissions"
+        ],
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 12900
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "execution": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "enum": [
+                                      "queued",
+                                      "waiting_capacity",
+                                      "running",
+                                      "recovering",
+                                      "blocked",
+                                      "finalizing",
+                                      "completed",
+                                      "cancelled"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "generation": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "problemGeneration": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "reasonCode": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "capacity",
+                                          "cleanup_required",
+                                          "original_version_unavailable",
+                                          "system_failure"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "lastProgressAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "nextRetryAt": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "state",
+                                  "generation",
+                                  "problemGeneration",
+                                  "reasonCode",
+                                  "lastProgressAt",
+                                  "nextRetryAt"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "problemId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "problemTitle": {
+                            "type": "string"
+                          },
+                          "judgeGeneration": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "result": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "accepted": {
+                                    "type": "boolean"
+                                  },
+                                  "caseResults": {
+                                    "type": "array",
+                                    "maxItems": 10000,
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "index": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "verdict": {
+                                          "type": "string",
+                                          "maxLength": 16
+                                        },
+                                        "timeMs": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "memoryKb": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "stdout": {
+                                          "type": "string",
+                                          "maxLength": 1000000
+                                        },
+                                        "stderr": {
+                                          "type": "string",
+                                          "maxLength": 100000
+                                        },
+                                        "testcaseId": {
+                                          "type": "string"
+                                        },
+                                        "staffFeedback": {
+                                          "type": "string",
+                                          "maxLength": 10000
+                                        }
+                                      },
+                                      "required": [
+                                        "index",
+                                        "verdict",
+                                        "timeMs"
+                                      ]
+                                    }
+                                  },
+                                  "feedback": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 10000
+                                  },
+                                  "runtimeMs": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "memoryKb": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "score": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "subtaskResults": {
+                                    "type": "array",
+                                    "maxItems": 1000,
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "cases": {
+                                          "type": "array",
+                                          "maxItems": 10000,
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "index": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "verdict": {
+                                                "type": "string",
+                                                "maxLength": 16
+                                              },
+                                              "timeMs": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "memoryKb": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "stdout": {
+                                                "type": "string",
+                                                "maxLength": 1000000
+                                              },
+                                              "stderr": {
+                                                "type": "string",
+                                                "maxLength": 100000
+                                              },
+                                              "testcaseId": {
+                                                "type": "string"
+                                              },
+                                              "staffFeedback": {
+                                                "type": "string",
+                                                "maxLength": 10000
+                                              }
+                                            },
+                                            "required": [
+                                              "index",
+                                              "verdict",
+                                              "timeMs"
+                                            ]
+                                          }
+                                        },
+                                        "label": {
+                                          "type": "string",
+                                          "maxLength": 200
+                                        },
+                                        "passed": {
+                                          "type": "boolean"
+                                        },
+                                        "rawScore": {
+                                          "type": "number",
+                                          "minimum": 0
+                                        },
+                                        "testcaseSetId": {
+                                          "type": "string"
+                                        },
+                                        "weight": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": [
+                                        "cases",
+                                        "label",
+                                        "passed",
+                                        "testcaseSetId",
+                                        "weight"
+                                      ]
+                                    }
+                                  },
+                                  "verdict": {
+                                    "enum": [
+                                      "accepted",
+                                      "wrong_answer",
+                                      "compile_error",
+                                      "runtime_error",
+                                      "time_limit_exceeded",
+                                      "memory_limit_exceeded",
+                                      "system_error"
+                                    ],
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "accepted",
+                                  "feedback",
+                                  "runtimeMs",
+                                  "score",
+                                  "verdict"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "status": {
+                            "enum": [
+                              "pending_upload",
+                              "queued",
+                              "compiling",
+                              "running",
+                              "accepted",
+                              "wrong_answer",
+                              "compile_error",
+                              "runtime_error",
+                              "time_limit_exceeded",
+                              "memory_limit_exceeded",
+                              "system_error"
+                            ],
+                            "type": "string"
+                          },
+                          "submissionId": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "problemId",
+                          "problemTitle",
+                          "judgeGeneration",
+                          "updatedAt",
+                          "result",
+                          "status",
+                          "submissionId"
+                        ]
+                      }
+                    },
+                    "unavailableIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "unavailableIds"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": false
       }
     },
     "/api/submissions/{id}": {
@@ -16877,7 +18030,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -16945,7 +18097,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []
@@ -17050,7 +18201,6 @@
           }
         },
         "x-cli-credential": true,
-        "x-public": false,
         "security": [
           {
             "CliCredential": []

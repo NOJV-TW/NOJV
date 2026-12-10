@@ -4,6 +4,7 @@ import {
   ForbiddenError,
   listExamIpViolationsForActor,
   NotFoundError,
+  proctoringDomain,
 } from "@nojv/application";
 import type { RequestEvent } from "@sveltejs/kit";
 
@@ -13,6 +14,7 @@ import {
   requireApiAuth,
   type ActorContext,
 } from "#lib/server/auth.js";
+import { getClientIp } from "#lib/server/shared/client-ip.js";
 import { loadCourseAccess } from "#lib/server/course-access.js";
 import { buildAssessmentResults } from "#lib/server/results/assessment.js";
 
@@ -82,6 +84,27 @@ async function staffExam(actor: ActorContext, examId: string) {
 }
 
 export const exams = {
+  entryAttempt: e.entryAttempt.handler(async ({ context, input }) => {
+    const { event } = context;
+    const actor = requireApiAuth(event);
+    const exam = await examDomain.getExamById(input.examId);
+    const course =
+      exam && (await courseDomain.getCourseHeaderById(exam.courseId, actor.userId));
+    if (!course) throw new NotFoundError("Exam not found.");
+    if (isCourseManager(actor, course)) return;
+    const cached = event.locals.examGate;
+    const verdict =
+      cached?.entityId === input.examId
+        ? cached.verdict
+        : await proctoringDomain.checkProctoringGate({
+            entityKind: "exam",
+            entityId: input.examId,
+            userId: actor.userId,
+            ip: getClientIp(event),
+            recordIpViolation: true,
+          });
+    if (!verdict.ok) throw new ForbiddenError("Exam entry unavailable.");
+  }),
   list: e.list.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
     const matches = (status: string) => input.status === "all" || input.status === status;

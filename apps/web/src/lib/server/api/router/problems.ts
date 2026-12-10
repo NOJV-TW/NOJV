@@ -273,11 +273,6 @@ export const problems = {
     const fork = await problemDomain.forkProblemRecord(actor, input.id);
     return { headers: { location: `/api/problems/${fork.id}` }, body: { id: fork.id } };
   }),
-  storageUsage: p.storageUsage.handler(async ({ context, input }) => {
-    const actor = requireApiAuth(context.event);
-    await problemDomain.assertProblemEditAccess(actor, input.id);
-    return problemDomain.getProblemStorageUsage(input.id);
-  }),
   judgeProgram: p.judgeProgram.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
     await assertCliAllowedForSubmission(context.event, actor, input.context);

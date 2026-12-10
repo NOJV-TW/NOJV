@@ -1,9 +1,10 @@
+import { isClientVersionSupported } from "@nojv/core/api";
 import { spawnSync } from "node:child_process";
 
 import { version } from "../../package.json";
 import type { Command } from "../lib/command";
 import { CliError, EXIT } from "../lib/errors";
-import { isNewerVersion, latestPublishedVersion } from "../lib/update-check";
+import { latestPublishedVersion } from "../lib/update-check";
 
 export const updateCommands: Command[] = [
   {
@@ -19,7 +20,7 @@ export const updateCommands: Command[] = [
           EXIT.error,
           "registry_unreachable",
         );
-      const outdated = isNewerVersion(latest, version);
+      const outdated = !isClientVersionSupported(version, latest);
       if (!outdated || values.check === true) {
         ctx.out(
           outdated

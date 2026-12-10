@@ -1,6 +1,6 @@
 # nojv
 
-The [NOJV](https://nojv.tw) online judge from your terminal, and a typed SDK for scripts.
+The [NOJV](https://nojv.tw) online judge from your terminal.
 
 ```sh
 npm install --global nojv   # Node.js 20.12 or newer
@@ -52,16 +52,9 @@ Credentials are stored in `~/.config/nojv/credentials.json` (`%APPDATA%\nojv` on
 - Errors in `--json` mode are `{"error": {"code": "...", "message": "..."}}`.
 - [`SKILL.md`](./SKILL.md) teaches an AI coding assistant these rules.
 
-## SDK
+## Calling the HTTP API yourself
 
-```ts
-import { createClient, NojvApiError } from "nojv";
-
-const nojv = createClient({ token: process.env.NOJV_TOKEN });
-const { items } = await nojv.assignments.list({ status: "open" });
-```
-
-Every method is typed from the server's contract. A failed call throws `NojvApiError` with the server's `code`. The HTTP API itself is internal and may change between releases; upgrade the package to keep up.
+nojv is the supported interface. The HTTP API it uses is documented at <https://nojv.tw/docs/api> and you may call it with a CLI sign-in, but it has no compatibility promise: any release can change it. Send `Authorization: Bearer <credential>` and `X-NOJV-Client: <your tool>/<version>`.
 
 ## Updating
 

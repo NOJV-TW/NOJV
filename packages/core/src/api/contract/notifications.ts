@@ -18,14 +18,6 @@ export const notifications = {
     .route({ method: "GET", path: "/notifications", tags, summary: "List notifications" })
     .input(z.object({ limit: limitParam, cursor: cursorParam }))
     .output(page(notificationSchema).extend({ unreadCount: z.number().int() })),
-  unreadCount: cli
-    .route({
-      method: "GET",
-      path: "/notifications/unread-count",
-      tags,
-      summary: "Count unread notifications",
-    })
-    .output(z.object({ count: z.number().int() })),
   markAllRead: cli
     .route({
       method: "PATCH",

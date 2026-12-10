@@ -6,7 +6,7 @@ import { commands } from "./commands";
 import { Context, type Command, type Values } from "./lib/command";
 import { errorBody, exitCodeFor, UsageError } from "./lib/errors";
 import { notifyIfOutdated } from "./lib/update-check";
-import { NojvApiError } from "./sdk/client";
+import { NojvApiError } from "./lib/client";
 
 const GLOBAL_HELP = `nojv ${version}: the NOJV online judge from your terminal
 

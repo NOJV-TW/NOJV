@@ -35,7 +35,7 @@ function puts() {
 async function loadedSync() {
   fetchMock.mockResolvedValueOnce(
     respond(200, {
-      drafts: [{ language: "c", sourceCode: "server", sourceFiles: null, updatedAt: "x" }],
+      items: [{ language: "c", sourceCode: "server", sourceFiles: null, updatedAt: "x" }],
     }),
   );
   const sync = createServerDraftSync(context, "problem_1");
@@ -49,8 +49,11 @@ describe("server draft sync", () => {
     await sync.load();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const url = new URL(String(fetchMock.mock.calls[0]![0]), "http://localhost");
-    expect(JSON.parse(url.searchParams.get("context")!)).toEqual(context);
-    expect(url.searchParams.get("problemId")).toBe("problem_1");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      problemId: "problem_1",
+      "context[type]": "exam",
+      "context[examId]": "exam_1",
+    });
     sync.dispose();
   });
 

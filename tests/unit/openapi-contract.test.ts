@@ -6,11 +6,6 @@ import { describe, expect, it } from "vitest";
 
 import { apiOperations } from "@nojv/core/api";
 
-import {
-  buildOpenApiDocument,
-  internalOpenApiDocument,
-} from "#lib/server/openapi/internal-document.js";
-import { baseOpenApiDocument } from "#lib/server/openapi/base-document.js";
 import { generateContractDocument } from "#lib/server/api/openapi.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -50,73 +45,44 @@ function actualOperations(): Set<string> {
   return ops;
 }
 
-function documentedOperations(doc: {
-  paths: Record<string, Record<string, unknown>>;
-}): Set<string> {
-  const ops = new Set<string>();
-  for (const [apiPath, item] of Object.entries(doc.paths)) {
-    for (const method of Object.keys(item)) {
-      if (HTTP_METHODS.includes(method.toUpperCase() as (typeof HTTP_METHODS)[number])) {
-        ops.add(`${method.toUpperCase()} ${apiPath}`);
-      }
+const OUTSIDE_THE_CONTRACT: Record<string, string> = {
+  "GET /api/auth/{path}": "better-auth owns its own protocol",
+  "POST /api/auth/{path}": "better-auth owns its own protocol",
+  "GET /api/livez": "Kubernetes liveness probe",
+  "GET /api/readyz": "Kubernetes readiness probe",
+  "GET /api/admin/healthz": "operator health probe that answers 503 with a body",
+  "GET /api/release": "deploy verification",
+  "GET /api/openapi.json": "the generated contract document itself",
+  "GET /api/registry/token": "Docker registry token protocol",
+  "POST /api/registry/token": "Docker registry token protocol",
+  "GET /api/events/stream": "server-sent event stream",
+  "GET /api/submissions/export": "streamed archive of unbounded size",
+  "GET /api/images/proxy": "image bytes for an <img> tag",
+  "GET /api/storage/avatars/{userId}/{filename}": "image bytes for an <img> tag",
+  "GET /api/storage/problem-images/{problemId}/{filename}": "image bytes for an <img> tag",
+  "GET /api/storage/user-content-images/{userId}/{filename}": "image bytes for an <img> tag",
+};
+
+describe("the contract is the API", () => {
+  const handwritten = actualOperations();
+
+  it("lists every hand-written /api route with the reason it is not an operation", () => {
+    expect([...handwritten].sort()).toEqual(Object.keys(OUTSIDE_THE_CONTRACT).sort());
+  });
+
+  it("lets no hand-written route shadow a contract operation", () => {
+    const declared = new Set(apiOperations.map((op) => `${op.method} ${op.path}`));
+    expect([...handwritten].filter((op) => declared.has(op))).toEqual([]);
+  });
+
+  it("documents every operation and says which ones a CLI credential may call", async () => {
+    const document = await generateContractDocument();
+    for (const op of apiOperations) {
+      const operation = document.paths[op.path]?.[op.method.toLowerCase()];
+      expect(operation?.["x-cli-credential"], `${op.method} ${op.path}`).toBe(
+        op.meta.credentials,
+      );
     }
-  }
-  return ops;
-}
-
-describe("OpenAPI contract stays in sync with API routes", () => {
-  const actual = actualOperations();
-  const documented = new Set<string>([
-    ...documentedOperations(baseOpenApiDocument),
-    ...documentedOperations(internalOpenApiDocument),
-  ]);
-
-  it("documents no operation that lacks a real +server.ts handler (no phantom paths)", () => {
-    const phantom = [...documented].filter((op) => !actual.has(op)).sort();
-    expect(
-      phantom,
-      `These operations are described in the OpenAPI documents but no +server.ts exports them — a route was renamed, removed, or changed method, and the docs are now stale:\n${phantom.join("\n")}`,
-    ).toEqual([]);
-  });
-
-  it("sanity: the route scan and the documents both produced operations", () => {
-    expect(actual.size).toBeGreaterThan(0);
-    expect(documented.size).toBeGreaterThan(0);
-  });
-
-  it("documents minimal public liveness and readiness contracts", () => {
-    expect(baseOpenApiDocument.paths).toMatchObject({
-      "/api/livez": { get: { operationId: "getLiveness" } },
-      "/api/readyz": { get: { operationId: "getReadiness" } },
-      "/api/release": { get: { operationId: "getReleaseIdentity" } },
-    });
-    expect(baseOpenApiDocument.components.schemas).toMatchObject({
-      LivenessResponse: {
-        required: ["alive"],
-        properties: { alive: { type: "boolean" } },
-      },
-      ReadinessResponse: {
-        required: ["ready"],
-        properties: { ready: { type: "boolean" } },
-      },
-      ReleaseIdentityResponse: {
-        required: ["version", "sourceSha"],
-        properties: {
-          version: { type: "string" },
-          sourceSha: { type: "string" },
-        },
-      },
-    });
-  });
-
-  it("serves the merged document with every contract operation", async () => {
-    const document = await buildOpenApiDocument("https://nojv.example");
-    const ops = documentedOperations(document as Parameters<typeof documentedOperations>[0]);
-    for (const op of apiOperations) expect(ops).toContain(`${op.method} ${op.path}`);
-    expect(document.paths).toMatchObject({
-      "/api/livez": { get: { operationId: "getLiveness" } },
-      "/api/openapi.json": { get: { operationId: "getOpenApiDocument" } },
-    });
   });
 
   it("matches the committed contract document (UPDATE_OPENAPI=1 rewrites it)", async () => {

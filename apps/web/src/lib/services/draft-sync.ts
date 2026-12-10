@@ -41,13 +41,13 @@ export function createServerDraftSync(
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   function load() {
-    loaded ??= fetch(
-      `/api/drafts?${new URLSearchParams({ context: JSON.stringify(context), problemId })}`,
-    )
+    const query = new URLSearchParams({ problemId });
+    for (const [key, value] of Object.entries(context)) query.set(`context[${key}]`, value);
+    loaded ??= fetch(`/api/drafts?${query}`)
       .then(async (response) => {
         if (!response.ok) return null;
         available = true;
-        return ((await response.json()) as { drafts: ServerDraft[] }).drafts;
+        return ((await response.json()) as { items: ServerDraft[] }).items;
       })
       .catch(() => null);
     return loaded;

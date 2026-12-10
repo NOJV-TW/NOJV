@@ -1,15 +1,14 @@
-# Feature: nojv CLI and SDK
+# Feature: nojv CLI
 
-Acceptance spec for `nojv`, the npm package that holds the command-line interface and the JavaScript SDK. The CLI is organised by task as the text-interface peer of the web app; the SDK is `createClient` from the same package. Both talk to the internal HTTP API defined by the oRPC contract, which promises nothing to other clients (ENG-05). Decisions: ENG-05, ENG-10, SEC-07, SEC-08, UI-25. Release procedure: [CLI release](../runbooks/cli-release.md). Account page: [Login and security — CLI sign-ins](login-security.md#cli-sign-ins).
+Acceptance spec for `nojv`, the command-line interface on npm. It is organised by task as the text-interface peer of the web app and talks to the HTTP API defined by the oRPC contract. That API is documented and may be called directly, but only `nojv` is supported and nothing is promised to other clients (ENG-05). Decisions: ENG-05, ENG-10, SEC-07, SEC-08, UI-25. Release procedure: [CLI release](../runbooks/cli-release.md). Account page: [Login and security — CLI sign-ins](login-security.md#cli-sign-ins).
 
 ## Key code
 
 - `packages/cli/src/cli.ts` — argument parsing, global options, `--json`, exit codes
 - `packages/cli/src/commands/` — `auth.ts` (sign-in), `student.ts` (overview, courses, assignments, problems, workspace, submit, notifications), `judge.ts` (local judging), `contests.ts` (contests, clarifications), `exams.ts` (exam management), `posts.ts`, `plagiarism.ts`, `update.ts`
 - `packages/cli/src/judge/` — local judging on the pinned `@wasm-oj/*` runtime
-- `packages/cli/src/lib/` — `config.ts` (credential and cache paths), `command.ts` (server and profile resolution), `workspace.ts`, `update-check.ts`, `errors.ts`
-- `packages/cli/src/sdk/client.ts` — `createClient`, `NojvApiError`
-- `packages/core/src/api/` — contract (`op` / `cli` builders), `CLIENT_HEADER`, `MIN_CLIENT_VERSION`, `findApiOperation`
+- `packages/cli/src/lib/` — `config.ts` (credential and cache paths), `client.ts` (typed contract client, `NojvApiError`), `command.ts` (server and profile resolution), `args.ts` (option parsing), `workspace.ts`, `update-check.ts`, `errors.ts`
+- `packages/core/src/api/` — contract (`op` / `cli` / `anonymous` / `draft` builders), `CLIENT_HEADER`, `MIN_CLIENT_VERSION`, `findApiOperation`
 - `apps/web/src/hooks.server.ts` (`authenticateApiToken`), `apps/web/src/lib/server/api/` (handler, procedure middleware, `participant-block.ts`, router)
 - `packages/application/src/api-token/` — `lifecycle.ts` (credentials), `device.ts` (device flow)
 - `apps/web/src/routes/(app)/device/` — browser approval page
@@ -55,11 +54,11 @@ Not in the CLI: taking an exam, taking part in a running contest or a virtual co
 - Given several profiles (`--profile <name>` or `NOJV_PROFILE`, default `default`), when a command runs, then the server is `--url`, else `NOJV_URL`, else the profile's server, else `https://nojv.tw`; the stored token is sent only when that server's origin equals the profile's; `NOJV_TOKEN` overrides the stored token. A server that is not `https`, other than `http` on `localhost`, `127.0.0.1` or `[::1]`, is refused with exit 2.
 - Given `nojv auth logout`, then the local profile is removed and the server-side credential stays valid until it expires or is revoked on the account page.
 
-### Requests from the CLI and SDK
+### Requests with a credential
 
-- Every CLI request sends `X-NOJV-Client: cli/<version>`; the SDK sends `sdk/<version>` unless the caller sets `client`.
+- Every CLI request sends `X-NOJV-Client: cli/<version>`. A program calling the API directly sends its own `<name>/<version>`.
 - Given a bearer credential, when the operation is not marked `cli` in the contract (or is not a contract operation), then the server answers 403 `credential_not_accepted`.
-- Given a bearer credential without a valid `X-NOJV-Client` header, then 400 `client_required`; given a version below `MIN_CLIENT_VERSION`, then 426 `upgrade_required` with `minimumVersion`.
+- Given a bearer credential without a valid `X-NOJV-Client` header, then 400 `client_required`; given `cli` below `MIN_CLIENT_VERSION`, then 426 `upgrade_required` with `minimumVersion`.
 - Given an unknown, revoked or expired credential, or a disabled owner, then 401 with `WWW-Authenticate: Bearer`. Bearer attempts are limited per IP before the credential lookup.
 - Given an admin's credential, then the request acts with teacher permissions; admin mode is never available through a credential.
 - Given an anonymous device-flow request, then a valid `X-NOJV-Client` header satisfies the CSRF custom-header requirement in place of `X-Requested-With: fetch`; a foreign `Origin` is still refused.
@@ -99,11 +98,10 @@ Not in the CLI: taking an exam, taking part in a running contest or a virtual co
 - Exit codes: `0` success; `1` other errors; `2` invalid usage, HTTP 400 or 422; `3` not signed in, HTTP 401 or 403, denied or expired sign-in; `4` HTTP 429, including submission cooldowns and daily attempt limits.
 - Given stderr is a terminal and neither `CI` nor `NOJV_NO_UPDATE_CHECK` is set, then after a command the CLI checks the npm registry at most once a day (stamp in the cache directory, 1.5-second timeout, silent on failure) and prints a notice when a newer version exists. `nojv update` installs it with `npm install --global`.
 
-### SDK
+### Package
 
-- `import { createClient, NojvApiError } from "nojv"` returns a client typed from the contract; `createClient({ url, token, client, fetch })` defaults to `https://nojv.tw`.
-- A non-2xx response throws `NojvApiError` with `status`, `code`, `problem` and `retryAfterSec`.
-- The package runs on Node.js 20.12 or later and bundles `@nojv/core/api`; it has no other workspace dependency.
+- The package installs the `nojv` binary and exports no library.
+- It runs on Node.js 20.12 or later and bundles `@nojv/core/api`; it has no other workspace dependency.
 
 ## Test ownership
 

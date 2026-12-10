@@ -1,20 +1,9 @@
-import { error, type RequestEvent } from "@sveltejs/kit";
+import { error } from "@sveltejs/kit";
 
 import { fetchRemoteImage, RemoteImageError } from "./remote-image";
-import { readFormData } from "./shared/api-handler";
 import { MAX_IMAGE_SIZE, readUploadedImage } from "./shared/file-validation";
 
 export const MAX_IMAGE_UPLOAD_BODY_BYTES = MAX_IMAGE_SIZE + 64 * 1024;
-
-export async function readImageUpload(event: RequestEvent) {
-  const form = await readFormData(event, MAX_IMAGE_UPLOAD_BODY_BYTES);
-  const images = form.getAll("image");
-  const urls = form.getAll("url");
-  if (images.length + urls.length !== 1) {
-    error(400, "Provide either one image file or one remote image URL.");
-  }
-  return resolveImageUpload({ image: images[0], url: urls[0] }, event.url.hostname);
-}
 
 export async function resolveImageUpload(
   input: { image?: unknown; url?: unknown },

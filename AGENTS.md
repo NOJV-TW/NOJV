@@ -25,7 +25,7 @@ source. Do not read every architecture document for a routine change.
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Submission judging flow, subtask scoring, verdicts   | [Judge Pipeline](docs/architecture/JUDGE_PIPELINE.md)                              |
 | Async workflows, task queues, workflow IDs           | [Architecture Overview](docs/architecture/ARCHITECTURE.md) → `@nojv/temporal`      |
-| HTTP API contract, `nojv` CLI and SDK, CLI sign-ins  | [CLI spec](docs/features/cli.md), ENG-05 → `packages/core/src/api`, `packages/cli` |
+| HTTP API contract, `nojv` CLI, CLI sign-ins          | [CLI spec](docs/features/cli.md), ENG-05 → `packages/core/src/api`, `packages/cli` |
 | Publishing `nojv` to npm                             | [CLI Release](docs/runbooks/cli-release.md)                                        |
 | Schema changes, new tables, Prisma migrations        | [Database Schema](docs/architecture/DATABASE.md)                                   |
 | Cache keys, pub/sub channels, rate limiting          | [Redis Architecture](docs/architecture/REDIS.md)                                   |
@@ -76,7 +76,7 @@ changes.
 - **Object Storage**: S3-compatible (MinIO local, GCS/R2/S3 production) via `@nojv/storage`
 - **Validation**: Zod 4 everywhere (schemas in `@nojv/core`)
 - **HTTP API**: oRPC contract in `@nojv/core/api`, internal to NOJV's own clients (ENG-05)
-- **CLI**: `nojv` on npm (CLI + SDK), released with Changesets (ENG-10)
+- **CLI**: `nojv` on npm, released with Changesets (ENG-10)
 - **Testing**: Vitest (unit/component/integration), Playwright (E2E)
 - **Sandbox**: Docker (local) or Kubernetes (production) with seccomp + capability drop
 
@@ -98,7 +98,7 @@ pnpm db:migrate           # Create and apply a dev migration (prisma migrate dev
 pnpm db:deploy            # Apply committed migrations (local DB setup; production uses the migrator hook)
 pnpm db:seed              # Seed database
 pnpm sandbox:build        # Build sandbox Docker image
-pnpm changeset            # Describe a nojv CLI/SDK change for its next npm release
+pnpm changeset            # Describe a nojv CLI change for its next npm release
 ```
 
 ## Repository Layout
@@ -118,7 +118,7 @@ packages/
   mailer/           SMTP and local sink
   sandbox-docker/   Hardened Docker execution options shared by sandbox modes
   temporal/         Temporal client, dispatch API, queues and workflow I/O types
-  cli/              nojv npm package: task-organized CLI + SDK (the only published package)
+  cli/              nojv npm package: task-organized CLI (the only published package)
 
 tooling/
   eslint/           Shared ESLint 9 flat config

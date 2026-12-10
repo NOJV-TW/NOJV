@@ -1,20 +1,29 @@
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import type { ORPCError } from "@orpc/server";
 import type { RequestEvent } from "@sveltejs/kit";
 import { API_PREFIX, findApiOperation } from "@nojv/core/api";
 import { MAX_SUBMISSION_BODY_BYTES } from "@nojv/core";
+import { problemDomain } from "@nojv/application";
 
 import { MAX_IMAGE_UPLOAD_BODY_BYTES } from "#lib/server/image-upload.js";
+import { MAX_AVATAR_BYTES } from "#lib/server/storage/avatar.js";
 import { MAX_BUNDLE_UPLOAD_BYTES } from "#lib/server/problem-bundle.js";
-import { JSON_BODY_LIMIT_BYTES } from "#lib/server/shared/api-handler.js";
+import { requireApiAuth } from "#lib/server/auth.js";
+import { errorResponse, JSON_BODY_LIMIT_BYTES } from "#lib/server/shared/api-handler.js";
 
 import { problemResponse } from "./problem";
+import { gate } from "./procedure";
 import { router } from "./router";
 
 const MB = 1024 * 1024;
 
 const BODY_LIMITS: Record<string, number> = {
   "submissions.create": MAX_SUBMISSION_BODY_BYTES,
+  "drafts.save": MAX_SUBMISSION_BODY_BYTES,
+  "account.setAvatar": MAX_AVATAR_BYTES + 64 * 1024,
+  "account.uploadImage": MAX_IMAGE_UPLOAD_BODY_BYTES,
+};
+
+const PROBLEM_BODY_LIMITS: Record<string, number> = {
   "problems.update": 2 * MB,
   "problems.setJudgeConfig": 11 * MB,
   "problems.setChecker": 6 * MB,
@@ -26,12 +35,7 @@ const BODY_LIMITS: Record<string, number> = {
   "problems.uploadImage": MAX_IMAGE_UPLOAD_BODY_BYTES,
 };
 
-const handler = new OpenAPIHandler(router, {
-  customErrorResponseBodyEncoder: (error: ORPCError<string, unknown>) => {
-    const data = (error.data ?? {}) as Record<string, unknown>;
-    return { ...data, __status: error.status, __message: error.message };
-  },
-});
+const handler = new OpenAPIHandler(router);
 
 const tooLarge = () => problemResponse(413, "Request body too large.");
 
@@ -61,7 +65,23 @@ function limitBody(
 export async function handleApiRequest(event: RequestEvent): Promise<Response> {
   const operation = findApiOperation(event.request.method, event.url.pathname);
   if (!operation) return problemResponse(404, "No such API operation.");
-  const limited = limitBody(event.request, BODY_LIMITS[operation.key] ?? JSON_BODY_LIMIT_BYTES);
+  const refused = await gate(event, operation.meta);
+  if (refused) return refused;
+  const problemLimit = PROBLEM_BODY_LIMITS[operation.key];
+  if (problemLimit) {
+    try {
+      await problemDomain.assertProblemEditAccess(
+        requireApiAuth(event),
+        event.url.pathname.split("/")[3] ?? "",
+      );
+    } catch (error) {
+      return errorResponse(error, event);
+    }
+  }
+  const limited = limitBody(
+    event.request,
+    problemLimit ?? BODY_LIMITS[operation.key] ?? JSON_BODY_LIMIT_BYTES,
+  );
   if (limited instanceof Response) return limited;
 
   const { matched, response } = await handler.handle(limited.request, {
@@ -72,10 +92,13 @@ export async function handleApiRequest(event: RequestEvent): Promise<Response> {
   if (limited.overflowed()) return tooLarge();
   if (response.status < 400) return response;
 
-  const raw = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-  const { __status, __message, ...data } = raw;
-  const status = typeof __status === "number" ? __status : response.status;
-  const message = typeof __message === "string" ? __message : "Request failed.";
+  const raw = (await response.json().catch(() => ({}))) as {
+    message?: string;
+    data?: Record<string, unknown>;
+  };
+  const { status } = response;
+  const message = raw.message ?? "Request failed.";
+  const data = { ...raw.data };
   if (status === 400 && !data.code) data.code = "invalid_request";
   return problemResponse(status, message, data);
 }

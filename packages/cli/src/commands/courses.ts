@@ -1,37 +1,23 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 
+import { int, str, time } from "../lib/args";
 import type { Command, Context, Values } from "../lib/command";
 import { CliError, EXIT, UsageError } from "../lib/errors";
 import { localTime, table } from "../lib/format";
 import { findWorkspace, LANGUAGE_FILES, type WorkspaceLanguage } from "../lib/workspace";
-import type { NojvClient } from "../sdk/client";
+import type { NojvClient } from "../lib/client";
 
 type Client = NojvClient;
-
-function str(values: Values, name: string): string | undefined {
-  const value = values[name];
-  return typeof value === "string" ? value : undefined;
-}
 
 function need(value: string | undefined, what: string): string {
   if (!value) throw new UsageError(`Missing ${what}.`);
   return value;
 }
 
-function int(value: string | undefined, what: string): number | undefined {
-  if (value === undefined) return undefined;
-  const n = Number(value);
-  if (!Number.isInteger(n)) throw new UsageError(`${what} must be a whole number.`);
-  return n;
-}
-
-function time(value: string | undefined, what: string): string | undefined {
-  if (value === undefined) return undefined;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime()))
-    throw new UsageError(`${what} is not a valid date: ${value}`);
-  return date.toISOString();
+function needInt(values: Values, name: string): number {
+  need(str(values, name), `--${name}`);
+  return int(values, name, "a whole number") ?? 0;
 }
 
 function languages(value: string | undefined): WorkspaceLanguage[] | undefined {
@@ -91,15 +77,13 @@ const scheduleOptions = {
 } as const;
 
 function scheduleInput(values: Values) {
-  const maxAttempts = int(str(values, "max-attempts"), "--max-attempts");
+  const maxAttempts = int(values, "max-attempts", "a whole number");
   const allowedLanguages = languages(str(values, "languages"));
   return {
     ...(str(values, "title") === undefined ? {} : { title: str(values, "title") }),
-    ...(values.opens === undefined ? {} : { opensAt: time(str(values, "opens"), "--opens") }),
-    ...(values.due === undefined ? {} : { dueAt: time(str(values, "due"), "--due") }),
-    ...(values.closes === undefined
-      ? {}
-      : { closesAt: time(str(values, "closes"), "--closes") }),
+    ...(values.opens === undefined ? {} : { opensAt: time(values, "opens", "date") }),
+    ...(values.due === undefined ? {} : { dueAt: time(values, "due", "date") }),
+    ...(values.closes === undefined ? {} : { closesAt: time(values, "closes", "date") }),
     ...(allowedLanguages === undefined ? {} : { allowedLanguages }),
     ...(maxAttempts === undefined ? {} : { maxAttemptsPerDay: maxAttempts }),
   };
@@ -182,8 +166,8 @@ const courseCommands: Command[] = [
       const { body } = await client.courses.create({
         title: need(str(values, "title"), "--title"),
         description: need(str(values, "description"), "--description"),
-        academicYear: int(str(values, "year"), "--year"),
-        semester: int(str(values, "semester"), "--semester"),
+        academicYear: int(values, "year", "a whole number"),
+        semester: int(values, "semester", "a whole number"),
       });
       ctx.out(`Created course ${body.id}: ${body.title}`);
       return body;
@@ -206,8 +190,8 @@ const courseCommands: Command[] = [
       const { body } = await client.courses.copy({
         courseId: source,
         newTitle: str(values, "title") ?? preview.title,
-        academicYear: int(need(str(values, "year"), "--year"), "--year") ?? 0,
-        semester: int(need(str(values, "semester"), "--semester"), "--semester") ?? 0,
+        academicYear: needInt(values, "year"),
+        semester: needInt(values, "semester"),
         sourceStart: preview.sourceStart,
         targetStart: need(str(values, "start"), "--start"),
         scheduleRevision: preview.scheduleRevision,
@@ -235,8 +219,8 @@ const courseCommands: Command[] = [
         courseId: need(courseId, "<courseId>"),
         title: str(values, "title"),
         description: str(values, "description"),
-        academicYear: int(str(values, "year"), "--year"),
-        semester: int(str(values, "semester"), "--semester"),
+        academicYear: int(values, "year", "a whole number"),
+        semester: int(values, "semester", "a whole number"),
       });
       ctx.out(`Updated course ${course.id}: ${course.title}`);
       return course;
@@ -396,7 +380,7 @@ const courseCommands: Command[] = [
         title: need(str(values, "title"), "--title"),
         content: need(await text(values, "body", "body-file"), "--body or --body-file"),
         pinned: values.pin === true,
-        expiresAt: time(str(values, "expires"), "--expires") ?? null,
+        expiresAt: time(values, "expires", "date") ?? null,
       });
       ctx.out(`Posted announcement ${body.id}.`);
       return body;
@@ -573,10 +557,10 @@ const assignmentCommands: Command[] = [
     usage: "<assignmentId> --due <time> [--closes <time>]",
     options: { due: { type: "string" }, closes: { type: "string" } },
     async run(ctx, values, [assignmentId]) {
-      const dueAt = need(time(str(values, "due"), "--due"), "--due");
+      const dueAt = need(time(values, "due", "date"), "--due");
       return updateAssignment(ctx, need(assignmentId, "<assignmentId>"), {
         dueAt,
-        closesAt: time(str(values, "closes"), "--closes") ?? dueAt,
+        closesAt: time(values, "closes", "date") ?? dueAt,
       });
     },
   },
@@ -702,7 +686,7 @@ const gradingCommands: Command[] = [
         values,
         positionals,
       );
-      const overrideScore = int(need(str(values, "score"), "--score"), "--score") ?? 0;
+      const overrideScore = needInt(values, "score");
       const reason = need(str(values, "reason"), "--reason");
       const existing = (await client.overrides.list(query)).items.find(
         (o) => o.courseMembershipId === member.membershipId && o.problemId === problemId,
@@ -872,8 +856,8 @@ const rejudgeCommands: Command[] = [
               contestId: str(values, "contest"),
               examId: str(values, "exam"),
               userIds: Array.isArray(users) ? users : undefined,
-              since: time(str(values, "since"), "--since"),
-              until: time(str(values, "until"), "--until"),
+              since: time(values, "since", "date"),
+              until: time(values, "until", "date"),
             },
       );
       ctx.out(`Rejudge ${body.workflowId} queued.`);

@@ -1,4 +1,5 @@
-import type { NojvClient } from "../sdk/client";
+import { int, list, oneOf, str, time } from "../lib/args";
+import type { NojvClient } from "../lib/client";
 import type { Command, Context, Values } from "../lib/command";
 import { CliError, EXIT, UsageError } from "../lib/errors";
 import { localTime, table } from "../lib/format";
@@ -16,25 +17,6 @@ function examId(positionals: string[], extra = ""): string {
   return id;
 }
 
-function str(values: Values, name: string): string | undefined {
-  const value = values[name];
-  return typeof value === "string" ? value : undefined;
-}
-
-function list(values: Values, name: string): string[] | undefined {
-  const value = values[name];
-  return Array.isArray(value) ? value : undefined;
-}
-
-function time(values: Values, name: string): string | undefined {
-  const raw = str(values, name);
-  if (raw === undefined) return undefined;
-  const date = new Date(raw);
-  if (Number.isNaN(date.getTime()))
-    throw new UsageError(`--${name} is not a valid time: ${raw}`);
-  return date.toISOString();
-}
-
 function onOff(values: Values, name: string): boolean | undefined {
   const raw = str(values, name);
   if (raw === undefined) return undefined;
@@ -43,25 +25,7 @@ function onOff(values: Values, name: string): boolean | undefined {
   throw new UsageError(`--${name} must be on or off.`);
 }
 
-function integer(values: Values, name: string): number | undefined {
-  const raw = str(values, name);
-  if (raw === undefined) return undefined;
-  const value = Number(raw);
-  if (!Number.isInteger(value) || value < 0) {
-    throw new UsageError(`--${name} must be a whole number of seconds.`);
-  }
-  return value;
-}
-
-function oneOf<T extends string>(values: Values, name: string, allowed: readonly T[]) {
-  const raw = str(values, name);
-  if (raw === undefined) return undefined;
-  const match = allowed.find((value) => value === raw);
-  if (!match) throw new UsageError(`--${name} must be one of ${allowed.join(", ")}.`);
-  return match;
-}
-
-function languages(values: Values) {
+function languageFlags(values: Values) {
   return list(values, "language") as ExamChange["allowedLanguages"];
 }
 
@@ -188,8 +152,8 @@ function settingsChange(values: Values): ExamChange {
     startsAt: time(values, "starts"),
     dueAt: time(values, "due"),
     endsAt: time(values, "ends"),
-    allowedLanguages: languages(values),
-    submitCooldownSec: integer(values, "cooldown"),
+    allowedLanguages: languageFlags(values),
+    submitCooldownSec: int(values, "cooldown", "a whole number of seconds", 0),
     adjustmentRules: latePenalty(values),
   };
 }
@@ -266,8 +230,8 @@ export const examCommands: Command[] = [
         dueAt: time(values, "due"),
         endsAt,
         adjustmentRules: latePenalty(values),
-        allowedLanguages: languages(values) ?? [],
-        submitCooldownSec: integer(values, "cooldown"),
+        allowedLanguages: languageFlags(values) ?? [],
+        submitCooldownSec: int(values, "cooldown", "a whole number of seconds", 0),
         problems: problemPoints(list(values, "problem") ?? []),
         pageLockEnabled: values["page-lock"] === true,
         ipBindingEnabled: values["ip-binding"] === true,

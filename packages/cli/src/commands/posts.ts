@@ -1,15 +1,10 @@
 import { readFile } from "node:fs/promises";
 
+import { one, readStdin } from "../lib/args";
 import type { Command, Context, Values } from "../lib/command";
 import { UsageError } from "../lib/errors";
 import { localTime, table } from "../lib/format";
 import { findWorkspace } from "../lib/workspace";
-
-async function readStdin(): Promise<string> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
-  return Buffer.concat(chunks).toString("utf8");
-}
 
 async function contentFrom(values: Values, required: boolean): Promise<string | undefined> {
   const inline = typeof values.content === "string" ? values.content : undefined;
@@ -26,12 +21,6 @@ async function contentFrom(values: Values, required: boolean): Promise<string | 
 
 async function problemArg(ctx: Context, positionals: string[]): Promise<string> {
   return positionals[0] ?? (await findWorkspace(ctx.cwd)).workspace.problemId;
-}
-
-function one(positionals: string[], what: string): string {
-  const [id] = positionals;
-  if (!id || positionals.length > 1) throw new UsageError(`Pass exactly one ${what}.`);
-  return id;
 }
 
 function postType(values: Values): "editorial" | "discussion" {

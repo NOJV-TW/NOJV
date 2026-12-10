@@ -1,6 +1,8 @@
 import { CLIENT_HEADER, parseClientHeader } from "@nojv/core/api";
 import type { Handle } from "@sveltejs/kit/hooks";
 
+import { problemResponse } from "#lib/server/api/problem.js";
+
 type HandleEvent = Parameters<Handle>[0]["event"];
 
 export function setSecurityHeaders(response: Response): void {
@@ -85,15 +87,11 @@ export function enforceCsrf(event: HandleEvent, cleanPath: string): Response | n
     const xrw = event.request.headers.get("x-requested-with");
     const nojvClient = parseClientHeader(event.request.headers.get(CLIENT_HEADER));
     if (xrw !== "fetch" && !nojvClient) {
-      return new Response(
-        JSON.stringify({ message: "CSRF token required", code: "csrf_required" }),
-        {
-          status: 403,
-          headers: {
-            "content-type": "application/json",
-            "x-request-id": event.locals.requestId,
-          },
-        },
+      return problemResponse(
+        403,
+        "CSRF token required",
+        { code: "csrf_required" },
+        { "x-request-id": event.locals.requestId },
       );
     }
   }
