@@ -320,10 +320,27 @@ function createAuth() {
             message: "Complete super admin security verification first.",
           });
         }
-        if (ctx.path === "/link-social") {
+        if (ctx.path === "/link-social" || ctx.path === "/unlink-account") {
           if (activeSession?.user.isSuperAdmin) {
             throw new APIError("FORBIDDEN", {
               message: "Super admin accounts cannot link OAuth providers.",
+            });
+          }
+          if (
+            activeSession &&
+            (await getSecurityFactorState(activeSession.user.id))?.hasSecurityFactor &&
+            !(await areSecuritySettingsUnlocked(
+              activeSession.session.id,
+              securityGenerationProof(
+                activeSession.user as typeof activeSession.user & {
+                  securityGeneration: number;
+                },
+              ),
+            ))
+          ) {
+            throw new APIError("FORBIDDEN", {
+              code: "SECURITY_SETTINGS_LOCKED",
+              message: "Unlock security settings with your authenticator or passkey first.",
             });
           }
         }
