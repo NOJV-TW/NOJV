@@ -1,6 +1,7 @@
 import {
   assessmentRepo,
   contestRepo,
+  courseMembershipRepo,
   examRepo,
   plagiarismPairFlagRepo,
   runTransaction,
@@ -12,7 +13,7 @@ import { canManageContest } from "../contest/permissions";
 import type { ActorContext } from "../shared/actor-context";
 import { lockWritableContextCourse } from "../shared/course-writable";
 import { ForbiddenError, NotFoundError, ValidationError } from "../shared/errors";
-import { isCourseStaff } from "../shared/permissions";
+import { isActiveCourseStaff } from "../shared/permissions";
 import { plagiarismGradedContext, type PlagiarismTarget } from "./types";
 
 export type { PlagiarismContext };
@@ -28,29 +29,32 @@ export function buildPairKey(userAId: string, userBId: string, problemId: string
   return `${sorted[0]}|${sorted[1]}|${problemId}`;
 }
 
-async function canManagePlagiarismFlag(
+async function assertCanManagePlagiarismContext(
   actor: ActorContext,
   contextType: PlagiarismContext,
   contextId: string,
-): Promise<boolean> {
-  if (actor.platformRole === "admin") return true;
+  denialMessage: string,
+): Promise<void> {
+  if (actor.platformRole === "admin") return;
 
-  switch (contextType) {
-    case "assessment": {
-      const assignment = await assessmentRepo.findByIdWithCourseId(contextId);
-      if (!assignment) return false;
-      return isCourseStaff(actor.userId, assignment.courseId);
+  if (contextType === "contest") {
+    const contest = await contestRepo.findById(contextId);
+    if (contest == null || !canManageContest(actor.userId, contest, actor.platformRole)) {
+      throw new ForbiddenError(denialMessage);
     }
-    case "exam": {
-      const exam = await examRepo.findById(contextId);
-      if (!exam) return false;
-      return isCourseStaff(actor.userId, exam.courseId);
-    }
-    case "contest": {
-      const contest = await contestRepo.findById(contextId);
-      return contest != null && canManageContest(actor.userId, contest, actor.platformRole);
-    }
+    return;
   }
+
+  const courseId =
+    contextType === "assessment"
+      ? (await assessmentRepo.findByIdWithCourseId(contextId))?.courseId
+      : (await examRepo.findById(contextId))?.courseId;
+  if (!courseId) throw new ForbiddenError(denialMessage);
+  const membership = await courseMembershipRepo.findByComposite(courseId, actor.userId);
+  if (membership?.status !== "active") {
+    throw new ForbiddenError("You are not a member of this course.");
+  }
+  if (!isActiveCourseStaff(membership)) throw new ForbiddenError(denialMessage);
 }
 
 export async function assertCanManagePlagiarismTarget(
@@ -58,9 +62,7 @@ export async function assertCanManagePlagiarismTarget(
   target: PlagiarismTarget,
   denialMessage: string,
 ): Promise<void> {
-  if (!(await canManagePlagiarismFlag(actor, target.type, target.id))) {
-    throw new ForbiddenError(denialMessage);
-  }
+  await assertCanManagePlagiarismContext(actor, target.type, target.id, denialMessage);
 }
 
 async function assertCanManagePlagiarismFlag(
@@ -68,9 +70,12 @@ async function assertCanManagePlagiarismFlag(
   contextType: PlagiarismContext,
   contextId: string,
 ): Promise<void> {
-  if (!(await canManagePlagiarismFlag(actor, contextType, contextId))) {
-    throw new ForbiddenError("Not permitted to manage plagiarism flags for this context.");
-  }
+  await assertCanManagePlagiarismContext(
+    actor,
+    contextType,
+    contextId,
+    "Not permitted to manage plagiarism flags for this context.",
+  );
 }
 
 export interface FlagPairInput {

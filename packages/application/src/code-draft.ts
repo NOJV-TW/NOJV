@@ -54,6 +54,16 @@ async function assertProblemContextAllowed(
 
   switch (context.type) {
     case "exam": {
+      const exam = await examRepo.findById(context.examId);
+      if (!exam) throw new NotFoundError("Exam not found.");
+      const membership = await courseMembershipRepo.findByComposite(
+        exam.courseId,
+        actor.userId,
+      );
+      if (membership?.status !== "active") {
+        throw new ForbiddenError("You are not a member of this course.");
+      }
+      if (exam.status !== "published") throw new NotFoundError("Exam not found.");
       if (activeExamSession?.examId !== context.examId) {
         throw new ForbiddenError("An active session for this exam is required.");
       }
@@ -65,8 +75,6 @@ async function assertProblemContextAllowed(
         now,
       });
       if (!gate.ok) throw new ForbiddenError(`Access blocked: exam ${gate.reason}.`);
-      const exam = await examRepo.findById(context.examId);
-      if (exam?.status !== "published") throw new NotFoundError("Exam not found.");
       if (now >= exam.endsAt) throw new ForbiddenError("Exam has ended.");
       if (!(await examProblemRepo.exists(exam.id, problemId))) {
         throw new ForbiddenError("This problem is not part of the exam.");
@@ -79,12 +87,13 @@ async function assertProblemContextAllowed(
         courseMembershipRepo.findByComposite(context.courseId, actor.userId),
         courseRepo.findById(context.courseId),
       ]);
-      if (assessment?.courseId !== context.courseId || assessment.status !== "published") {
+      if (assessment?.courseId !== context.courseId) {
         throw new NotFoundError("Assignment not found.");
       }
       if (membership?.status !== "active") {
-        throw new ForbiddenError("You are not enrolled in this course.");
+        throw new ForbiddenError("You are not a member of this course.");
       }
+      if (assessment.status !== "published") throw new NotFoundError("Assignment not found.");
       if (course?.archived) {
         throw new ForbiddenError("This course is archived.");
       }

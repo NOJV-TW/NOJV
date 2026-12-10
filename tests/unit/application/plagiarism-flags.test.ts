@@ -155,11 +155,13 @@ describe("flagPair permissions", () => {
         contextId: "ca_1",
         pairKey,
       }),
-    ).rejects.toBeInstanceOf(ForbiddenError);
+    ).rejects.toThrow(
+      new ForbiddenError("Not permitted to manage plagiarism flags for this context."),
+    );
     expect(flagUpsert).not.toHaveBeenCalled();
   });
 
-  it("inactive membership is rejected", async () => {
+  it("inactive membership is told it is not a member of the course", async () => {
     assessmentFindByIdWithCourseId.mockResolvedValue({ id: "ca_1", courseId: "crs_1" });
     courseMembershipFindByComposite.mockResolvedValue({
       role: "teacher",
@@ -168,7 +170,7 @@ describe("flagPair permissions", () => {
 
     await expect(
       flagPair(actor(), { contextType: "assessment", contextId: "ca_1", pairKey }),
-    ).rejects.toBeInstanceOf(ForbiddenError);
+    ).rejects.toThrow(new ForbiddenError("You are not a member of this course."));
   });
 
   it("contest organizer can flag contest pairs", async () => {

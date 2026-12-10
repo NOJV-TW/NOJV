@@ -494,8 +494,8 @@ describe("clarifications over the CLI", () => {
     expect(mine.status).toBe(200);
     await expectCode(
       await call(outsider.headers, `/api/clarifications/${question.id}`),
-      404,
-      "not_found",
+      403,
+      "forbidden",
     );
     await expectCode(
       await call(outsider.headers, `/api/clarifications?assignmentId=${assignment.id}`),

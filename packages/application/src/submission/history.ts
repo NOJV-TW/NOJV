@@ -204,9 +204,12 @@ async function assertContextSubmissionsRead(
 
   const course = await courseRepo.findByIdWithUserMembership(entity.courseId, actor.userId);
   if (!course) throw new NotFoundError("Course not found.");
-  if (!isCourseManager(actor.platformRole, course.memberships[0])) {
-    throw new ForbiddenError("Not authorized to view context submissions.");
+  const membership = course.memberships[0];
+  if (isCourseManager(actor.platformRole, membership)) return;
+  if (membership?.status !== "active") {
+    throw new ForbiddenError("You are not a member of this course.");
   }
+  throw new ForbiddenError("Not authorized to view context submissions.");
 }
 
 export async function listRecentContextSubmissions(opts: {

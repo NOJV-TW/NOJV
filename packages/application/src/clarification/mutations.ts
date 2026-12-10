@@ -21,7 +21,12 @@ import {
   NotFoundError,
   ValidationError,
 } from "../shared/errors";
-import { canAnswerInContext, canAskClarification, canSeeAuthor } from "./permissions";
+import {
+  assertCourseMemberOfContext,
+  canAnswerInContext,
+  canAskClarification,
+  canSeeAuthor,
+} from "./permissions";
 import { buildClarificationLink, projectRow, type ProjectedClarification } from "./queries";
 import { fromContextDbFields, toContextDbFields, type ClarificationContext } from "./types";
 
@@ -51,6 +56,7 @@ export async function ask(
   if (text.length < QUESTION_MIN || text.length > QUESTION_MAX) {
     throw new ValidationError("Question must be 10-1000 characters.");
   }
+  await assertCourseMemberOfContext(actor, input.context);
   if (!(await canAskClarification(actor, input.context))) {
     throw new ForbiddenError("Only participants may ask clarifications.");
   }

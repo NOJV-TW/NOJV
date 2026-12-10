@@ -8,6 +8,7 @@ const {
   contestListParticipantUserIds,
   examListParticipantUserIds,
   clarificationListForContext,
+  clarificationFindById,
 } = vi.hoisted(() => ({
   contestFindById: vi.fn(),
   examFindById: vi.fn(),
@@ -16,6 +17,7 @@ const {
   contestListParticipantUserIds: vi.fn(),
   examListParticipantUserIds: vi.fn(),
   clarificationListForContext: vi.fn(),
+  clarificationFindById: vi.fn(),
 }));
 
 vi.mock("@nojv/db", () => ({
@@ -27,10 +29,17 @@ vi.mock("@nojv/db", () => ({
     listContestParticipantUserIds: contestListParticipantUserIds,
     listExamParticipantUserIds: examListParticipantUserIds,
   },
-  clarificationRepo: { listForContext: clarificationListForContext },
+  clarificationRepo: {
+    listForContext: clarificationListForContext,
+    findById: clarificationFindById,
+  },
 }));
 
-import { listForViewer } from "../../../packages/application/src/clarification/queries";
+import { ForbiddenError, NotFoundError } from "../../../packages/application/src/shared/errors";
+import {
+  getForViewer,
+  listForViewer,
+} from "../../../packages/application/src/clarification/queries";
 
 function actor(
   overrides: Partial<{ userId: string; platformRole: "admin" | "teacher" | "student" }> = {},
@@ -116,7 +125,7 @@ describe("listForViewer — access gate", () => {
     courseMembershipFindByComposite.mockResolvedValue({ role: "student", status: "removed" });
     await expect(
       listForViewer(actor({ userId: "usr_student" }), { type: "exam", examId: "exm_1" }),
-    ).rejects.toThrow(/not permitted/i);
+    ).rejects.toThrow(new ForbiddenError("You are not a member of this course."));
     expect(clarificationListForContext).not.toHaveBeenCalled();
   });
 
@@ -125,5 +134,57 @@ describe("listForViewer — access gate", () => {
     expect(items).toHaveLength(1);
     expect(items[0]?.askedBy).toEqual({ id: "usr_asker", username: "asker", name: "Asker" });
     expect(items[0]?.askedByUserId).toBe("usr_asker");
+  });
+});
+
+describe("course-scoped clarifications — WEB-10", () => {
+  const examRow = {
+    ...sampleRow,
+    contextType: "exam",
+    contextId: "exm_1",
+    isPublic: false,
+    askedByUserId: "usr_asker",
+  };
+
+  it("tells a non-member of the course they are not a member when listing", async () => {
+    assessmentFindByIdWithCourseId.mockResolvedValue({
+      id: "ca_1",
+      courseId: "crs_1",
+      status: "draft",
+    });
+    courseMembershipFindByComposite.mockResolvedValue(null);
+    await expect(
+      listForViewer(actor({ userId: "usr_stranger" }), {
+        type: "assignment",
+        assignmentId: "ca_1",
+      }),
+    ).rejects.toThrow(new ForbiddenError("You are not a member of this course."));
+    expect(clarificationListForContext).not.toHaveBeenCalled();
+  });
+
+  it("answers 404 for a missing exam", async () => {
+    examFindById.mockResolvedValue(null);
+    await expect(
+      listForViewer(actor({ userId: "usr_student" }), { type: "exam", examId: "exm_gone" }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("answers 403 to a non-member reading one clarification", async () => {
+    clarificationFindById.mockResolvedValue(examRow);
+    examFindById.mockResolvedValue({ id: "exm_1", courseId: "crs_1" });
+    courseMembershipFindByComposite.mockResolvedValue(null);
+    await expect(getForViewer(actor({ userId: "usr_stranger" }), "clr_1")).rejects.toThrow(
+      new ForbiddenError("You are not a member of this course."),
+    );
+  });
+
+  it("answers 404 to a member who cannot see another student's private question", async () => {
+    clarificationFindById.mockResolvedValue(examRow);
+    examFindById.mockResolvedValue({ id: "exm_1", courseId: "crs_1" });
+    courseMembershipFindByComposite.mockResolvedValue({ role: "student", status: "active" });
+    examListParticipantUserIds.mockResolvedValue(["usr_student"]);
+    await expect(
+      getForViewer(actor({ userId: "usr_student" }), "clr_1"),
+    ).rejects.toBeInstanceOf(NotFoundError);
   });
 });
