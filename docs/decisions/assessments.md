@@ -162,8 +162,8 @@ Scoreboard and scoring algorithms are entity-agnostic pure functions in `@nojv/a
 
 - Rejected: forking scoring per entity; one four-way implementation including virtual contests (computed at read time) and assignments (aggregate on read), whose shapes differ.
 - Rule: New timed-scoring contexts add an adapter and never copy the retry loop; score writes go through versioned update with retry.
-- Rule: The judge workflow picks the branch with pure `resolveScoringDispatch`.
-- Code: `packages/application/src/scoring/run-score-update.ts`, `packages/application/src/scoring/persist-core.ts`
+- Rule: `durableJudgeWorkflow` calls `updateContestScores` or `updateExamScores` by the submission's context after `completePinnedJudge`.
+- Code: `packages/application/src/scoring/run-score-update.ts`, `packages/application/src/scoring/persist-core.ts`, `apps/worker/src/workflows/durable-judge.ts`
 
 ### ASM-16 Raw problem scores and activity point allocation are separate
 

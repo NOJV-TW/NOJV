@@ -100,20 +100,20 @@ for 10 s on top of the scoreboard result and takes no lease.
 
 `rate-limiter-flexible` in `apps/web/src/lib/server/shared/rate-limiter.ts`.
 
-| Limiter                       | Prefix              | Limit      | Key                                      | Used by                                                                      |
-| ----------------------------- | ------------------- | ---------- | ---------------------------------------- | ---------------------------------------------------------------------------- |
-| `apiRateLimiter`              | `rl:api`            | 300 / 60 s | `u:{userId}` or client IP                | Read API handlers and contract reads, device-flow endpoints (local fallback) |
-| `writeApiRateLimiter`         | `rl:write`          | 10 / 60 s  | `u:{userId}` or client IP                | Write API handlers and contract writes                                       |
-| `apiTokenAuthRateLimiter`     | `rl:api-token-auth` | 300 / 60 s | client IP                                | Bearer CLI credential requests, before the lookup                            |
-| `draftApiRateLimiter`         | `rl:draft`          | 60 / 60 s  | `u:{userId}` or client IP                | `/api/drafts` autosave                                                       |
-| `registryTokenRateLimiter`    | `rl:registry-token` | 60 / 60 s  | `u:{userId}` or client IP                | Registry token API handler                                                   |
-| `formActionRateLimiter`       | `rl:form`           | 20 / 60 s  | client IP                                | `withRateLimit` form actions                                                 |
-| `authRateLimiter`             | `rl:auth`           | 60 / 60 s  | client IP                                | All Auth API routes (`hooks.server.ts`)                                      |
-| `signInRateLimiter`           | `rl:signin`         | 5 / 15 min | client IP (`registry:{ip}` for registry) | Admin password sign-in, registry token                                       |
-| `examSignInRateLimiter`       | `rl:exam-signin`    | 3 / 10 s   | `[ip, normalized username]`              | Exam password sign-in                                                        |
-| `otpSendRateLimiter`          | `rl:2fa-otp`        | 3 / 10 min | user ID                                  | Email OTP sends                                                              |
-| `stepUpAttemptRateLimiter`    | `rl:stepup`         | 5 / 10 min | user ID                                  | Step-up verification attempts                                                |
-| `remoteAssetFetchRateLimiter` | `rl:remote-fetch`   | 120 / 60 s | authenticated user (`u:<id>`)            | `/api/images/proxy` (SEC-11)                                                 |
+| Limiter                       | Prefix              | Limit      | Key                                      | Used by                                                                                 |
+| ----------------------------- | ------------------- | ---------- | ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| `apiRateLimiter`              | `rl:api`            | 300 / 60 s | `u:{userId}` or client IP                | Read API handlers and contract reads, device-flow endpoints (local fallback)            |
+| `writeApiRateLimiter`         | `rl:write`          | 10 / 60 s  | `u:{userId}` or client IP                | Write API handlers and contract writes                                                  |
+| `apiTokenAuthRateLimiter`     | `rl:api-token-auth` | 300 / 60 s | client IP                                | Bearer CLI credential requests, before the lookup                                       |
+| `draftApiRateLimiter`         | `rl:draft`          | 60 / 60 s  | `u:{userId}` or client IP                | `/api/drafts` autosave                                                                  |
+| `registryTokenRateLimiter`    | `rl:registry-token` | 60 / 60 s  | `u:{userId}` or client IP                | Registry token API handler                                                              |
+| `formActionRateLimiter`       | `rl:form`           | 20 / 60 s  | client IP                                | `withRateLimit` form actions                                                            |
+| `authRateLimiter`             | `rl:auth`           | 60 / 60 s  | client IP                                | Every `/api/auth/*` request, including OAuth and exam sign-in (`hooks.server.ts`)       |
+| `signInRateLimiter`           | `rl:signin`         | 5 / 15 min | client IP (`registry:{ip}` for registry) | `POST /api/auth/sign-in/email`, `/sign-in/username`, admin sign-in form, registry token |
+| `examSignInRateLimiter`       | `rl:exam-signin`    | 3 / 10 s   | `[ip, normalized username]`              | `POST /api/auth/sign-in/exam-password`                                                  |
+| `otpSendRateLimiter`          | `rl:2fa-otp`        | 3 / 10 min | user ID                                  | Email OTP sends                                                                         |
+| `stepUpAttemptRateLimiter`    | `rl:stepup`         | 5 / 10 min | user ID                                  | Step-up verification attempts                                                           |
+| `remoteAssetFetchRateLimiter` | `rl:remote-fetch`   | 120 / 60 s | authenticated user (`u:<id>`)            | `/api/images/proxy` (SEC-11)                                                            |
 
 - Client IP comes from `getClientIp(event)` (SEC-09). Malformed exam usernames
   share one bounded bucket per IP.

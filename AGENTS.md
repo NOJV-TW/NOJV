@@ -73,7 +73,7 @@ changes.
 - **Orchestration**: Temporal (TypeScript SDK)
 - **Database**: PostgreSQL 18, Prisma 7
 - **Cache**: Redis 8 (pub/sub, rate limiting, cooldown, hot cache)
-- **Object Storage**: S3-compatible (MinIO local, GCS/R2/S3 production) via `@nojv/storage`
+- **Object Storage**: S3-compatible via `@nojv/storage` (MinIO local, in-cluster Versity S3 Gateway on single-machine production, GCS on GKE)
 - **Validation**: Zod 4 everywhere (schemas in `@nojv/core`)
 - **HTTP API**: oRPC contract in `@nojv/core/api`, internal to NOJV's own clients (ENG-05)
 - **CLI**: `@nojv/cli` on npm (the `nojv` command), published with each `vX.Y.Z` release tag (ENG-10)
@@ -129,8 +129,11 @@ scripts/            Repo-level maintenance scripts (lint guards, etc.)
 infra/
   charts/nojv/      Helm umbrella chart — the single deploy path (single-machine k8s + GKE)
   docker/           Dockerfiles (web, worker, sandbox, migrator)
-  gcp/              Cloud Build (image build) + GKE / Temporal / backup helpers
+  flux/             Single-machine GitOps release (production release path)
+  gcp/              Cloud Build deploy, GKE node pools, Temporal values, backups
   grafana/          Grafana Cloud dashboards + provisioning script
+  k3s/              gVisor RuntimeClass, containerd, kubelet and reboot-recovery config
+  k8s/              Vendored Calico manifest for the nightly sandbox workflow
 
 tests/              Vitest + Playwright test suites
 docs/

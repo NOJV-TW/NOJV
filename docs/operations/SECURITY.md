@@ -9,7 +9,7 @@ Security controls as implemented: what must hold and where it is enforced. Attac
 - `apps/web/src/lib/server/shared/client-ip.ts` — `getClientIp`
 - `apps/web/src/lib/server/shared/rate-limiter.ts`, `api-handler.ts` — limiters, `apiHandler`, `readBodyWithinLimit`
 - `apps/web/src/lib/auth.server.ts` — better-auth config and `hooks.before` gates
-- `apps/web/src/lib/server/auth.ts` — `requireAuth`, `requireApiAuth`, `requirePlatformRole`, `resolveCoursePermission`
+- `apps/web/src/lib/server/auth.ts` — `requireAuth`, `requireApiAuth`, `requirePlatformRole`, `getCoursePermissionRole`, `isCourseManager`, `isCourseMember`
 - `apps/web/src/lib/server/step-up.ts` — admin access, super-admin session proof, step-up unlocks
 - `packages/application/src/shared/permissions.ts`, `packages/application/src/problem/permissions.ts` — course and problem authorization
 - `packages/core/src/api/` — contract operations and their `credentials` flag (`findApiOperation`), client header and minimum version
@@ -72,32 +72,16 @@ SvelteKit `csrf.checkOrigin` is disabled so `/api/registry/token` can accept the
 ### Body size
 
 - Global adapter-node `BODY_SIZE_LIMIT` is 64 MiB (`infra/docker/web.Dockerfile`), sized for the largest upload (60 MB bundle). Do not lower it without re-checking that.
-- `POST /api/submissions`: 2 MiB (`MAX_SUBMISSION_BODY_BYTES`), `Content-Length` pre-check then streamed count.
-- Other JSON mutation routes: 1 MiB via `assertJsonBodyWithinLimit` + `readJsonBody` (`JSON_BODY_LIMIT_BYTES`); `readJsonBody` counts streamed bytes and returns 413 regardless of `Content-Length` (SEC-10).
+- Contract operation bodies are capped by `limitBody` in `apps/web/src/lib/server/api/handler.ts`: a `Content-Length` pre-check, then a streamed byte count that returns 413 regardless of `Content-Length` (SEC-10). The default is `JSON_BODY_LIMIT_BYTES` (1 MiB); larger per-operation caps live in `BODY_LIMITS` and `PROBLEM_BODY_LIMITS` (for example `submissions.create` at 2 MiB). See [Runtime boundaries](../architecture/FRONTEND.md#runtime-boundaries).
 - Image, avatar and workspace-file multipart bodies count streamed bytes before FormData parsing, bounded by the file limit plus 64 KiB for form fields and multipart framing; the file limit is checked again after parsing. Checker/interactor and bundle uploads enforce their own size limits.
 - `/api/auth/*` and registry credential forms stop at 64 KiB before JSON or FormData parsing.
 
 ### Rate limits
 
-`rate-limiter-flexible` on Redis (`RateLimiterRedis`), shared across web replicas. `apiHandler`-family wrappers and the contract procedure middleware key on `u:<userId>` when signed in (session or CLI credential), else client IP; all other limiters key on client IP.
+`rate-limiter-flexible` on Redis (`RateLimiterRedis`), shared across web replicas. Limiters, quotas, keys, Redis prefixes and the routes each one covers are listed in [Redis rate limiting](../architecture/REDIS.md#rate-limiting).
 
-| Limiter                       | Quota      | Applies to                                                                                                    |
-| ----------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------- |
-| `apiRateLimiter`              | 300 / min  | `apiHandler` routes, contract reads and device-flow endpoints; per-replica memory fallback when Redis is down |
-| `writeApiRateLimiter`         | 10 / min   | Contract writes (submissions, uploads, plagiarism runs, …)                                                    |
-| `draftApiRateLimiter`         | 60 / min   | `/api/drafts`                                                                                                 |
-| form actions                  | 20 / min   | `withRateLimit` form actions                                                                                  |
-| `apiTokenAuthRateLimiter`     | 300 / min  | Bearer requests to credential-accepting operations, by IP before the database lookup                          |
-| `authRateLimiter`             | 60 / min   | Every `/api/auth/*` request, including OAuth and exam sign-in                                                 |
-| `signInRateLimiter`           | 5 / 15 min | `POST /api/auth/sign-in/email`, `/sign-in/username`                                                           |
-| `examSignInRateLimiter`       | 3 / 10 s   | `POST /api/auth/sign-in/exam-password`, keyed by IP + normalized username ¹                                   |
-| `otpSendRateLimiter`          | 3 / 10 min | Email OTP sends                                                                                               |
-| `stepUpAttemptRateLimiter`    | 5 / 10 min | Step-up verification attempts                                                                                 |
-| `registryTokenRateLimiter`    | 60 / min   | `/api/registry/token`                                                                                         |
-| `remoteAssetFetchRateLimiter` | 120 / min  | Authenticated remote-image relay, keyed by user                                                               |
-
-¹ Students sharing a classroom IP do not consume each other's quota; invalid usernames share one bucket per IP.
-
+- `apiHandler`-family wrappers and the contract procedure middleware key on `u:<userId>` when signed in (session or CLI credential), else client IP.
+- `examSignInRateLimiter` keys on client IP plus normalized username, so students sharing a classroom IP do not consume each other's quota; invalid usernames share one bucket per IP.
 - Quotas count every attempt, including successful sign-ins.
 - In production, every limiter except `apiRateLimiter` fails closed (429 limited, 503 unavailable) on operational Redis errors; programming errors propagate (DAT-12).
 - Development uses in-memory limiters with a ×1000 multiplier.
