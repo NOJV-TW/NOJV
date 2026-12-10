@@ -61,6 +61,8 @@ pnpm -F @nojv/worker typecheck
 
 需先啟動 Temporal server（見 `docker-compose.yml`）。
 
+`EXECUTION_BACKEND=docker` 只能這樣從 host 執行：worker image 不含 Docker CLI，只跑 Kubernetes backend（見 [Deployment Guide](../../docs/operations/DEPLOYMENT.md#worker-runtime-dependencies)）。
+
 ## 相關文件
 
 - [Judge Pipeline](../../docs/architecture/JUDGE_PIPELINE.md)

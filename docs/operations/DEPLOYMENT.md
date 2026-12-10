@@ -400,6 +400,34 @@ and after 30 s the worker retries it as `SandboxBackpressureError`. The VM uses 
 `host` CPU type; the generic QEMU model hides AVX2 and roughly doubles judge CPU
 time.
 
+### Postgres connections
+
+The chart sets CNPG's `max_connections` from `postgres.cnpg.maxConnections`
+(default `200`; PostgreSQL's own default is 100). Single-machine worst case,
+with every pool full:
+
+| Client                                         | Pods                        | Pool                     | Connections |
+| ---------------------------------------------- | --------------------------- | ------------------------ | ----------- |
+| Temporal (frontend, history, matching, worker) | 4, two stores each          | `maxConns` 10 per store  | 80          |
+| web                                            | HPA max 3 + 1 rolling surge | `DB_POOL_MAX` 10         | 40          |
+| judge worker                                   | 1 (`Recreate`)              | `DB_POOL_MAX` default 10 | 10          |
+| platform worker                                | 1 + 1 rolling surge         | `DB_POOL_MAX` default 10 | 20          |
+| migrator, seed and weekly `pg_dump` Jobs       | at most one each            | a few                    | ≈ 5         |
+| CNPG superuser reserve                         |                             |                          | 3           |
+| Total                                          |                             |                          | ≈ 158       |
+
+Raising a pool size, a Temporal `maxConns`, the web HPA maximum or a replica
+count means redoing this sum and keeping it under `maxConnections`. A full
+server refuses new connections with `too many clients already`.
+
+`max_connections` takes effect only on restart. Changing the value makes the
+CNPG operator restart the primary in place; with one instance that is a short
+Postgres outage, so release such a change outside exam and contest windows
+([k8s single-machine runbook](../runbooks/k8s-single-machine.md#changing-max_connections)).
+GKE uses Cloud SQL (`postgres.mode=cloudsql`), where the chart renders no
+Cluster: set the `max_connections` database flag on the instance from the same
+arithmetic with the GKE replica counts and the HA Temporal values.
+
 ### Disruption and Shutdown
 
 | Setting                  | Web                                    | Judge / platform worker                       |
@@ -523,6 +551,16 @@ so missing runtime dependencies fail image CI before publication. A package the 
 Svelte UI libraries) belongs in `devDependencies`. The WASM-OJ toolchain and
 browser runtime assets are served from `build/client`, so the runtime stage deletes
 their copies under `node_modules`; the server imports only the descriptor modules.
+
+#### Worker runtime dependencies
+
+The worker image's `node_modules` comes from
+`pnpm install --prod --filter @nojv/worker...` in its own stage (OPS-27). It keeps
+optional dependencies: Temporal bundles workflow code with `@swc/core` when the
+worker starts, and its native binary is an optional dependency. The image has no
+Docker CLI, so it runs only `EXECUTION_BACKEND=kubernetes`; the Docker backend
+runs from the host (`pnpm dev`, see
+[Getting Started](../runbooks/getting-started.md)).
 
 #### Standard judge toolchain
 

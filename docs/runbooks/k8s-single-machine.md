@@ -189,6 +189,33 @@ weekly `pg_dump` CronJob by hand just before the upgrade
 Barman backup API, so the 1.31 removal of in-tree `barmanObjectStore` does not
 affect it.
 
+### Changing max_connections
+
+A release that changes `postgres.cnpg.maxConnections` (including the first
+release that renders it, which moves production from 100 to 200) restarts the
+only Postgres instance. Web and workers lose the database for the restart and
+reconnect; Temporal pauses judging until Postgres is back.
+
+1. Tag the release outside exam and contest windows (no `Exam` or `Contest`
+   whose `startsAt`–`endsAt` overlaps the next hour).
+2. Before tagging, record the current value and start time:
+
+   ```bash
+   sudo kubectl -n nojv exec nojv-pg-1 -c postgres -- \
+     psql -U postgres -Atc "show max_connections; select pg_postmaster_start_time();"
+   ```
+
+3. After Flux applies the release, wait for `kubectl cnpg status nojv-pg -n nojv`
+   to report the cluster healthy, then repeat step 2: `max_connections` shows the
+   new value and the start time has moved.
+4. Check web `/api/readyz` and worker `/readyz`, then follow
+   [Verify](../operations/DEPLOYMENT.md#verify).
+
+If the pod does not come back, use
+[CNPG unavailable](incident-recovery.md#node-disk-pressure-or-cnpg-unavailable).
+The connection budget is in
+[Deployment](../operations/DEPLOYMENT.md#postgres-connections).
+
 ### Temporal
 
 Temporal uses the app's CNPG cluster (`nojv-pg-rw`), so it starts once the

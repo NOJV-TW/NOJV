@@ -1,4 +1,4 @@
-FROM node:24.22.1-bookworm-slim@sha256:1681862882da07ee5476fee047bcf34138833f1df42633bb25bcb0f438d5bf3d AS builder
+FROM node:24.22.1-bookworm-slim@sha256:1681862882da07ee5476fee047bcf34138833f1df42633bb25bcb0f438d5bf3d AS deps
 
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
@@ -30,6 +30,13 @@ COPY packages/storage/package.json packages/storage/
 COPY packages/mailer/package.json packages/mailer/
 COPY packages/sandbox-docker/package.json packages/sandbox-docker/
 
+FROM deps AS prod-deps
+
+RUN --mount=type=cache,id=pnpm-store-bookworm,target=/pnpm/store \
+  pnpm install --frozen-lockfile --prod --filter @nojv/worker...
+
+FROM deps AS builder
+
 RUN --mount=type=cache,id=pnpm-store-bookworm,target=/pnpm/store pnpm install --frozen-lockfile --filter @nojv/worker...
 
 ENV pnpm_config_verify_deps_before_run=false
@@ -60,39 +67,39 @@ RUN pnpm --filter @nojv/worker build \
 FROM node:24.22.1-bookworm-slim@sha256:1681862882da07ee5476fee047bcf34138833f1df42633bb25bcb0f438d5bf3d
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends docker.io ca-certificates \
+  && apt-get install -y --no-install-recommends ca-certificates \
   && rm -rf /var/lib/apt/lists/* \
   && groupadd --system --gid 1001 nodejs \
   && useradd --system --uid 1001 --gid nodejs --create-home appuser
 
 WORKDIR /app
 
-# Root node_modules contains pnpm virtual store; app-level node_modules symlinks
-# resolve into this directory.
-COPY --from=builder --chown=appuser:nodejs /build/node_modules/ ./node_modules/
+# Root node_modules contains the production-only pnpm virtual store; app-level
+# node_modules symlinks resolve into this directory.
+COPY --from=prod-deps --chown=appuser:nodejs /build/node_modules/ ./node_modules/
 
 # Workspace package dist + package.json — the symlinks above resolve to these.
 COPY --from=builder --chown=appuser:nodejs /build/packages/core/dist/ ./packages/core/dist/
 COPY --from=builder --chown=appuser:nodejs /build/packages/core/package.json ./packages/core/package.json
-COPY --from=builder --chown=appuser:nodejs /build/packages/core/node_modules/ ./packages/core/node_modules/
+COPY --from=prod-deps --chown=appuser:nodejs /build/packages/core/node_modules/ ./packages/core/node_modules/
 COPY --from=builder --chown=appuser:nodejs /build/packages/db/dist/ ./packages/db/dist/
 COPY --from=builder --chown=appuser:nodejs /build/packages/db/package.json ./packages/db/package.json
-COPY --from=builder --chown=appuser:nodejs /build/packages/db/node_modules/ ./packages/db/node_modules/
+COPY --from=prod-deps --chown=appuser:nodejs /build/packages/db/node_modules/ ./packages/db/node_modules/
 COPY --from=builder --chown=appuser:nodejs /build/packages/temporal/dist/ ./packages/temporal/dist/
 COPY --from=builder --chown=appuser:nodejs /build/packages/temporal/package.json ./packages/temporal/package.json
-COPY --from=builder --chown=appuser:nodejs /build/packages/temporal/node_modules/ ./packages/temporal/node_modules/
+COPY --from=prod-deps --chown=appuser:nodejs /build/packages/temporal/node_modules/ ./packages/temporal/node_modules/
 COPY --from=builder --chown=appuser:nodejs /build/packages/application/dist/ ./packages/application/dist/
 COPY --from=builder --chown=appuser:nodejs /build/packages/application/package.json ./packages/application/package.json
-COPY --from=builder --chown=appuser:nodejs /build/packages/application/node_modules/ ./packages/application/node_modules/
+COPY --from=prod-deps --chown=appuser:nodejs /build/packages/application/node_modules/ ./packages/application/node_modules/
 COPY --from=builder --chown=appuser:nodejs /build/packages/redis/dist/ ./packages/redis/dist/
 COPY --from=builder --chown=appuser:nodejs /build/packages/redis/package.json ./packages/redis/package.json
-COPY --from=builder --chown=appuser:nodejs /build/packages/redis/node_modules/ ./packages/redis/node_modules/
+COPY --from=prod-deps --chown=appuser:nodejs /build/packages/redis/node_modules/ ./packages/redis/node_modules/
 COPY --from=builder --chown=appuser:nodejs /build/packages/storage/dist/ ./packages/storage/dist/
 COPY --from=builder --chown=appuser:nodejs /build/packages/storage/package.json ./packages/storage/package.json
-COPY --from=builder --chown=appuser:nodejs /build/packages/storage/node_modules/ ./packages/storage/node_modules/
+COPY --from=prod-deps --chown=appuser:nodejs /build/packages/storage/node_modules/ ./packages/storage/node_modules/
 COPY --from=builder --chown=appuser:nodejs /build/packages/mailer/dist/ ./packages/mailer/dist/
 COPY --from=builder --chown=appuser:nodejs /build/packages/mailer/package.json ./packages/mailer/package.json
-COPY --from=builder --chown=appuser:nodejs /build/packages/mailer/node_modules/ ./packages/mailer/node_modules/
+COPY --from=prod-deps --chown=appuser:nodejs /build/packages/mailer/node_modules/ ./packages/mailer/node_modules/
 COPY --from=builder --chown=appuser:nodejs /build/packages/sandbox-docker/dist/ ./packages/sandbox-docker/dist/
 COPY --from=builder --chown=appuser:nodejs /build/packages/sandbox-docker/package.json ./packages/sandbox-docker/package.json
 
@@ -102,7 +109,7 @@ COPY --from=builder --chown=appuser:nodejs /build/packages/db/generated/prisma/ 
 # Keep app directory depth so pnpm relative symlinks remain valid in runtime.
 COPY --from=builder --chown=appuser:nodejs /build/apps/worker/dist/ ./apps/worker/dist/
 COPY --from=builder --chown=appuser:nodejs /build/apps/worker/package.json ./apps/worker/package.json
-COPY --from=builder --chown=appuser:nodejs /build/apps/worker/node_modules/ ./apps/worker/node_modules/
+COPY --from=prod-deps --chown=appuser:nodejs /build/apps/worker/node_modules/ ./apps/worker/node_modules/
 
 WORKDIR /app/apps/worker
 
