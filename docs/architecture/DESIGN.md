@@ -83,7 +83,7 @@ Bits UI integrations: Dialog, Select, Tabs, Tooltip, Popover, RadioGroup, Dropdo
 | `card`                       | `surface` (default), `strong`, `flat`, `elevated`, `outline`; sizes `sm`, `md`, `lg`, `hero`; `interactive` lift                                                                                                                                                                                                      |
 | `dialog`, `select`           | Bits UI wrappers (full part sets, portal)                                                                                                                                                                                                                                                                             |
 | `tooltip`                    | `Tooltip` wraps Bits UI Tooltip: the caller renders the trigger through a `child` snippet that spreads `props`, and passes click handlers to `Tooltip` so they chain with Bits; `TooltipProvider` is mounted once in the root layout, and a `Tooltip` mounted outside it supplies its own                             |
-| `tabs`                       | Bits UI Tabs on `GlassPanel`; `visual/TabStrip` is the pill toggle and `visual/FilterTabs` the underline filter bar on list pages                                                                                                                                                                                     |
+| `tabs`                       | Bits UI Tabs on `GlassPanel` for panel tabs; `visual/TabStrip` is the pill toggle for section switches (buttons, or links when items carry `href`, as on `/problems`); `visual/FilterTabs` is the underline filter bar on list pages, with a `dense` size for the editor bottom panel, roving tabindex and arrow keys |
 | `input`, `skeleton`, `toast` | `Skeleton` + `SkeletonTable`; `ToastProvider` + `toast/ToastItem`                                                                                                                                                                                                                                                     |
 | Custom                       | `EmptyState`, `TagSelect`, `HelpTooltip`, `ImageDropZone`, `ConfirmDialog`, `CodeBlock`, `HighlightedCode`, `CopyButton`, `FilterChips`, `FormField`, `FormError`, `Section`, `StatCard`, `ToggleSwitch`, `VerdictBadge`, `MonacoScriptEditor`, `TableTextColumnFilter`, `TableSelectColumnFilter`, `TableSortButton` |
 
@@ -109,6 +109,8 @@ Table column controls (UI-12):
 | `.focus-ring`                   | 3px `ring` at 50% with offset                                  |
 
 Keyframes: `fade-up`, `fade-in`, `pulse-soft`, `shimmer`, `pulse-dot`, `marquee`, `verdict-pop`. Cross-page view transitions use `--duration-fast`; the top bar is excluded. `prefers-reduced-motion` collapses animations and transitions (spinners keep spinning).
+
+`TabStrip` and `FilterTabs` share one selection indicator (`visual/tab-indicator.svelte.ts`): it renders inside the active tab, so it is placed correctly before hydration, and slides from the previous tab over `--duration-normal` with `ease-out-soft`. Under `prefers-reduced-motion` it jumps.
 
 ## Surfaces and layout
 

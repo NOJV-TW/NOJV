@@ -6,3 +6,7 @@ window.matchMedia ??= (query: string) =>
     addListener: () => undefined,
     removeListener: () => undefined,
   }) as unknown as MediaQueryList;
+
+Element.prototype.animate ??= function animate() {
+  return { cancel: () => undefined, finished: Promise.resolve() } as unknown as Animation;
+};
