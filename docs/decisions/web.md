@@ -107,9 +107,9 @@ and unlink requests resolve the current user's account row before calling its AP
 - Rule: the ingress must overwrite forwarded protocol and preserve Host; never trust arbitrary public proxy headers without this boundary.
 - Code: `apps/web/vite.config.ts`, `apps/web/src/env.ts`, `apps/web/src/hooks.server.ts`, `infra/charts/nojv/templates/web.deployment.yaml`
 
-### WEB-10 Course-scoped resources answer 403 to non-members and 404 to members who cannot see them
+### WEB-10 Courses, assignments and exams answer 403 to non-members and 404 to members who cannot see them
 
-**Decided:** 2026-12 · **Source:** audit finding API-08 from [#699](https://github.com/NOJV-TW/NOJV/pull/699)
+**Decided:** 2026-12 · **Source:** [#703](https://github.com/NOJV-TW/NOJV/pull/703) (codebase audit API-08)
 
 An authenticated user who is not an active member of the owning course gets 403 ("You are not a member of this course.") for the course and for its assignments and exams, in the API and in page loads. A course member gets 404 for a resource that is missing or not visible to them, such as a draft assignment or exam. One person may legitimately hold several accounts (accounts are never merged, SEC-02 in security.md), so a user signed in with the wrong account must be told they are not a member rather than that the link is broken. Resource IDs are unguessable cuids, so the 403 discloses nothing useful.
 
