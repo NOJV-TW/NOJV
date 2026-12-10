@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
+  import { Button } from "#lib/components/primitives/ui/button/index.js";
   import { page } from "$app/state";
   import { m } from "#lib/paraglide/messages.js";
   import { cn } from "#lib/utils/css.js";
@@ -31,7 +32,7 @@
     assessmentSubTabHref,
     parseAssessmentSubTab,
   } from "#lib/components/features/coursework/assessment-tab-state.js";
-  import { fmtDate, serverNow } from "#lib/utils/datetime.js";
+  import { fmtCountdown, fmtDate, serverNow } from "#lib/utils/datetime.js";
   import type { ActionData, PageData } from "./$types";
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -67,6 +68,11 @@
   });
 
   const past = $derived(liveStatus === "ended");
+  const startsInLabel = $derived.by(() => {
+    const c = fmtCountdown(startsAtMs - nowMs);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return c.d > 0 ? `${String(c.d)}d ${pad(c.h)}h` : `${pad(c.h)}:${pad(c.m)}:${pad(c.s)}`;
+  });
   const canPublishDraft = $derived(liveStatus === "draft" && isManager && writable);
   const showViewerScore = $derived(detail.viewerScore !== null && !isManager);
 
@@ -495,23 +501,29 @@
               {/each}
             </ul>
             <div class="mt-auto hidden lg:block">
-              <button
-                type="button"
-                disabled={liveStatus !== "running"}
-                onclick={() => (showStartModal = true)}
-                class="w-full rounded-md bg-primary px-4 py-3 text-body font-semibold text-primary-foreground transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {m.examDetail_studentStartButton()}
-              </button>
-              <p class="mt-2 text-center text-caption text-muted-foreground">
-                {#if liveStatus === "running"}
-                  {m.examDetail_studentStartHintRunning()}
-                {:else if liveStatus === "upcoming"}
-                  {m.examDetail_studentStartHintUpcoming()}
-                {:else}
-                  {m.examDetail_studentStartHintNotOpen()}
-                {/if}
-              </p>
+              {#if liveStatus === "running"}
+                <Button
+                  size="lg"
+                  class="w-full text-body font-semibold"
+                  onclick={() => (showStartModal = true)}
+                >
+                  {m.examDetail_studentStartButton()}
+                </Button>
+              {:else if liveStatus === "upcoming"}
+                <Button size="lg" class="w-full text-body font-semibold tabular-nums" disabled>
+                  {m.examDetail_studentStartsIn({ time: startsInLabel })}
+                </Button>
+              {:else}
+                <Tooltip tabindex={0} content={m.examDetail_studentStartHintNotOpen()}>
+                  {#snippet child({ props })}
+                    <span {...props} class="focus-ring block rounded-md">
+                      <Button size="lg" class="w-full text-body font-semibold" disabled>
+                        {m.examDetail_studentStartButton()}
+                      </Button>
+                    </span>
+                  {/snippet}
+                </Tooltip>
+              {/if}
             </div>
             <div
               class="mt-auto flex flex-col items-center gap-2 rounded-md border border-border-subtle bg-[color:var(--color-panel)] px-4 py-5 text-center lg:hidden"

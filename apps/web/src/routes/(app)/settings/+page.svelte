@@ -23,6 +23,8 @@
   import SchoolVerificationSection from "#lib/components/features/auth/SchoolVerification.svelte";
   import ProviderIcon from "#lib/components/features/auth/ProviderIcon.svelte";
   import Section from "#lib/components/primitives/ui/Section.svelte";
+  import FormField from "#lib/components/primitives/ui/FormField.svelte";
+  import HelpTooltip from "#lib/components/primitives/ui/HelpTooltip.svelte";
   import PageContainer from "#lib/components/primitives/layout/PageContainer.svelte";
   import { Card } from "#lib/components/primitives/ui/card/index.js";
   import { Badge } from "#lib/components/primitives/ui/badge/index.js";
@@ -226,8 +228,8 @@
         <SchoolVerificationSection isSchoolVerified={data.isSchoolVerified} />
       </section>
 
-      <section class="flex flex-col gap-2 border-t border-border-subtle pt-4">
-        <div class="mb-2 flex flex-col gap-1">
+      <section class="flex flex-col gap-4 border-t border-border-subtle pt-4">
+        <div class="flex flex-col gap-1">
           <h2 class="text-title-sm">{m.account_loginSecurity_title()}</h2>
           <p class="text-body-sm text-muted-foreground">{m.account_loginSecurity_hint()}</p>
         </div>
@@ -277,11 +279,13 @@
               <p class="text-caption text-muted-foreground">
                 {m.account_securityEmail_flowHint({ email: data.email })}
               </p>
-              <label class="flex flex-col gap-1.5">
-                <span class="text-caption font-medium">
-                  {m.account_securityEmail_newLabel()}
-                </span>
+              <FormField
+                label={m.account_securityEmail_newLabel()}
+                for="security-email-new"
+                error={securityEmailError || undefined}
+              >
                 <Input
+                  id="security-email-new"
                   name="newEmail"
                   type="email"
                   required
@@ -289,12 +293,10 @@
                   spellcheck={false}
                   bind:value={securityEmailValue}
                   aria-invalid={securityEmailError ? "true" : undefined}
+                  aria-describedby={securityEmailError ? "security-email-new-error" : undefined}
                   placeholder="you@example.com"
                 />
-              </label>
-              {#if securityEmailError}
-                <p class="text-body-sm text-destructive" role="alert">{securityEmailError}</p>
-              {/if}
+              </FormField>
               <button
                 type="submit"
                 disabled={securityEmailBusy || securityEmailValue.trim().length === 0}
@@ -489,9 +491,9 @@
 
       {#if data.platformRole === "student" || data.platformRole === "teacher"}
         <section class="flex flex-col gap-4 border-t border-border-subtle pt-4">
-          <div class="flex flex-col gap-1">
+          <div class="flex items-center gap-1.5">
             <h2 class="text-title-sm">{m.account_tourTitle()}</h2>
-            <p class="text-body-sm text-muted-foreground">{m.account_tourHint()}</p>
+            <HelpTooltip text={m.account_tourHint()} />
           </div>
           <button
             type="button"

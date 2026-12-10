@@ -55,7 +55,7 @@
   }
 </script>
 
-<PageContainer class="space-y-4">
+<PageContainer class="space-y-6">
   <h1 class="text-title-lg font-semibold">{m.admin_audit_title()}</h1>
 
   {#if data.entries.length === 0}

@@ -16,7 +16,7 @@
   }
 </script>
 
-<PageContainer class="space-y-5">
+<PageContainer class="space-y-6">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
       <h1 class="text-title-lg font-semibold">{m.navigation_contests()}</h1>

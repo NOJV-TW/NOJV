@@ -16,7 +16,7 @@
   }
 </script>
 
-<PageContainer class="space-y-5">
+<PageContainer class="space-y-6">
   <div>
     <h1 class="text-title-lg font-semibold">{m.navigation_assignments()}</h1>
     <p class="mt-1 text-body-sm text-muted-foreground">

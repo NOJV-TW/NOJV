@@ -46,7 +46,7 @@
   }
 </script>
 
-<PageContainer class="space-y-4">
+<PageContainer class="space-y-6">
   <header class="space-y-1">
     <h1 class="text-title-lg font-semibold">{m.admin_usersTitle()}</h1>
     <p class="text-caption text-muted-foreground">

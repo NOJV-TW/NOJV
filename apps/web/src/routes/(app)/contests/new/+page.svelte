@@ -6,7 +6,7 @@
   import GripVertical from "@lucide/svelte/icons/grip-vertical";
   import { supportedLanguages, type Language } from "@nojv/core";
   import { problemLetter } from "#lib/components/features/contest/format.js";
-  import { inputClassName } from "#lib/utils/css.js";
+  import { cn, inputClassName } from "#lib/utils/css.js";
   import { restoreDateTimeFields, serializeDateTimeFields } from "#lib/utils/datetime-form.js";
   import { moveItem } from "#lib/utils/reorder.js";
   import { toggleArrayItem } from "#lib/utils/index.js";
@@ -27,6 +27,7 @@
     contestModeUsesPoints,
   } from "#lib/utils/contest-scoring.js";
   import FormError from "#lib/components/primitives/ui/FormError.svelte";
+  import FormField from "#lib/components/primitives/ui/FormField.svelte";
   import PageContainer from "#lib/components/primitives/layout/PageContainer.svelte";
   import PageHero from "#lib/components/primitives/layout/PageHero.svelte";
   import { toasts } from "#lib/stores/toast.js";
@@ -60,6 +61,7 @@
     },
   );
 
+  const fieldClass = cn(inputClassName, "mt-0");
   const showPointsInput = $derived(contestModeUsesPoints($form.scoringMode));
   let selectedProblemIds = $state(
     $form.problems.map((problem) => problem.problemId).filter((id) => id.length > 0),
@@ -148,32 +150,33 @@
   <Card variant="surface" size="hero" class="max-w-2xl">
     <form method="POST" action="?/create" use:enhance class="space-y-5">
       <FormError message={$formMessage?.kind === "error" ? m.contestCreate_error() : null} />
-      <div>
-        <label class="text-sm font-medium" for="id">
-          {m.contestCreate_slug()} <span class="text-destructive">*</span>
-        </label>
+      <FormField
+        label={m.contestCreate_slug()}
+        for="id"
+        required
+        hint={m.contestCreate_slugHint()}
+        error={$errors.id?.[0]}
+      >
         <input
-          class={inputClassName}
+          class={fieldClass}
           id="id"
           name="id"
           type="text"
           placeholder={m.contestCreate_slugPlaceholder()}
           bind:value={$form.id}
           aria-invalid={Boolean($errors.id)}
-          aria-describedby={$errors.id ? "id-error" : undefined}
+          aria-describedby={$errors.id ? "id-error" : "id-hint"}
         />
-        {#if $errors.id}<p id="id-error" class="mt-1 text-xs text-destructive">
-            {$errors.id}
-          </p>{/if}
-        <p class="mt-1 text-xs text-muted-foreground">{m.contestCreate_slugHint()}</p>
-      </div>
+      </FormField>
 
-      <div>
-        <label class="text-sm font-medium" for="title">
-          {m.contestCreate_titleField()} <span class="text-destructive">*</span>
-        </label>
+      <FormField
+        label={m.contestCreate_titleField()}
+        for="title"
+        required
+        error={$errors.title?.[0]}
+      >
         <input
-          class={inputClassName}
+          class={fieldClass}
           id="title"
           name="title"
           type="text"
@@ -182,83 +185,86 @@
           aria-invalid={Boolean($errors.title)}
           aria-describedby={$errors.title ? "title-error" : undefined}
         />
-        {#if $errors.title}<p id="title-error" class="mt-1 text-xs text-destructive">
-            {$errors.title}
-          </p>{/if}
-      </div>
+      </FormField>
 
-      <div>
-        <label class="text-sm font-medium" for="summary">
-          {m.contestCreate_summary()} <span class="text-destructive">*</span>
-        </label>
+      <FormField
+        label={m.contestCreate_summary()}
+        for="summary"
+        required
+        error={$errors.summary?.[0]}
+      >
         <textarea
-          class="{inputClassName} min-h-24 resize-y"
+          class="{fieldClass} min-h-24 resize-y"
           id="summary"
           name="summary"
           placeholder={m.contestCreate_summaryPlaceholder()}
           bind:value={$form.summary}
           aria-invalid={Boolean($errors.summary)}
           aria-describedby={$errors.summary ? "summary-error" : undefined}></textarea>
-        {#if $errors.summary}<p id="summary-error" class="mt-1 text-xs text-destructive">
-            {$errors.summary}
-          </p>{/if}
-      </div>
+      </FormField>
 
-      <div class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+      <div class="flex items-center gap-2 text-body-sm font-medium text-muted-foreground">
         <ClockIcon aria-hidden="true" class="h-4 w-4" />
         <span>{m.common_timeline()}</span>
-        <span class="text-caption font-normal text-muted-foreground">
-          {m.schedule_timeZoneHint()}
-        </span>
       </div>
       <div class="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label class="text-sm font-medium" for="startsAt">
-            {m.contestCreate_startsAt()} <span class="text-destructive">*</span>
-          </label>
-          <input
-            class={inputClassName}
-            id="startsAt"
-            name="startsAt"
-            type="datetime-local"
-            bind:value={$form.startsAt}
-            aria-invalid={Boolean($errors.startsAt)}
-            aria-describedby={$errors.startsAt ? "startsAt-error" : undefined}
-          />
-          {#if $errors.startsAt}<p id="startsAt-error" class="mt-1 text-xs text-destructive">
-              {$errors.startsAt}
-            </p>{/if}
-        </div>
-        <div>
-          <label class="text-sm font-medium" for="endsAt">
-            {m.contestCreate_endsAt()} <span class="text-destructive">*</span>
-          </label>
-          <input
-            class={inputClassName}
-            id="endsAt"
-            name="endsAt"
-            type="datetime-local"
-            bind:value={$form.endsAt}
-            aria-invalid={Boolean($errors.endsAt)}
-            aria-describedby={$errors.endsAt ? "endsAt-error" : undefined}
-          />
-          {#if $errors.endsAt}<p id="endsAt-error" class="mt-1 text-xs text-destructive">
-              {$errors.endsAt}
-            </p>{/if}
-        </div>
+        <FormField
+          label={m.contestCreate_startsAt()}
+          for="startsAt"
+          required
+          error={$errors.startsAt?.[0]}
+        >
+          <div class="flex items-center gap-2">
+            <input
+              class={fieldClass}
+              id="startsAt"
+              name="startsAt"
+              type="datetime-local"
+              bind:value={$form.startsAt}
+              aria-invalid={Boolean($errors.startsAt)}
+              aria-describedby={$errors.startsAt ? "startsAt-error startsAt-tz" : "startsAt-tz"}
+            />
+            <span id="startsAt-tz" class="shrink-0 text-caption text-muted-foreground">
+              {m.schedule_utcOffset()}
+            </span>
+          </div>
+        </FormField>
+        <FormField
+          label={m.contestCreate_endsAt()}
+          for="endsAt"
+          required
+          error={$errors.endsAt?.[0]}
+        >
+          <div class="flex items-center gap-2">
+            <input
+              class={fieldClass}
+              id="endsAt"
+              name="endsAt"
+              type="datetime-local"
+              bind:value={$form.endsAt}
+              aria-invalid={Boolean($errors.endsAt)}
+              aria-describedby={$errors.endsAt ? "endsAt-error endsAt-tz" : "endsAt-tz"}
+            />
+            <span id="endsAt-tz" class="shrink-0 text-caption text-muted-foreground">
+              {m.schedule_utcOffset()}
+            </span>
+          </div>
+        </FormField>
       </div>
 
-      <div class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+      <div class="flex items-center gap-2 text-body-sm font-medium text-muted-foreground">
         <SettingsIcon aria-hidden="true" class="h-4 w-4" />
         <span>{m.contestCreate_scoringMode()}</span>
       </div>
-      <div>
-        <label class="flex items-center gap-1.5 text-sm font-medium" for="scoringMode">
-          {m.contestCreate_scoringMode()}
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-center gap-1.5">
+          <label class="text-body-sm font-medium" for="scoringMode">
+            {m.contestCreate_scoringMode()}
+          </label>
           <HelpTooltip text={contestScoringModeHelp()} nowrap />
-        </label>
+        </div>
         <select
-          class={inputClassName}
+          class={fieldClass}
           id="scoringMode"
           name="scoringMode"
           bind:value={$form.scoringMode}
@@ -269,12 +275,16 @@
         </select>
       </div>
 
-      <div>
-        <label class="text-sm font-medium" for="submitCooldownSec">
-          {m.contestCreate_submitCooldown()}
-        </label>
+      <FormField
+        label={m.contestCreate_submitCooldown()}
+        for="submitCooldownSec"
+        hint={data.submitCooldownFloorSec > 0
+          ? m.activitySettings_cooldownFloorHint({ floor: data.submitCooldownFloorSec })
+          : undefined}
+        error={$errors.submitCooldownSec?.[0]}
+      >
         <input
-          class={inputClassName}
+          class={fieldClass}
           id="submitCooldownSec"
           name="submitCooldownSec"
           type="number"
@@ -282,27 +292,22 @@
           max="3600"
           bind:value={$form.submitCooldownSec}
           aria-invalid={Boolean($errors.submitCooldownSec)}
-          aria-describedby={$errors.submitCooldownSec ? "submitCooldownSec-error" : undefined}
+          aria-describedby={$errors.submitCooldownSec
+            ? "submitCooldownSec-error"
+            : data.submitCooldownFloorSec > 0
+              ? "submitCooldownSec-hint"
+              : undefined}
         />
-        {#if data.submitCooldownFloorSec > 0}
-          <p class="mt-1 text-caption text-muted-foreground">
-            {m.activitySettings_cooldownFloorHint({ floor: data.submitCooldownFloorSec })}
-          </p>
-        {/if}
-        {#if $errors.submitCooldownSec}<p
-            id="submitCooldownSec-error"
-            class="mt-1 text-xs text-destructive"
-          >
-            {$errors.submitCooldownSec}
-          </p>{/if}
-      </div>
+      </FormField>
 
-      <div>
-        <label class="text-sm font-medium" for="penaltyMinutesPerWrong">
-          {m.contestCreate_penaltyMinutes()}
-        </label>
+      <FormField
+        label={m.contestCreate_penaltyMinutes()}
+        for="penaltyMinutesPerWrong"
+        help={m.contestDetail_settingsPenaltyMinutesHint()}
+        error={$errors.penaltyMinutesPerWrong?.[0]}
+      >
         <input
-          class={inputClassName}
+          class={fieldClass}
           id="penaltyMinutesPerWrong"
           name="penaltyMinutesPerWrong"
           type="number"
@@ -314,20 +319,11 @@
             ? "penaltyMinutesPerWrong-error"
             : undefined}
         />
-        {#if $errors.penaltyMinutesPerWrong}<p
-            id="penaltyMinutesPerWrong-error"
-            class="mt-1 text-xs text-destructive"
-          >
-            {$errors.penaltyMinutesPerWrong}
-          </p>{/if}
-      </div>
+      </FormField>
 
-      <div>
-        <label class="text-sm font-medium" for="scoreboardMode">
-          {m.contestCreate_scoreboardMode()}
-        </label>
+      <FormField label={m.contestCreate_scoreboardMode()} for="scoreboardMode">
         <select
-          class={inputClassName}
+          class={fieldClass}
           id="scoreboardMode"
           name="scoreboardMode"
           bind:value={$form.scoreboardMode}
@@ -336,14 +332,16 @@
           <option value="frozen">{m.contestDetail_frozen()}</option>
           <option value="hidden">{m.contestCreate_scoreboardModeHidden()}</option>
         </select>
-      </div>
+      </FormField>
 
-      <div>
-        <label class="text-sm font-medium" for="freezeMinutes">
-          {m.contestCreate_freezeAt()}
-        </label>
+      <FormField
+        label={m.contestCreate_freezeAt()}
+        for="freezeMinutes"
+        help={m.contestCreate_freezeMinutesHint()}
+        error={$errors.freezeMinutes?.[0]}
+      >
         <input
-          class={inputClassName}
+          class={fieldClass}
           id="freezeMinutes"
           name="freezeMinutes"
           type="number"
@@ -352,31 +350,30 @@
           placeholder={m.contestCreate_freezeMinutesPlaceholder()}
           bind:value={$form.freezeMinutes}
           aria-invalid={Boolean($errors.freezeMinutes)}
+          aria-describedby={$errors.freezeMinutes ? "freezeMinutes-error" : undefined}
         />
-        <p class="mt-1 text-xs text-muted-foreground">{m.contestCreate_freezeMinutesHint()}</p>
-        {#if $errors.freezeMinutes}
-          <p class="mt-1 text-xs text-destructive">{$errors.freezeMinutes}</p>
-        {/if}
-      </div>
+      </FormField>
 
-      <div>
-        <label class="text-sm font-medium" for="isPublic">{m.contestCreate_visibility()}</label>
-        <select class={inputClassName} id="isPublic" bind:value={$form.isPublic}>
+      <FormField
+        label={m.contestCreate_visibility()}
+        for="isPublic"
+        help={m.contestCreate_visibilityHint()}
+      >
+        <select class={fieldClass} id="isPublic" bind:value={$form.isPublic}>
           <option value={true}>{m.contestCreate_visibilityPublic()}</option>
           <option value={false}>{m.contestCreate_visibilityPrivate()}</option>
         </select>
-        <p class="mt-1 text-xs text-muted-foreground">
-          {m.contestCreate_visibilityHint()}
-        </p>
-      </div>
+      </FormField>
 
       {#if !$form.isPublic}
-        <div>
-          <label class="text-sm font-medium" for="inviteCode">
-            {m.contestCreate_inviteCode()}
-          </label>
+        <FormField
+          label={m.contestCreate_inviteCode()}
+          for="inviteCode"
+          help={m.contestCreate_inviteCodeHint()}
+          error={$errors.inviteCode?.[0]}
+        >
           <input
-            class={inputClassName}
+            class={fieldClass}
             id="inviteCode"
             name="inviteCode"
             type="text"
@@ -385,26 +382,17 @@
             aria-invalid={Boolean($errors.inviteCode)}
             aria-describedby={$errors.inviteCode ? "inviteCode-error" : undefined}
           />
-          {#if $errors.inviteCode}<p
-              id="inviteCode-error"
-              class="mt-1 text-xs text-destructive"
-            >
-              {$errors.inviteCode}
-            </p>{/if}
-          <p class="mt-1 text-xs text-muted-foreground">
-            {m.contestCreate_inviteCodeHint()}
-          </p>
-        </div>
+        </FormField>
       {/if}
 
-      <div class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+      <div class="flex items-center gap-2 text-body-sm font-medium text-muted-foreground">
         <CodeIcon aria-hidden="true" class="h-4 w-4" />
         <span>{m.contestCreate_allowedLanguages()}</span>
+        <HelpTooltip text={m.contestCreate_allowedLanguagesHint()} />
       </div>
       <div>
-        <p class="text-xs text-muted-foreground">{m.contestCreate_allowedLanguagesHint()}</p>
         <div
-          class="mt-3 flex flex-wrap gap-2"
+          class="flex flex-wrap gap-2"
           role="group"
           aria-label={m.contestCreate_allowedLanguages()}
           aria-describedby={$errors.allowedLanguages ? "allowedLanguages-error" : undefined}
@@ -425,13 +413,13 @@
         </div>
         {#if $errors.allowedLanguages}<p
             id="allowedLanguages-error"
-            class="mt-1 text-xs text-destructive"
+            class="mt-1.5 text-caption text-destructive"
           >
             {$errors.allowedLanguages}
           </p>{/if}
       </div>
 
-      <div class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+      <div class="flex items-center gap-2 text-body-sm font-medium text-muted-foreground">
         <ListIcon aria-hidden="true" class="h-4 w-4" />
         <span>{m.contestCreate_problemIds()}</span>
       </div>

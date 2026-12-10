@@ -109,7 +109,7 @@
   }
 </script>
 
-<PageContainer class="space-y-4">
+<PageContainer class="space-y-6">
   <header class="flex flex-wrap items-start justify-between gap-3">
     <div class="space-y-1">
       <h1 class="text-title-lg font-semibold">{m.admin_registry_title()}</h1>

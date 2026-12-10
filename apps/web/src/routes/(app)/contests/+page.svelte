@@ -79,7 +79,7 @@
 </script>
 
 <PageContainer>
-  <div class="space-y-8 fade-up">
+  <div class="space-y-6 fade-up">
     <PageHeader title={m.contestsList_heroTitle()} />
 
     {#snippet posterGrid(items: typeof all)}
@@ -174,7 +174,7 @@
       {#if all.length === 0}
         {@render firstUseBox()}
       {:else}
-        <div class="space-y-8">
+        <div class="space-y-10">
           {#each allGroups as g (g.key)}
             <section>
               <AssessmentGroupHeading label={g.label} status={g.key} />
