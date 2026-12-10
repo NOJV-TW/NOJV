@@ -50,7 +50,6 @@
   <PageHeader title={m.navigation_courses()} />
 
   <FilterTabs
-   
     tabs={[
       { key: "enrolled", label: m.courses_tabEnrolled(), count: tabCounts.enrolled },
       {
