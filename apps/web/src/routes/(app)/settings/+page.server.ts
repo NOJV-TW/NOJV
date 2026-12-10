@@ -1,7 +1,10 @@
 import {
+  areSecuritySettingsUnlocked,
   ConflictError,
   ForbiddenError,
+  getSecurityFactorState,
   notificationDomain,
+  securityGenerationProof,
   userDomain,
 } from "@nojv/application";
 import { notificationPreferencesSchema } from "@nojv/core";
@@ -27,6 +30,10 @@ import { loadTwoFactor, twoFactorActions } from "./two-factor-actions";
 function formString(formData: FormData, name: string): string {
   const value = formData.get(name);
   return typeof value === "string" ? value : "";
+}
+
+function isSecurityLockedError(err: unknown): boolean {
+  return isAPIError(err) && err.body?.code === "SECURITY_SETTINGS_LOCKED";
 }
 
 async function listAccounts(event: RequestEvent) {
@@ -102,11 +109,17 @@ export const actions = {
     if (!isLinkProvider(provider)) {
       return fail(400, { error: "unknownProvider" });
     }
-    const res = await getAuth().api.linkSocialAccount({
-      body: { provider, callbackURL: "/settings", errorCallbackURL: "/settings" },
-      headers: event.request.headers,
-      returnHeaders: true,
-    });
+    let res;
+    try {
+      res = await getAuth().api.linkSocialAccount({
+        body: { provider, callbackURL: "/settings", errorCallbackURL: "/settings" },
+        headers: event.request.headers,
+        returnHeaders: true,
+      });
+    } catch (err) {
+      if (isSecurityLockedError(err)) return fail(403, { error: "securityLocked" });
+      throw err;
+    }
     if (res.response.url) {
       forwardSetCookies(event, res.headers);
       redirect(303, res.response.url, {
@@ -143,7 +156,8 @@ export const actions = {
         body: { accountId: account.id },
         headers: event.request.headers,
       });
-    } catch {
+    } catch (err) {
+      if (isSecurityLockedError(err)) return fail(403, { error: "securityLocked" });
       return fail(400, { error: "unlinkFailed" });
     }
     return { unlinked: provider };
@@ -190,6 +204,17 @@ export const actions = {
     )?.toLowerCase();
     if (!expected || confirmation.toLowerCase() !== expected) {
       return fail(400, { error: "deleteConfirmation" });
+    }
+    if ((await getSecurityFactorState(actor.userId))?.hasSecurityFactor) {
+      const sessionId = event.locals.session?.id;
+      const sessionUser = event.locals.sessionUser;
+      if (
+        !sessionId ||
+        !sessionUser ||
+        !(await areSecuritySettingsUnlocked(sessionId, securityGenerationProof(sessionUser)))
+      ) {
+        return fail(403, { error: "securityLocked" });
+      }
     }
 
     try {

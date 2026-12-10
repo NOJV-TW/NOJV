@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { initiateSchoolVerification, sendEmail, loggerError } = vi.hoisted(() => ({
-  initiateSchoolVerification: vi.fn(),
-  sendEmail: vi.fn(),
-  loggerError: vi.fn(),
-}));
+const { initiateSchoolVerification, sendEmail, loggerError, consumeSchoolVerify } = vi.hoisted(
+  () => ({
+    initiateSchoolVerification: vi.fn(),
+    sendEmail: vi.fn(),
+    loggerError: vi.fn(),
+    consumeSchoolVerify: vi.fn(),
+  }),
+);
 
 vi.mock("@nojv/application", () => ({
   userDomain: { initiateSchoolVerification },
@@ -27,14 +30,54 @@ vi.mock("#lib/server/logger.js", () => ({
 
 vi.mock("#lib/server/shared/rate-limiter.js", () => ({
   consumeFormRateLimitInternal: vi.fn().mockResolvedValue(null),
+  schoolVerifySendRateLimiter: { consume: consumeSchoolVerify },
 }));
 
-import { processSchoolVerification } from "#lib/server/shared/school-verification.js";
+import type { RequestEvent } from "@sveltejs/kit";
+import {
+  handleSendVerificationAction,
+  processSchoolVerification,
+} from "#lib/server/shared/school-verification.js";
 
 beforeEach(() => {
   vi.clearAllMocks();
   initiateSchoolVerification.mockResolvedValue({ status: "success", token: "token-123" });
   sendEmail.mockResolvedValue("accepted");
+  consumeSchoolVerify.mockResolvedValue("allowed");
+});
+
+function sendVerification(userId: string) {
+  const body = new FormData();
+  body.set("email", "41047000s@ntnu.edu.tw");
+  return handleSendVerificationAction({
+    locals: { user: { id: userId } },
+    request: new Request("https://app.nojv.test/settings?/sendVerification", {
+      method: "POST",
+      body,
+    }),
+  } as unknown as RequestEvent);
+}
+
+describe("handleSendVerificationAction rate limit", () => {
+  it("limits sends per user and skips the mailer once limited", async () => {
+    let used = 0;
+    consumeSchoolVerify.mockImplementation(async () => (++used > 3 ? "limited" : "allowed"));
+
+    for (let i = 0; i < 3; i++) {
+      await expect(sendVerification("user-1")).resolves.toEqual({ success: true });
+    }
+    await expect(sendVerification("user-1")).resolves.toMatchObject({ status: 429 });
+
+    expect(consumeSchoolVerify).toHaveBeenCalledWith("user-1");
+    expect(initiateSchoolVerification).toHaveBeenCalledTimes(3);
+    expect(sendEmail).toHaveBeenCalledTimes(3);
+  });
+
+  it("fails closed when the limiter is unavailable", async () => {
+    consumeSchoolVerify.mockResolvedValue("unavailable");
+    await expect(sendVerification("user-1")).resolves.toMatchObject({ status: 503 });
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
 });
 
 describe("processSchoolVerification email delivery", () => {
