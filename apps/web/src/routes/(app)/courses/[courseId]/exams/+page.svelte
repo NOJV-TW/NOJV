@@ -51,7 +51,7 @@
         <section>
           <AssessmentGroupHeading label={g.label} status={g.key} count={g.items.length} />
           <div class="grid gap-2">
-            {#each g.items as exam, i (exam.id)}
+            {#each g.items as exam (exam.id)}
               <ExamRow exam={{ ...exam, courseTitle: "" }} showStatusIcon={false} />
             {/each}
           </div>

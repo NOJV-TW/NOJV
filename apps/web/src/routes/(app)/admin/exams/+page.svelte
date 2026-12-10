@@ -25,7 +25,7 @@
     <EmptyState icon={FileCheck} title={m.admin_contentEmpty()} />
   {:else}
     <div class="grid gap-2">
-      {#each data.exams as exam, index (exam.id)}
+      {#each data.exams as exam (exam.id)}
         <AssessmentRow
           href="/exams/{exam.id}"
           kind="exam"

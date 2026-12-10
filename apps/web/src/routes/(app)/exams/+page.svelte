@@ -91,7 +91,7 @@
           <section>
             <AssessmentGroupHeading label={g.label} status={g.key} />
             <div class="grid gap-2">
-              {#each g.items as exam, i (exam.id)}
+              {#each g.items as exam (exam.id)}
                 <ExamRow {exam} showStatusIcon={false} />
               {/each}
             </div>
@@ -100,7 +100,7 @@
       </div>
     {:else}
       <div class="grid gap-2">
-        {#each sorted as exam, i (exam.id)}
+        {#each sorted as exam (exam.id)}
           <ExamRow {exam} />
         {/each}
       </div>

@@ -33,7 +33,7 @@
     <EmptyState icon={Trophy} title={m.admin_contentEmpty()} />
   {:else}
     <div class="grid gap-2">
-      {#each data.contests as contest, index (contest.id)}
+      {#each data.contests as contest (contest.id)}
         <AssessmentRow
           href="/contests/{contest.id}"
           kind="contest"

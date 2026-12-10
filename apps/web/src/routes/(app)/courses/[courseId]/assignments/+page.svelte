@@ -63,7 +63,7 @@
         <section>
           <AssessmentGroupHeading label={g.label} status={g.key} count={g.items.length} />
           <div class="grid gap-2">
-            {#each g.items as assignment, i (assignment.id)}
+            {#each g.items as assignment (assignment.id)}
               <AssignmentCard
                 assignment={{ ...assignment, courseId, courseTitle: "" }}
                 showStatusIcon={false}

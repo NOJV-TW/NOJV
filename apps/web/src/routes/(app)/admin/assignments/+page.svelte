@@ -27,7 +27,7 @@
     <EmptyState icon={ClipboardList} title={m.admin_contentEmpty()} />
   {:else}
     <div class="grid gap-2">
-      {#each data.assignments as assignment, index (assignment.id)}
+      {#each data.assignments as assignment (assignment.id)}
         <AssessmentRow
           href="/assignments/{assignment.id}"
           kind="assignment"
