@@ -48,8 +48,9 @@ beforeAll(async () => {
       res.writeHead(response.status, Object.fromEntries(response.headers));
       res.end(Buffer.from(await response.arrayBuffer()));
     })().catch((error: unknown) => {
+      console.error(error);
       res.writeHead(500, { "content-type": "text/plain" });
-      res.end(String(error));
+      res.end("Internal error");
     });
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
