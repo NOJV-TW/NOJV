@@ -59,7 +59,7 @@ Regular-admin sessions stay de-elevated until admin mode is granted with a fresh
 - Rule: never activate admin mode without a valid fresh factor; callers navigate only when `active` is true.
 - Rule: a super admin never loses their final factor, even under concurrent removal.
 - Rule: pending sign-in recovers only from better-auth's signed cookie plus the live verification record; missing/expired/forged challenges fail closed. Fix sign-in flows without changing the role model.
-- Code: `apps/web/src/routes/api/admin-mode/+server.ts`, `apps/web/src/routes/(auth)/admin-signin/+page.server.ts`
+- Code: `apps/web/src/lib/server/api/router/account.ts` (`setAdminMode`), `apps/web/src/routes/(auth)/admin-signin/+page.server.ts`
 
 ### SEC-06 Admin hierarchy is server-enforced, deliberate and audited
 
@@ -116,7 +116,7 @@ One helper resolves the client IP for IP locks and rate limits. In production it
 
 **Decided:** 2026-06 · **Source:** [2026-06-12-full-audit-remediation](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-06-12-full-audit-remediation.md), [2026-07-07-system-health-check-remediation](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/active/2026-07-07-system-health-check-remediation.md), [Security remediation PR #628](https://github.com/NOJV-TW/NOJV/pull/628)
 
-KaTeX output is wrapped with a per-render random nonce and DOMPurify keeps `style` only inside that subtree. JSON bodies are read through `readJsonBody`, which counts bytes while streaming and returns 413 regardless of `content-length`. Small multipart uploads and credential forms use the same bounded reader before FormData parsing; Auth API bodies are capped before username parsing. Upload MIME is checked by magic bytes. A forgeable `katex` class allowed CSS injection, and chunked bodies bypassed header checks.
+KaTeX output is wrapped with a per-render random nonce and DOMPurify keeps `style` only inside that subtree. Contract operation bodies pass through the bounded stream in `apps/web/src/lib/server/api/handler.ts`, which counts bytes while streaming and returns 413 regardless of `content-length`. Small multipart uploads and credential forms use the same bounded reader before FormData parsing; Auth API bodies are capped before username parsing. Upload MIME is checked by magic bytes. A forgeable `katex` class allowed CSS injection, and chunked bodies bypassed header checks.
 
 - Rejected: trusting author-controllable class names; header-only size checks.
 - Rule: never use author-controllable markup as a trust signal.

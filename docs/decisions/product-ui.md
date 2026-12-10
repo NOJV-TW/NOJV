@@ -221,7 +221,7 @@ One singleton driver.js engine serves student and teacher registries (teacher ke
 - Rejected: backend course-role checks for TA tours. Earlier: localStorage seen keys and the `nojv:tour:off` e2e switch (2026-07-11), replaced by DB timestamps; seeded and E2E users are marked seen.
 - Rule: on claim failure the client fails quietly with no fallback; only stored student/teacher roles can claim; manual replay keeps in-memory session progress only.
 - Rule: steps silently skip missing anchors, so verify new anchors manually.
-- Code: `apps/web/src/lib/onboarding/engine.ts`, `apps/web/src/routes/api/account/onboarding-tour`, `packages/db/prisma/schema/auth.prisma`
+- Code: `apps/web/src/lib/onboarding/engine.ts`, `apps/web/src/lib/server/api/router/account.ts` (`claimOnboardingTour`), `packages/db/prisma/schema/auth.prisma`
 
 ### UI-23 Drafts are dashed outlines; a detail hero is one clock, a score and a timeline
 

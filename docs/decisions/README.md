@@ -201,6 +201,7 @@ Durable decisions for NOJV, grouped by area. Each entry records what was decided
 - OPS-22 The CNPG operator watches only the application namespace
 - OPS-23 The edge fallback Worker covers page loads only
 - OPS-24 The sandbox image has one layer per toolchain, least often repinned first
+- OPS-25 Single-machine object storage is the Versity S3 Gateway on a local PVC
 
 ## [Engineering practice](engineering.md)
 

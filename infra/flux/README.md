@@ -78,11 +78,12 @@ flux install
 cat >production-values.yaml <<'EOF'
 postgres:
   cnpg:
-    backup:
-      destinationPath: s3://REAL_POSTGRES_BACKUP_BUCKET/nojv-pg
-      endpointURL: https://REAL_S3_ENDPOINT
-      s3CredentialsSecret: REAL_POSTGRES_BACKUP_SECRET
+    dump:
+      destinationEndpoint: https://REAL_S3_ENDPOINT
+      destinationBucket: REAL_POSTGRES_DUMP_BUCKET
+      credentialsSecret: REAL_POSTGRES_DUMP_SECRET
 storage:
+  active: objstore
   minio:
     backup:
       destinationEndpoint: https://REAL_S3_ENDPOINT
@@ -100,11 +101,15 @@ flux diff kustomization nojv --path infra/flux
 ```
 
 Replace every `REAL_*` value with an existing off-host destination or Secret.
+`storage.active: objstore` keeps the registry, its bucket hook and the mirror on
+the Versity gateway; `S3_ENDPOINT` in `nojv-runtime-secrets` must name
+`http://nojv-objstore.nojv.svc.cluster.local:9000` to match. The chart sets
+`S3_REGION` to `storage.objectStore.region` (default `us-east-1`).
 Do not put `migrator.releaseWindow` in this Secret.
 
 To adopt an existing Helm release, keep `releaseName: nojv` and make sure the
 `deploy` values pin the currently running tag, source SHA and digests so the
-first reconcile changes nothing. Preserve all PVCs (CNPG and MinIO data); a
+first reconcile changes nothing. Preserve all PVCs (CNPG, Versity and MinIO data); a
 reinstall must keep them.
 
 ## Validate

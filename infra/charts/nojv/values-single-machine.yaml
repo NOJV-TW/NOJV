@@ -53,8 +53,8 @@ redis:
 
 storage:
   inCluster: true
-  # Versity runs next to MinIO with its own PVC and buckets; MinIO stays
-  # storage.active until the owner-run cut-over.
+  # Versity runs next to MinIO with its own PVC and buckets. Production sets
+  # storage.active=objstore in nojv-production-values; MinIO stays idle for rollback.
   objectStore:
     enabled: true
   minio:

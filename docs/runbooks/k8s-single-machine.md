@@ -246,18 +246,26 @@ MinIO data sits on the chart-created `nojv-minio-retain` StorageClass
 `kubectl get storageclass nojv-minio-retain -o jsonpath='{.reclaimPolicy}'`
 prints `Retain`. Retention is not a backup.
 
-### Object store beside MinIO
+### Object store
 
-The overlay also runs the Versity S3 Gateway (`nojv-objstore`, posix backend)
-on its own PVC `nojv-objstore` in the chart-created `nojv-objstore-retain`
-class (`Retain`, Helm `keep`). A post-upgrade hook creates `nojv` and
-`nojv-registry` on it. It uses the runtime Secret's `S3_ACCESS_KEY` and
-`S3_SECRET_KEY` but serves no traffic: `S3_ENDPOINT` and `storage.active`
-(default `minio`) keep the app, workers, registry and mirror on MinIO until the
-cut-over in the
-[object storage spec](../superpowers/specs/2026-09-27-object-storage-replacement.md#migration-plan).
-Versity stores object metadata in `user.*` xattrs; before the cut-over confirm
-the local-path filesystem keeps them:
+Production stores objects in the Versity S3 Gateway (`nojv-objstore`, posix
+backend) on its own PVC `nojv-objstore` in the chart-created
+`nojv-objstore-retain` class (`Retain`, Helm `keep`); the cut-over from MinIO
+ran on 2026-09-27 (OPS-25). A post-upgrade hook creates `nojv` and
+`nojv-registry` on it, and it uses the runtime Secret's `S3_ACCESS_KEY` and
+`S3_SECRET_KEY`. Keep these three settings together:
+
+- `storage.active: objstore` in `nojv-production-values`, so the registry, its
+  bucket hook and the off-host mirror use Versity.
+- `S3_ENDPOINT=http://nojv-objstore.nojv.svc.cluster.local:9000` in
+  `nojv-runtime-secrets`.
+- `S3_REGION` matching `storage.objectStore.region` (default `us-east-1`); the
+  chart sets it on web, both workers, the seed Job and the registry. Versity
+  rejects any other SigV4 region.
+
+MinIO stays deployed but idle as the rollback source. Versity stores object
+metadata in `user.*` xattrs; on a new node, confirm the local-path filesystem
+keeps them before moving data onto it:
 
 ```bash
 dir=$(kubectl get pv "$(kubectl -n nojv get pvc nojv-objstore -o jsonpath='{.spec.volumeName}')" \
