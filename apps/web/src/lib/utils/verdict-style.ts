@@ -16,6 +16,13 @@ export function difficultyClass(difficulty: string): string {
   return "bg-muted text-muted-foreground border-border";
 }
 
+export function difficultyTextClass(difficulty: string): string {
+  if (difficulty === "easy") return "text-success";
+  if (difficulty === "medium") return "text-warning";
+  if (difficulty === "hard") return "text-destructive";
+  return "text-muted-foreground";
+}
+
 export type VerdictBadgeVariant =
   | "verdict-ac"
   | "verdict-wa"

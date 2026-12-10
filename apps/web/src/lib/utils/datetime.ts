@@ -1,3 +1,4 @@
+import { createSubscriber } from "svelte/reactivity";
 import { TAIPEI_ZONE, taipeiWallDate } from "./taipei-time";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
@@ -116,6 +117,16 @@ export function syncServerClock(serverNowMs: number): void {
 export function serverNow(): number {
   if (!clockSample) return Date.now();
   return clockSample.server + performance.now() - clockSample.monotonic;
+}
+
+const subscribeServerClock = createSubscriber((update) => {
+  const timer = setInterval(update, 1000);
+  return () => clearInterval(timer);
+});
+
+export function serverClock(): number {
+  subscribeServerClock();
+  return serverNow();
 }
 
 export function serverClockNeedsRefresh(): boolean {

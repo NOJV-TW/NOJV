@@ -4,6 +4,7 @@
   import { page } from "$app/state";
   import { onMount } from "svelte";
   import { ChevronDown, Plus } from "@lucide/svelte";
+  import { DropdownMenu } from "bits-ui";
   import ConfirmDialog from "#lib/components/primitives/ui/ConfirmDialog.svelte";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import { api, apiErrorMessage } from "#lib/services/api.js";
@@ -40,8 +41,6 @@
   let creating = $state(false);
   let mounted = $state(false);
   let showCreateMenu = $state(false);
-  let menuToggleEl = $state<HTMLElement | null>(null);
-  let menuEl = $state<HTMLDivElement | undefined>();
 
   let currentUrl = $derived(new URL(page.url.href));
   let tab = $derived<"public" | "mine" | "all">(
@@ -68,31 +67,6 @@
       creating = false;
     }
   }
-
-  function handleMenuClickOutside(e: MouseEvent) {
-    if (menuToggleEl?.contains(e.target as Node) || menuEl?.contains(e.target as Node)) {
-      return;
-    }
-    showCreateMenu = false;
-  }
-
-  function handleMenuKeydown(e: KeyboardEvent) {
-    if (e.key === "Escape") {
-      showCreateMenu = false;
-      menuToggleEl?.focus();
-    }
-  }
-
-  $effect(() => {
-    if (showCreateMenu) {
-      document.addEventListener("mousedown", handleMenuClickOutside);
-      document.addEventListener("keydown", handleMenuKeydown);
-      return () => {
-        document.removeEventListener("mousedown", handleMenuClickOutside);
-        document.removeEventListener("keydown", handleMenuKeydown);
-      };
-    }
-  });
 
   function tabHref(nextTab: "public" | "mine" | "all") {
     return problemTabHref(currentUrl, nextTab);
@@ -173,59 +147,50 @@
             <Plus class="size-4" aria-hidden="true" />
             {creating ? m.common_saving() : m.problems_createNew()}
           </Button>
-          <Button
-            bind:ref={menuToggleEl}
-            aria-controls="problem-create-options"
-            aria-expanded={showCreateMenu}
-            aria-label={m.problems_createOptions()}
-            disabled={creating}
-            onclick={() => {
-              showCreateMenu = !showCreateMenu;
-            }}
-            class="rounded-l-none rounded-r-full border-l border-primary-foreground/25 px-2.5"
-          >
-            <ChevronDown class="size-4 opacity-80" aria-hidden="true" />
-          </Button>
+          <DropdownMenu.Root bind:open={showCreateMenu}>
+            <DropdownMenu.Trigger disabled={creating}>
+              {#snippet child({ props })}
+                <Button
+                  {...props}
+                  aria-label={m.problems_createOptions()}
+                  class="rounded-l-none rounded-r-full border-l border-primary-foreground/25 px-2.5"
+                >
+                  <ChevronDown class="size-4 opacity-80" aria-hidden="true" />
+                </Button>
+              {/snippet}
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                id="problem-create-options"
+                align="end"
+                sideOffset={8}
+                class="z-[var(--z-dropdown)] w-64 rounded-xl border border-border-subtle bg-[color:var(--color-panel)] p-2 shadow-hover"
+              >
+                <DropdownMenu.Item
+                  disabled={!advancedCreationAllowed}
+                  onSelect={() => void handleCreate("advanced")}
+                  class="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left text-body-sm outline-none transition-[background-color] duration-fast ease-out-soft hover:bg-accent data-[disabled]:opacity-60 data-[disabled]:hover:bg-transparent data-[highlighted]:bg-accent"
+                >
+                  <span class="font-semibold">{m.problems_createAdvancedTitle()}</span>
+                  <span class="text-caption text-muted-foreground">
+                    {advancedCreationAllowed
+                      ? m.problems_createAdvancedDescription()
+                      : m.problems_createAdvancedNoPermission()}
+                  </span>
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  onSelect={() => void handleCreate("standard")}
+                  class="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left text-body-sm outline-none transition-[background-color] duration-fast ease-out-soft hover:bg-accent data-[highlighted]:bg-accent"
+                >
+                  <span class="font-semibold">{m.problems_createStandardTitle()}</span>
+                  <span class="text-caption text-muted-foreground">
+                    {m.problems_createStandardDescription()}
+                  </span>
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
         </div>
-        {#if showCreateMenu}
-          <div
-            id="problem-create-options"
-            bind:this={menuEl}
-            class="absolute right-0 top-full z-20 mt-2 w-64 rounded-xl border border-border-subtle bg-[color:var(--color-panel)] p-2 shadow-hover"
-          >
-            {#if advancedCreationAllowed}
-              <button
-                class="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left text-body-sm transition-[background-color] duration-fast ease-out-soft hover:bg-accent"
-                onclick={() => void handleCreate("advanced")}
-                type="button"
-              >
-                <span class="font-semibold">{m.problems_createAdvancedTitle()}</span>
-                <span class="text-caption text-muted-foreground">
-                  {m.problems_createAdvancedDescription()}
-                </span>
-              </button>
-            {:else}
-              <div
-                class="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left text-body-sm opacity-60"
-              >
-                <span class="font-semibold">{m.problems_createAdvancedTitle()}</span>
-                <span class="text-caption text-muted-foreground">
-                  {m.problems_createAdvancedNoPermission()}
-                </span>
-              </div>
-            {/if}
-            <button
-              class="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left text-body-sm transition-[background-color] duration-fast ease-out-soft hover:bg-accent"
-              onclick={() => void handleCreate("standard")}
-              type="button"
-            >
-              <span class="font-semibold">{m.problems_createStandardTitle()}</span>
-              <span class="text-caption text-muted-foreground">
-                {m.problems_createStandardDescription()}
-              </span>
-            </button>
-          </div>
-        {/if}
       </div>
     {/if}
   </div>

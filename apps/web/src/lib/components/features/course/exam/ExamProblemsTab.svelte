@@ -8,6 +8,7 @@
 </script>
 
 <script lang="ts">
+  import { difficultyTextClass } from "#lib/utils/verdict-style.js";
   import { untrack } from "svelte";
   import ActivityWeights from "../ActivityWeights.svelte";
   import { beforeNavigate } from "$app/navigation";
@@ -26,6 +27,7 @@
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import { cn } from "#lib/utils/css.js";
   import { moveItem } from "#lib/utils/reorder.js";
+  import { createReorderable } from "#lib/utils/reorderable.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { ActionData } from "../../../../../routes/(app)/exams/[examId]/$types";
 
@@ -56,8 +58,6 @@
   let editProblems = $state<EditableProblem[]>([]);
   let pickerOpen = $state(false);
   let rejudgeProblemId = $state<string | null>(null);
-  let draggedId = $state<string | null>(null);
-  let dragOverId = $state<string | null>(null);
 
   let editRevision = $state(0);
   let appliedContext: string | undefined;
@@ -91,48 +91,12 @@
     if (hasChanges && !confirm(m.admin_unsavedChangesMessage())) cancel();
   });
 
-  function reorderProblem(sourceId: string, targetId: string) {
-    editProblems = moveItem(
-      editProblems,
-      editProblems.findIndex((problem) => problem.id === sourceId),
-      editProblems.findIndex((problem) => problem.id === targetId),
-    );
-  }
-
-  function handleDragStart(event: DragEvent, id: string) {
-    draggedId = id;
-    event.dataTransfer?.setData("text/plain", id);
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-  }
-
-  function handleDragOver(event: DragEvent, id: string) {
-    if (!draggedId) return;
-    event.preventDefault();
-    dragOverId = draggedId === id ? null : id;
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-  }
-
-  function handleDrop(event: DragEvent, targetId: string) {
-    event.preventDefault();
-    const sourceId = draggedId ?? event.dataTransfer?.getData("text/plain");
-    if (sourceId && sourceId !== targetId) reorderProblem(sourceId, targetId);
-    draggedId = null;
-    dragOverId = null;
-  }
-
-  function handleDragEnd() {
-    draggedId = null;
-    dragOverId = null;
-  }
-
-  function handleHandleKeydown(event: KeyboardEvent, id: string) {
-    const index = ids.indexOf(id);
-    const delta = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
-    const target = index + delta;
-    if (delta === 0 || index < 0 || target < 0 || target >= ids.length) return;
-    event.preventDefault();
-    reorderProblem(id, ids[target]!);
-  }
+  const reorder = createReorderable({
+    keys: () => ids,
+    move: (from, to) => {
+      editProblems = moveItem(editProblems, from, to);
+    },
+  });
 
   function detach(id: string) {
     editProblems = editProblems.filter((problem) => problem.id !== id);
@@ -152,13 +116,6 @@
           points: 100,
         })),
     ];
-  }
-
-  function difficultyClass(d: string): string {
-    if (d === "easy") return "text-success";
-    if (d === "medium") return "text-warning";
-    if (d === "hard") return "text-destructive";
-    return "text-muted-foreground";
   }
 
   function closeRejudgeDialog(open: boolean) {
@@ -217,12 +174,12 @@
       <ul class="space-y-2.5">
         {#each editProblems as problem, index (problem.id)}
           <li
-            class="flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 {dragOverId ===
+            class="flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 {reorder.dragOver ===
             problem.id
               ? 'border-primary bg-primary/5'
               : 'border-border-subtle'}"
-            ondragover={(event) => handleDragOver(event, problem.id)}
-            ondrop={(event) => handleDrop(event, problem.id)}
+            ondragover={(event) => reorder.onDragOver(event, problem.id)}
+            ondrop={(event) => reorder.onDrop(event, problem.id)}
           >
             <span
               class="cursor-grab text-muted-foreground active:cursor-grabbing"
@@ -230,9 +187,9 @@
               role="button"
               tabindex="0"
               aria-label={m.common_dragToReorder()}
-              ondragstart={(event) => handleDragStart(event, problem.id)}
-              ondragend={handleDragEnd}
-              onkeydown={(event) => handleHandleKeydown(event, problem.id)}
+              ondragstart={(event) => reorder.onDragStart(event, problem.id)}
+              ondragend={reorder.onDragEnd}
+              onkeydown={(event) => reorder.onHandleKeydown(event, problem.id)}
             >
               <GripVertical class="size-4" aria-hidden="true" />
             </span>
@@ -244,7 +201,7 @@
             <div class="min-w-0 flex-1">
               <div class="break-words font-semibold">{problem.title}</div>
               <div class="mt-1 flex items-center gap-2 text-caption text-muted-foreground">
-                <span class={difficultyClass(problem.difficulty)}>
+                <span class={difficultyTextClass(problem.difficulty)}>
                   {problem.difficulty}
                 </span>
                 <span class="font-mono opacity-75">

@@ -1,18 +1,13 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { m } from "#lib/paraglide/messages.js";
-  import { formatClock, serverNow } from "#lib/utils/datetime.js";
+  import { formatClock, serverClock } from "#lib/utils/datetime.js";
   import type { ProblemWorkspaceTimer } from "./ProblemLeftPanel.svelte";
 
   let { timer }: { timer: ProblemWorkspaceTimer } = $props();
 
-  let now = $state(serverNow());
+  const now = $derived(serverClock());
   let expired = $state(false);
-
-  $effect(() => {
-    const interval = setInterval(() => (now = serverNow()), 1000);
-    return () => clearInterval(interval);
-  });
 
   const finalMs = $derived(new Date(timer.endsAt).getTime());
   const dueMs = $derived(
