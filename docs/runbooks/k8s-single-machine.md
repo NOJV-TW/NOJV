@@ -253,15 +253,15 @@ backend) on its own PVC `nojv-objstore` in the chart-created
 `nojv-objstore-retain` class (`Retain`, Helm `keep`); the cut-over from MinIO
 ran on 2026-09-27 (OPS-25). A post-upgrade hook creates `nojv` and
 `nojv-registry` on it, and it uses the runtime Secret's `S3_ACCESS_KEY` and
-`S3_SECRET_KEY`. Keep these three settings together:
+`S3_SECRET_KEY`. Keep these settings together:
 
 - `storage.active: objstore` in `nojv-production-values`, so the registry, its
   bucket hook and the off-host mirror use Versity.
 - `S3_ENDPOINT=http://nojv-objstore.nojv.svc.cluster.local:9000` in
   `nojv-runtime-secrets`.
-- `S3_REGION` matching `storage.objectStore.region` (default `us-east-1`); the
-  chart sets it on web, both workers, the seed Job and the registry. Versity
-  rejects any other SigV4 region.
+- `storage.objectStore.region` (default `us-east-1`); while `objstore` is
+  active the chart sets it as `S3_REGION` on web, both workers, the seed Job and
+  the registry. Versity rejects any other SigV4 region.
 
 MinIO stays deployed but idle as the rollback source. Versity stores object
 metadata in `user.*` xattrs; on a new node, confirm the local-path filesystem

@@ -132,7 +132,7 @@ infra/
   flux/             Single-machine GitOps release (production release path)
   gcp/              Cloud Build deploy, GKE node pools, Temporal values, backups
   grafana/          Grafana Cloud dashboards + provisioning script
-  k3s/              gVisor RuntimeClass, containerd and kubelet config
+  k3s/              gVisor RuntimeClass, containerd, kubelet and reboot-recovery config
   k8s/              Vendored Calico manifest for the nightly sandbox workflow
 
 tests/              Vitest + Playwright test suites

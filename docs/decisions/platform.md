@@ -283,5 +283,5 @@ MinIO community edition stopped publishing images in 2025-10, so the pinned MinI
 
 - Rejected: staying on MinIO CE (images withdrawn upstream); Garage (no conditional writes, which `putImmutableObject` needs); RustFS (GA too recent, re-evaluate once conditional writes are verified); Ceph RGW (memory footprint on a 24 GiB node that also carries the sandbox quota); Cloudflare R2 as primary (WAN on the judge path and a 10 GB free cap; R2 is the off-host mirror target instead); SeaweedFS (kept as fallback only: false 412s on directory-prefix keys and over the memory limit in the spike).
 - Rule: any object-storage backend must pass the S3 conformance test before production uses it (PRB-04).
-- Rule: `storage.active`, `S3_ENDPOINT` and `S3_REGION` change together; a re-bootstrap must restore all three.
+- Rule: `storage.active` and `S3_ENDPOINT` change together, and a re-bootstrap must restore both; while `objstore` is active the chart derives `S3_REGION` from `storage.objectStore.region`.
 - Code: `infra/charts/nojv/templates/objstore.yaml`, `infra/charts/nojv/values-single-machine.yaml`, `tests/integration/storage/s3-conformance.test.ts`, `tests/unit/infra/objstore.test.ts`

@@ -52,7 +52,7 @@ The chart takes no physical or WAL backups of CNPG; `postgres.cnpg.dump` is the 
 
 ## Single-machine: object storage
 
-The `storage.active` store (`nojv-minio` in production; `nojv-objstore`, the Versity gateway, after the cut-over) holds `nojv` and `nojv-registry`. Versity keeps content types and checksums in `user.*` xattrs, so a file-level copy of its PVC must preserve xattrs (`rsync -X`); the S3 mirror below is unaffected.
+The `storage.active` store (`nojv-objstore`, the Versity gateway, in production since the 2026-09-27 cut-over (OPS-25); `nojv-minio` stays idle for rollback) holds `nojv` and `nojv-registry`. Versity keeps content types and checksums in `user.*` xattrs, so a file-level copy of its PVC must preserve xattrs (`rsync -X`); the S3 mirror below is unaffected.
 
 ### Enable the off-host mirror
 
