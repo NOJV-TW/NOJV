@@ -25,7 +25,7 @@ flows. Judge internals live in [Judge Pipeline](./JUDGE_PIPELINE.md); schema in
 | UI             | Svelte components in `apps/web/src/lib/components`, `routes/**/*.svelte` | Rendering; may only `import type` from application |
 | Presentation   | SvelteKit `load` / actions / `+server.ts`; worker activities             | Transport, auth wiring, input parsing              |
 | Application    | `@nojv/application`                                                      | All business rules, authorization, transactions    |
-| Persistence    | `@nojv/db` repositories                                                  | Prisma queries; raw client only for better-auth    |
+| Persistence    | `@nojv/db` repositories                                                  | Prisma queries; raw client per DAT-01 exceptions   |
 | Infrastructure | `@nojv/core`, `redis`, `storage`, `temporal`, `mailer`, `sandbox-docker` | Contracts, connections, key registries, dispatch   |
 | Data           | PostgreSQL 18, Redis 8, S3-compatible storage, Temporal                  | PostgreSQL is the source of truth (DAT-10)         |
 | Client         | `packages/cli` (`@nojv/cli` on npm)                                      | CLI commands, local workspace and credentials      |

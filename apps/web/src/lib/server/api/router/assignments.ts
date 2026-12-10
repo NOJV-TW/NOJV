@@ -2,14 +2,17 @@ import { assignmentDomain, courseDomain, ForbiddenError } from "@nojv/applicatio
 import { courseAssignmentFormSchema } from "@nojv/core";
 
 import { requireApiAuth, type ActorContext } from "#lib/server/auth.js";
-import { loadAssignmentAccess, loadCourseAccess } from "#lib/server/course-access.js";
+import { loadCourseAccess } from "#lib/server/course-access.js";
 
 import { api } from "../procedure";
 
 const a = api.assignments;
 
 async function assignmentView(actor: ActorContext, assignmentId: string) {
-  const { assignment, course, isManager } = await loadAssignmentAccess(actor, assignmentId);
+  const { assignment, course, isManager } = await assignmentDomain.getAssignmentAccess(
+    actor,
+    assignmentId,
+  );
   const detail = await courseDomain.getAssignmentDetail(course.id, assignment.id, {
     viewerUserId: actor.userId,
     isManager,
@@ -61,7 +64,7 @@ export const assignments = {
   update: a.update.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
     const { assignmentId, status, ...patch } = input;
-    const { isManager } = await loadAssignmentAccess(actor, assignmentId);
+    const { isManager } = await assignmentDomain.getAssignmentAccess(actor, assignmentId);
     if (!isManager) throw new ForbiddenError("Only course staff can edit assignments.");
     await assignmentDomain.updateAssignmentRecord(actor, assignmentId, patch, status);
     return assignmentView(actor, assignmentId);
@@ -72,7 +75,7 @@ export const assignments = {
   }),
   matrix: a.matrix.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
-    const { assignment, course, isManager } = await loadAssignmentAccess(
+    const { assignment, course, isManager } = await assignmentDomain.getAssignmentAccess(
       actor,
       input.assignmentId,
     );

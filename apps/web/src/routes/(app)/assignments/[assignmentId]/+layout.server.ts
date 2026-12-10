@@ -1,14 +1,17 @@
+import { assignmentDomain } from "@nojv/application";
 import { extractLatePenalty } from "@nojv/core";
 import type { LayoutServerLoad, LayoutServerLoadEvent } from "./$types";
 import { requireAuth } from "#lib/server/auth.js";
-import { loadAssignmentAccess } from "#lib/server/course-access.js";
 import { handleLoad } from "#lib/server/shared/load-wrapper.js";
 
 export const load: LayoutServerLoad = handleLoad(async (event: LayoutServerLoadEvent) => {
   const actor = requireAuth(event);
   const { assignmentId } = event.params;
 
-  const { assignment, course, isManager } = await loadAssignmentAccess(actor, assignmentId);
+  const { assignment, course, isManager } = await assignmentDomain.getAssignmentAccess(
+    actor,
+    assignmentId,
+  );
   const courseId = assignment.course.id;
 
   return {

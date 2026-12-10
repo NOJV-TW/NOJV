@@ -325,7 +325,7 @@ export async function updateContestRecord(
   if (payload.problems) {
     const contest = await contestRepo.findById(contestId);
     if (!contest) throw new NotFoundError(`Contest not found: ${contestId}`);
-    if (contest.createdByUserId !== actor.userId && actor.platformRole !== "admin")
+    if (!canManageContest(actor.userId, contest, actor.platformRole))
       throw new ForbiddenError("You do not have permission to edit this contest.");
   }
   if (payload.problems)
@@ -336,7 +336,7 @@ export async function updateContestRecord(
     await contestRepo.withTx(tx).lockForUpdate(contestId);
     const contest = await requireContest(tx, contestId);
 
-    if (contest.createdByUserId !== actor.userId && actor.platformRole !== "admin") {
+    if (!canManageContest(actor.userId, contest, actor.platformRole)) {
       throw new ForbiddenError("You do not have permission to edit this contest.");
     }
 
@@ -452,7 +452,7 @@ async function assertContestManageable(
   contestId: string,
 ) {
   const contest = await requireContest(tx, contestId);
-  if (contest.createdByUserId !== actor.userId && actor.platformRole !== "admin") {
+  if (!canManageContest(actor.userId, contest, actor.platformRole)) {
     throw new ForbiddenError("You do not have permission to manage this contest.");
   }
   return contest;

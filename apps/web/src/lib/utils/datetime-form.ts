@@ -1,4 +1,6 @@
-import { TAIPEI_OFFSET_MS, taipeiWallDate } from "./taipei-time";
+import { TAIPEI_OFFSET_MS } from "@nojv/core";
+
+import { taipeiWallDate } from "./taipei-time";
 
 type DateTimeFormValue = string | null | undefined;
 

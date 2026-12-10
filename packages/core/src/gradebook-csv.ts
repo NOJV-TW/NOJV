@@ -28,9 +28,12 @@ export const gradebookCsvEnglishLabels: GradebookCsvLabels = {
   problem: (ordinal) => `P${String(ordinal)}`,
 };
 
+export function neutralizeCsvFormula(text: string): string {
+  return /^\s*[=+@-]/u.test(text) ? `'${text}` : text;
+}
+
 export function csvEscape(value: string | number): string {
-  let text = String(value);
-  if (typeof value === "string" && /^\s*[=+@-]/u.test(text)) text = `'${text}`;
+  const text = typeof value === "string" ? neutralizeCsvFormula(value) : String(value);
   return /[",\r\n]/u.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 

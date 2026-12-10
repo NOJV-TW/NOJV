@@ -15,6 +15,7 @@ import {
   type TransactionClient,
 } from "@nojv/db";
 import {
+  DEFAULT_ATTEMPT_RESET_MINUTE,
   entryFileNameFor,
   validateRequiredPaths,
   type SubmissionDraft,
@@ -39,7 +40,7 @@ import {
   guardStorageObjectWrites,
 } from "../shared/storage-object-lifecycle";
 import { requireCourseAssignment, requireProblem, requireUser } from "../shared/require";
-import { attemptWindowStart, DEFAULT_ATTEMPT_RESET_MINUTE } from "./attempt-window";
+import { attemptWindowStart } from "./attempt-window";
 import { ensureContestParticipation } from "../contest/mutations";
 import { enforceSubmitCooldown, getSubmitCooldownFloorSec } from "../shared/submit-cooldown";
 import { assertCanSubmitToVirtualContest } from "../virtual-contest/queries";

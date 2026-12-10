@@ -5,7 +5,7 @@ Read the [module guide](README.md), [database schema](../../docs/architecture/DA
 ## Working rules
 
 - Encapsulate Prisma queries in repositories. Keep product authorization and business orchestration in application.
-- Preserve the public repository and transaction APIs; raw client access is restricted to the existing better-auth adapter exception.
+- Preserve the public repository and transaction APIs. Raw client (`prismaAdapterClient`) access is restricted to the exceptions listed in [DAT-01](../../docs/decisions/data.md); do not add new users outside them.
 - Respect the separate dependency rules for `src/`, seeds and maintenance scripts in the [architecture](../../docs/architecture/ARCHITECTURE.md#dependency-rules).
 - Build databases from committed migrations, never `prisma db push` (ENG-08). Do not rewrite applied migrations; follow the migration guard and existing production schema policy.
 - Include SQL-only constraints and triggers when reviewing schema changes. Regenerate Prisma output and database documentation from their sources.

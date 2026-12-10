@@ -9,7 +9,8 @@ Durable decisions for the PostgreSQL schema and repositories, Redis usage, and T
 Domain code reads and writes through per-domain repository objects in `@nojv/db`; transactions use `runTransaction` / `TransactionClient`, and repositories accept a transaction client. This keeps Prisma details out of business logic.
 
 - Rule: web reaches the database only through `@nojv/application`; the import direction and its named exceptions are ENG-02 in engineering.md.
-- Rule: the raw client (`prismaAdapterClient`) is an escape hatch for better-auth and narrow transactional code, not a general access path.
+- Rule: the raw client (`prismaAdapterClient`) is an escape hatch, not a general access path. It is allowed only in the better-auth adapter (`apps/web/src/lib/auth.server.ts`); the judge pipeline (`packages/application/src/submission/judge-*.ts`, `sweep.ts`, `rejudge-control.ts`, and the worker's `activities/judge-execution.ts` and `compact-judge-snapshots.ts`); and the storage-ownership code that checks image and object references (`shared/uploaded-image.ts`, `shared/storage-object-lifecycle.ts`, `problem/storage-budget.ts`, `user/avatar.ts`, `api-token/security-settings.ts`, and the problem copy in `course/mutations.ts`). New code adds a repository method instead.
+- Rule: inside a `runTransaction` body, `@nojv/application` may query the `TransactionClient` directly (`tx.<model>`) for work specific to that transaction; a query reused across domains belongs in a repository that accepts the transaction client.
 - Code: `packages/db/src/index.ts`, `packages/db/src/transaction.ts`, `packages/db/src/repositories/`
 
 ### DAT-02 Entities are identified by cuid only; no slugs
