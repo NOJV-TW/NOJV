@@ -450,12 +450,18 @@ importers:
       '@opentelemetry/sdk-node':
         specifier: ^0.301.0
         version: 0.301.2(@opentelemetry/api@1.10.0)(supports-color@8.1.1)
+      '@orpc/client':
+        specifier: 'catalog:'
+        version: 1.17.3(@opentelemetry/api@1.10.0)
       '@orpc/contract':
         specifier: 'catalog:'
         version: 1.17.3(@opentelemetry/api@1.10.0)
       '@orpc/openapi':
         specifier: 'catalog:'
         version: 1.17.3(@opentelemetry/api@1.10.0)(ws@8.23.1)
+      '@orpc/openapi-client':
+        specifier: 'catalog:'
+        version: 1.17.3(@opentelemetry/api@1.10.0)
       '@orpc/server':
         specifier: 'catalog:'
         version: 1.17.3(@opentelemetry/api@1.10.0)(ws@8.23.1)

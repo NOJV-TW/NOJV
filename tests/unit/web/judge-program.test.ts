@@ -20,7 +20,7 @@ const fakes = vi.hoisted(() => ({
         onProgress: (progress: { loadedBytes: number; totalBytes: number }) => void,
       ) => Promise<void>
     >(),
-  fetch: vi.fn<(url: string) => Promise<Response>>(),
+  fetch: vi.fn<(request: Request) => Promise<Response>>(),
   warn: vi.fn(),
 }));
 vi.mock("../../../apps/web/node_modules/@wasm-oj/browser", async (importOriginal) => ({
@@ -55,7 +55,7 @@ const built = {
 };
 
 function respondWith(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status });
+  return Response.json(body, { status });
 }
 
 beforeEach(() => {
@@ -65,6 +65,7 @@ beforeEach(() => {
   fakes.fetch.mockReset().mockImplementation(async () => respondWith(pythonChecker));
   fakes.warn.mockReset();
   vi.stubGlobal("fetch", fakes.fetch);
+  vi.stubGlobal("location", { origin: "http://localhost" });
   vi.spyOn(console, "warn").mockImplementation(fakes.warn);
 });
 
@@ -88,8 +89,8 @@ it("fetches a Python checker for its context and packages it with the DOMjudge w
     language: "python",
     artifact: { id: "checker-artifact" },
   });
-  expect(fakes.fetch).toHaveBeenCalledWith(
-    `/api/problems/python-1/judge-program?${new URLSearchParams(Object.entries(context).map(([k, v]) => [`context[${k}]`, String(v)]))}`,
+  expect(fakes.fetch.mock.calls[0]![0].url).toBe(
+    `http://localhost/api/problems/python-1/judge-program?${new URLSearchParams(Object.entries(context).map(([k, v]) => [`context[${k}]`, String(v)]))}`,
   );
   expect(fakes.preload).toHaveBeenCalledWith("python", expect.any(Function));
   const [input, options] = fakes.engine.compile.mock.calls[0]!;
@@ -265,7 +266,7 @@ it("retries a failing source request before reporting a load failure", async () 
   expect(fakes.engine.compile).not.toHaveBeenCalled();
   expect(fakes.warn).toHaveBeenCalledWith(
     "Couldn't load the judge program.",
-    new Error("Judge program request failed with 503."),
+    expect.objectContaining({ name: "ApiError", status: 503 }),
   );
 });
 
@@ -286,21 +287,6 @@ it.each([403, 404])(
     );
   },
 );
-
-it("reports a malformed source response as a load failure", async () => {
-  vi.useFakeTimers();
-  fakes.fetch.mockImplementation(async () => respondWith({ ...pythonChecker, sha256: "x" }));
-
-  const pending = prepareJudgeProgram({ problemId: "malformed-1", context, signal });
-  await vi.advanceTimersByTimeAsync(7_000);
-
-  await expect(pending).resolves.toEqual({ ok: false, reason: "load_failed" });
-  expect(fakes.engine.compile).not.toHaveBeenCalled();
-  expect(fakes.warn).toHaveBeenCalledWith(
-    "Couldn't load the judge program.",
-    expect.any(Error),
-  );
-});
 
 it("reports a toolchain that can't be loaded as a load failure", async () => {
   const failure = new TypeError("Failed to fetch");

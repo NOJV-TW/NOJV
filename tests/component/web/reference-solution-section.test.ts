@@ -16,7 +16,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("#lib/services/submission-tracker.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("#lib/services/submission-tracker.js")>()),
   watchSubmissionStates: mocks.watch,
-  submissionRead: mocks.read,
+}));
+vi.mock("#lib/services/api.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#lib/services/api.js")>()),
+  api: { submissions: { get: mocks.read } },
 }));
 vi.mock("$app/navigation", () => ({ refreshAll: mocks.refreshAll }));
 vi.mock("#lib/services/submission-service.js", async (importOriginal) => ({

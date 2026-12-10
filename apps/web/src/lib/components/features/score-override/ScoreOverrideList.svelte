@@ -7,6 +7,7 @@
   import TableSortButton from "#lib/components/primitives/ui/TableSortButton.svelte";
   import TableTextColumnFilter from "#lib/components/primitives/ui/TableTextColumnFilter.svelte";
   import { m } from "#lib/paraglide/messages.js";
+  import { api } from "#lib/services/api.js";
   import { formatDateTime } from "#lib/utils/datetime.js";
   import {
     ariaSort,
@@ -19,8 +20,8 @@
 
   export interface OverrideListRow extends OverrideRow {
     updatedAt: string;
-    createdByUserId: string;
-    updatedByUserId: string;
+    createdByUserId: string | null;
+    updatedByUserId: string | null;
   }
 
   interface Props {
@@ -72,16 +73,9 @@
     deleting = true;
     const id = pendingDeleteId;
     try {
-      const res = await fetch(`/api/overrides/${id}`, {
-        method: "DELETE",
-        headers: { "X-Requested-With": "fetch" },
-      });
-      if (res.ok) {
-        toasts.success(m.override_staff_toastDeleted());
-        ondelete();
-      } else {
-        toasts.error(m.override_staff_toastError());
-      }
+      await api.overrides.delete({ id });
+      toasts.success(m.override_staff_toastDeleted());
+      ondelete();
     } catch {
       toasts.error(m.override_staff_toastError());
     } finally {

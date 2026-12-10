@@ -36,14 +36,14 @@
 
   interface Props {
     rows: SubmissionRow[];
-    refreshUrl: string;
+    scope: { context: "assignment" | "exam" | "contest"; id: string };
     visibleCount?: number;
     totalCount?: number;
   }
 
   let {
     rows,
-    refreshUrl,
+    scope,
     visibleCount = $bindable(rows.length),
     totalCount = $bindable(rows.length),
   }: Props = $props();
@@ -60,7 +60,7 @@
 
   const history = createSubmissionHistory<SubmissionRow>(
     () => {
-      const query = new URL(refreshUrl, "http://localhost").searchParams;
+      const query = new URLSearchParams(scope);
       if (verdictFilter) query.set("status", verdictFilter);
       if (languageFilter) query.set("language", languageFilter);
       if (problemFilter) query.set("filterProblemId", problemFilter);

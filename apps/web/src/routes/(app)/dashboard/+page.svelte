@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { m } from "#lib/paraglide/messages.js";
+  import { api } from "#lib/services/api.js";
   import { goto, refreshAll } from "$app/navigation";
   import { page } from "$app/state";
   import { AlertTriangle, Code2, LineChart, PieChart } from "@lucide/svelte";
@@ -62,18 +63,11 @@
   const hasTagData = $derived(analytics.byTag.length > 0);
   const hasLanguageData = $derived(analytics.byLanguage.length > 0);
 
-  async function claimAutomaticTour(): Promise<boolean> {
-    try {
-      const response = await fetch("/api/account/onboarding-tour", {
-        method: "POST",
-        headers: { "x-requested-with": "fetch" },
-      });
-      if (!response.ok) return false;
-      const body = (await response.json()) as { show?: unknown };
-      return body.show === true;
-    } catch {
-      return false;
-    }
+  function claimAutomaticTour(): Promise<boolean> {
+    return api.account.claimOnboardingTour().then(
+      ({ show }) => show,
+      () => false,
+    );
   }
 
   onMount(() => {

@@ -7,7 +7,7 @@ import { createServerDraftSync, DRAFT_SYNC_INTERVAL_MS } from "#lib/services/dra
 const context = { type: "exam" as const, examId: "exam_1" };
 
 function respond(status: number, body: unknown = {}) {
-  return new Response(JSON.stringify(body), { status });
+  return Response.json(body, { status });
 }
 
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -24,12 +24,14 @@ afterEach(() => {
 });
 
 function puts() {
-  return fetchMock.mock.calls
-    .filter(([, init]) => (init as RequestInit | undefined)?.method === "PUT")
-    .map(([, init]) => ({
-      body: JSON.parse((init as RequestInit).body as string) as Record<string, unknown>,
-      keepalive: (init as RequestInit).keepalive,
-    }));
+  return Promise.all(
+    (fetchMock.mock.calls as [Request, RequestInit][])
+      .filter(([request]) => request.method === "PUT")
+      .map(async ([request, init]) => ({
+        body: (await request.clone().json()) as Record<string, unknown>,
+        keepalive: init.keepalive,
+      })),
+  );
 }
 
 async function loadedSync() {
@@ -48,7 +50,7 @@ describe("server draft sync", () => {
     const sync = await loadedSync();
     await sync.load();
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const url = new URL(String(fetchMock.mock.calls[0]![0]), "http://localhost");
+    const url = new URL((fetchMock.mock.calls[0]![0] as Request).url);
     expect(Object.fromEntries(url.searchParams)).toEqual({
       problemId: "problem_1",
       "context[type]": "exam",
@@ -63,7 +65,7 @@ describe("server draft sync", () => {
     expect(await sync.load()).toBeNull();
     sync.schedule("c", { sourceCode: "starter" }, () => {});
     await vi.advanceTimersByTimeAsync(DRAFT_SYNC_INTERVAL_MS);
-    expect(puts()).toEqual([]);
+    expect(await puts()).toEqual([]);
     sync.dispose();
   });
 
@@ -74,9 +76,9 @@ describe("server draft sync", () => {
     sync.schedule("c", { sourceCode: "a" }, saved);
     sync.schedule("c", { sourceCode: "ab" }, saved);
     await vi.advanceTimersByTimeAsync(DRAFT_SYNC_INTERVAL_MS - 1);
-    expect(puts()).toEqual([]);
+    expect(await puts()).toEqual([]);
     await vi.advanceTimersByTimeAsync(1);
-    expect(puts().map((p) => p.body)).toEqual([
+    expect((await puts()).map((p) => p.body)).toEqual([
       { context, problemId: "problem_1", language: "c", sourceCode: "ab" },
     ]);
     expect(saved).toHaveBeenCalledTimes(1);
@@ -90,13 +92,13 @@ describe("server draft sync", () => {
     sync.schedule("c", { sourceCode: "retry me" }, saved);
     await vi.advanceTimersByTimeAsync(DRAFT_SYNC_INTERVAL_MS);
     await vi.advanceTimersByTimeAsync(DRAFT_SYNC_INTERVAL_MS);
-    expect(puts()).toHaveLength(2);
+    expect(await puts()).toHaveLength(2);
     expect(saved).toHaveBeenCalledTimes(1);
 
     fetchMock.mockResolvedValueOnce(respond(403));
     sync.schedule("c", { sourceCode: "exam ended" }, saved);
     await vi.advanceTimersByTimeAsync(DRAFT_SYNC_INTERVAL_MS * 3);
-    expect(puts()).toHaveLength(3);
+    expect(await puts()).toHaveLength(3);
     expect(saved).toHaveBeenCalledTimes(1);
     sync.dispose();
   });
@@ -108,7 +110,7 @@ describe("server draft sync", () => {
     Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
     document.dispatchEvent(new Event("visibilitychange"));
     await vi.advanceTimersByTimeAsync(0);
-    expect(puts()).toEqual([
+    expect(await puts()).toEqual([
       {
         body: { context, problemId: "problem_1", language: "c", sourceCode: "leaving" },
         keepalive: true,

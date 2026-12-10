@@ -3,10 +3,10 @@ import { navigating } from "$app/state";
 import {
   isSubmissionOperationActive,
   SSE_SUBMISSION_VERDICT,
-  submissionOperationSchema,
   type SubmissionOperation,
   type RejudgeProgress,
 } from "@nojv/core";
+import { api } from "#lib/services/api.js";
 import { onSSEEvent, onSSEOpen } from "#lib/stores/sse.js";
 import { toasts } from "#lib/stores/toast.js";
 import { formatVerdictLabel } from "#lib/utils/verdict-style.js";
@@ -77,19 +77,9 @@ function refreshPage() {
     });
 }
 
-export async function submissionRead<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), 10_000);
-  try {
-    const response = await fetch(url, {
-      cache: "no-store",
-      signal: signal ? AbortSignal.any([signal, timeout.signal]) : timeout.signal,
-    });
-    if (!response.ok) throw new Error(`Submission read failed (${String(response.status)})`);
-    return (await response.json()) as T;
-  } finally {
-    clearTimeout(timer);
-  }
+export function readSignal(signal?: AbortSignal): AbortSignal {
+  const timeout = AbortSignal.timeout(10_000);
+  return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 
 export function isNewerSubmission(
@@ -153,14 +143,11 @@ async function discover(signal: AbortSignal, currentEpoch: number) {
   const found = new Set<string>();
   let changed = false;
   do {
-    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
-    const page: { items: unknown[]; nextCursor: string | null } = await submissionRead(
-      `/api/submissions/pending${query}`,
-      signal,
-    );
+    const page = await api.submissions.pending(cursor ? { cursor } : {}, {
+      signal: readSignal(signal),
+    });
     if (signal.aborted || epoch !== currentEpoch) return { found, changed };
-    for (const raw of page.items) {
-      const operation = submissionOperationSchema.parse(raw);
+    for (const operation of page.items) {
       notifyIds.add(operation.submissionId);
       found.add(operation.submissionId);
       changed = publishChange(operation) || changed;
@@ -204,13 +191,12 @@ async function refresh() {
     );
     for (let offset = 0; offset < ids.length; offset += 100) {
       try {
-        const page = await submissionRead<{ items: unknown[]; unavailableIds: string[] }>(
-          `/api/submissions/status?ids=${encodeURIComponent(ids.slice(offset, offset + 100).join(","))}`,
-          signal,
+        const page = await api.submissions.status(
+          { ids: ids.slice(offset, offset + 100).join(",") },
+          { signal: readSignal(signal) },
         );
         if (signal.aborted || epoch !== currentEpoch) return;
-        for (const raw of page.items)
-          changed = publishChange(submissionOperationSchema.parse(raw)) || changed;
+        for (const operation of page.items) changed = publishChange(operation) || changed;
         for (const id of page.unavailableIds) {
           tracked.delete(id);
           notifyIds.delete(id);
@@ -222,9 +208,9 @@ async function refresh() {
     }
     for (const [id, task] of rejudges) {
       try {
-        const progress = await submissionRead<RejudgeProgress>(
-          `/api/rejudges/${encodeURIComponent(id)}`,
-          signal,
+        const progress = await api.rejudges.get(
+          { workflowId: id },
+          { signal: readSignal(signal) },
         );
         if (signal.aborted || epoch !== currentEpoch) return;
         task.progress = progress;

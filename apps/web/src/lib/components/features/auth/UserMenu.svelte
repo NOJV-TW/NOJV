@@ -5,7 +5,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import { authClient } from "#lib/auth.client.js";
   import StepUpDialog from "#lib/components/features/account/StepUpDialog.svelte";
-  import { fetchWithCsrf } from "#lib/services/http.js";
+  import { api } from "#lib/services/api.js";
   import { avatarSrc } from "#lib/utils/avatar-src.js";
   import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
   import SettingsIcon from "@lucide/svelte/icons/settings";
@@ -55,16 +55,8 @@
     open = false;
     apiTokenBusy = true;
     try {
-      const response = await fetchWithCsrf("/api/api-token-access");
-      if (!response.ok) {
-        await goto("/account/cli");
-        return;
-      }
-      const result = (await response.json()) as {
-        setupRequired: boolean;
-        verificationRequired: boolean;
-      };
-      if (result.setupRequired || !result.verificationRequired) {
+      const result = await api.account.cliAccess().catch(() => null);
+      if (!result || result.setupRequired || !result.verificationRequired) {
         await goto("/account/cli");
         return;
       }
@@ -79,19 +71,9 @@
     adminBusy = true;
     const active = !adminAccessActive;
     try {
-      const r = await fetchWithCsrf("/api/admin-mode", {
-        method: "POST",
-        body: JSON.stringify({ active }),
-      });
-      if (!r.ok) {
-        open = false;
-        return;
-      }
-      const result = (await r.json()) as {
-        active: boolean;
-        verificationRequired?: boolean;
-      };
+      const result = await api.account.setAdminMode({ active }).catch(() => null);
       open = false;
+      if (!result) return;
       if (result.verificationRequired) {
         await openStepUp("admin-mode");
         return;

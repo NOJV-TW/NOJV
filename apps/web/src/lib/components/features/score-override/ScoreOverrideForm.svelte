@@ -26,6 +26,7 @@
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import { Input } from "#lib/components/primitives/ui/input/index.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { api, apiErrorMessage } from "#lib/services/api.js";
   import { toasts } from "#lib/stores/toast.js";
 
   interface Props {
@@ -89,7 +90,6 @@
 
     submitting = true;
     try {
-      let res: Response;
       if (mode === "create") {
         const context =
           contextType === "assignment"
@@ -100,16 +100,12 @@
           error = m.override_staff_toastError();
           return;
         }
-        res = await fetch("/api/overrides", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
-          body: JSON.stringify({
-            courseMembershipId: student.courseMembershipId,
-            problemId,
-            context,
-            overrideScore,
-            reason,
-          }),
+        await api.overrides.create({
+          courseMembershipId: student.courseMembershipId,
+          problemId,
+          context,
+          overrideScore,
+          reason,
         });
       } else {
         if (!existing) {
@@ -117,34 +113,22 @@
           submitting = false;
           return;
         }
-        res = await fetch(`/api/overrides/${existing.id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
-          body: JSON.stringify({ overrideScore, reason }),
-        });
+        await api.overrides.update({ id: existing.id, overrideScore, reason });
       }
 
-      if (res.ok) {
-        toasts.success(
-          mode === "create" ? m.override_staff_toastCreated() : m.override_staff_toastUpdated(),
-        );
-        if (mode === "create") {
-          rowId = students[0]?.rowId ?? "";
-          problemId = problems[0]?.id ?? "";
-          overrideScore = 0;
-          reason = "";
-        }
-        onsuccess();
-      } else {
-        let msg: string = m.override_staff_toastError();
-        const body = (await res.json().catch(() => null)) as { message?: string } | null;
-        if (body?.message) msg = body.message;
-        error = msg;
-        toasts.error(msg);
+      toasts.success(
+        mode === "create" ? m.override_staff_toastCreated() : m.override_staff_toastUpdated(),
+      );
+      if (mode === "create") {
+        rowId = students[0]?.rowId ?? "";
+        problemId = problems[0]?.id ?? "";
+        overrideScore = 0;
+        reason = "";
       }
-    } catch {
-      error = m.override_staff_toastError();
-      toasts.error(m.override_staff_toastError());
+      onsuccess();
+    } catch (err) {
+      error = apiErrorMessage(err, m.override_staff_toastError());
+      toasts.error(error);
     } finally {
       submitting = false;
     }

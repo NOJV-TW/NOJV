@@ -221,9 +221,9 @@ it("keeps override filters while the drawer reloads after a delete", async () =>
   let release: () => void = () => undefined;
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: string, init?: RequestInit) => {
-      if (init?.method === "DELETE") return new Response(null, { status: 204 });
-      if (input.includes("/api/feedback")) return Response.json({ items: [] });
+    vi.fn(async (request: Request) => {
+      if (request.method === "DELETE") return new Response(null, { status: 204 });
+      if (request.url.includes("/api/feedback")) return Response.json({ items: [] });
       overrideLoads += 1;
       const items = [
         override("o1", "m1", "p1", 95, "2026-09-01T00:00:00.000Z"),

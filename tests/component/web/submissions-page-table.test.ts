@@ -37,7 +37,7 @@ vi.mock("@lucide/svelte", async () => {
 vi.mock("#lib/services/submission-tracker.js", () => ({
   watchSubmissionStates: () => () => undefined,
   isNewerSubmission: () => true,
-  submissionRead: async (url: string) => (await fetch(url)).json(),
+  readSignal: (signal: AbortSignal) => signal,
   onSubmissionRefresh(callback: (signal: AbortSignal) => Promise<void>) {
     const controller = new AbortController();
     queueMicrotask(() => {
@@ -82,19 +82,17 @@ describe("submissions page", () => {
       };
       vi.stubGlobal(
         "fetch",
-        vi.fn(async (url: string) => {
-          const filtered = new URL(url, "http://localhost").searchParams.get("status");
-          return new Response(
-            JSON.stringify({
-              items: filtered === "wrong_answer" ? [] : [initial],
-              page: 1,
-              pageSize: 50,
-              totalCount: filtered === "wrong_answer" ? 0 : 1,
-              totalPages: 1,
-              snapshot: "s",
-              newCount: 0,
-            }),
-          );
+        vi.fn(async (request: Request) => {
+          const filtered = new URL(request.url).searchParams.get("status");
+          return Response.json({
+            items: filtered === "wrong_answer" ? [] : [initial],
+            page: 1,
+            pageSize: 50,
+            totalCount: filtered === "wrong_answer" ? 0 : 1,
+            totalPages: 1,
+            snapshot: "s",
+            newCount: 0,
+          });
         }),
       );
       const { default: SubmissionsPage } =
@@ -192,19 +190,16 @@ describe("submissions page", () => {
       status: "accepted",
       context: "practice",
     };
-    const read = vi.fn(
-      async () =>
-        new Response(
-          JSON.stringify({
-            items: [row],
-            page: 1,
-            pageSize: 50,
-            totalCount: 1,
-            totalPages: 1,
-            snapshot: "s",
-            newCount: 0,
-          }),
-        ),
+    const read = vi.fn(async () =>
+      Response.json({
+        items: [row],
+        page: 1,
+        pageSize: 50,
+        totalCount: 1,
+        totalPages: 1,
+        snapshot: "s",
+        newCount: 0,
+      }),
     );
     vi.stubGlobal("fetch", read);
     const { default: SubmissionsPage } =
@@ -214,8 +209,7 @@ describe("submissions page", () => {
       target,
       props: { data: { adminAccessActive: false, nextCursor: null, submissions: [row] } },
     });
-    const lastQuery = () =>
-      new URL(read.mock.calls.at(-1)![0], "http://localhost").searchParams;
+    const lastQuery = () => new URL(read.mock.calls.at(-1)![0].url).searchParams;
     const header = (label: string) =>
       [...target.querySelectorAll<HTMLButtonElement>("th button")].find(
         (button) => button.textContent?.trim() === label,
@@ -274,21 +268,19 @@ describe("submissions page", () => {
       status: "accepted",
       context: "practice",
     };
-    const read = vi.fn(async (url: string) => {
-      const query = new URL(url, "http://localhost").searchParams;
+    const read = vi.fn(async (request: Request) => {
+      const query = new URL(request.url).searchParams;
       const userSearch = query.get("userSearch");
       const matched = userSearch !== "missing";
-      return new Response(
-        JSON.stringify({
-          items: matched ? [row] : [],
-          page: Number(query.get("page") ?? 1),
-          pageSize: 50,
-          totalCount: matched ? (userSearch ? 1 : 151) : 0,
-          totalPages: userSearch ? 1 : 4,
-          snapshot: userSearch ?? "unfiltered-snapshot",
-          newCount: 0,
-        }),
-      );
+      return Response.json({
+        items: matched ? [row] : [],
+        page: Number(query.get("page") ?? 1),
+        pageSize: 50,
+        totalCount: matched ? (userSearch ? 1 : 151) : 0,
+        totalPages: userSearch ? 1 : 4,
+        snapshot: userSearch ?? "unfiltered-snapshot",
+        newCount: 0,
+      });
     });
     vi.stubGlobal("fetch", read);
     const { default: SubmissionsPage } =
@@ -298,8 +290,7 @@ describe("submissions page", () => {
       target,
       props: { data: { adminAccessActive: true, nextCursor: null, submissions: [row] } },
     });
-    const lastQuery = () =>
-      new URL(read.mock.calls.at(-1)![0], "http://localhost").searchParams;
+    const lastQuery = () => new URL(read.mock.calls.at(-1)![0].url).searchParams;
     try {
       await vi.waitFor(() => expect(read).toHaveBeenCalled());
       target

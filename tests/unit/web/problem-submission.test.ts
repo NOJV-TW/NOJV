@@ -45,7 +45,7 @@ const operation = (
           feedback: status,
         },
 });
-const json = (value: unknown) => new Response(JSON.stringify(value));
+const json = (value: unknown) => Response.json(value);
 beforeEach(() => {
   vi.useFakeTimers();
   mocks.refresh.mockResolvedValue(undefined);
@@ -63,7 +63,7 @@ afterEach(() => {
 it("batches 151 observed entries into two requests and refreshes older entries", async () => {
   let done = false;
   const receive = vi.fn();
-  const fetchMock = vi.fn(async (url: string) =>
+  const fetchMock = vi.fn(async ({ url }: Request) =>
     json({
       items: decodeURIComponent(url.split("ids=")[1]!)
         .split(",")
@@ -91,7 +91,7 @@ it("restores A after reloading on B and coalesces repeated completion signals", 
   let done = false;
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string) =>
+    vi.fn(async ({ url }: Request) =>
       url.includes("/pending")
         ? json({ items: done ? [] : [operation()], nextCursor: null })
         : json({ items: [operation("s", done ? "accepted" : "running")], unavailableIds: [] }),
@@ -127,12 +127,17 @@ it("terminal system error is delivered even without a detail object", async () =
 });
 it("a stalled request times out and later polling recovers", async () => {
   const receive = vi.fn();
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), ms);
+    return controller.signal;
+  });
   const fetchMock = vi
     .fn()
     .mockImplementationOnce(
-      (_url, init) =>
+      (request: Request) =>
         new Promise((_resolve, reject) =>
-          init.signal.addEventListener("abort", () => reject(new Error("timeout"))),
+          request.signal.addEventListener("abort", () => reject(new Error("timeout"))),
         ),
     )
     .mockImplementation(async () =>
@@ -143,6 +148,7 @@ it("a stalled request times out and later polling recovers", async () => {
   await vi.advanceTimersByTimeAsync(20000);
   expect(fetchMock).toHaveBeenCalledTimes(2);
   expect(receive).toHaveBeenCalledWith(expect.objectContaining({ status: "accepted" }));
+  timeout.mockRestore();
 });
 it("ignores older generations and clears a previous AC when a newer run starts", () => {
   const row = {
@@ -207,7 +213,7 @@ it("a disposed account cannot apply an old in-flight response", async () => {
 });
 
 it("late duplicate verdicts and workflow completion do not retain completed tracking IDs", async () => {
-  const fetchMock = vi.fn(async (url: string) =>
+  const fetchMock = vi.fn(async ({ url }: Request) =>
     url.includes("/pending")
       ? json({ items: [], nextCursor: null })
       : url.includes("/rejudges/")
@@ -222,9 +228,11 @@ it("late duplicate verdicts and workflow completion do not retain completed trac
   event({ type: "submission:verdict", submissionId: "s" });
   releases.push(watchRejudge("workflow", ["s"], vi.fn()));
   await vi.advanceTimersByTimeAsync(1);
-  const count = fetchMock.mock.calls.filter(([url]) => url.includes("/status?")).length;
+  const count = fetchMock.mock.calls.filter(([{ url }]) => url.includes("/status?")).length;
   await vi.advanceTimersByTimeAsync(20000);
-  expect(fetchMock.mock.calls.filter(([url]) => url.includes("/status?"))).toHaveLength(count);
+  expect(fetchMock.mock.calls.filter(([{ url }]) => url.includes("/status?"))).toHaveLength(
+    count,
+  );
   expect(mocks.toast).toHaveBeenCalledTimes(1);
 });
 it("a stalled route invalidation never blocks status observation", async () => {

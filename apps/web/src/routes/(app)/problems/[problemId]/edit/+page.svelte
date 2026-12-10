@@ -4,7 +4,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import { formatProblemDisplayName } from "#lib/utils/format-problem-display-name.js";
   import { formatBytes } from "#lib/utils/storage-budget-format.js";
-  import { fetchTestcaseContent, submitFormAction } from "#lib/utils/actions.js";
+  import { submitFormAction } from "#lib/utils/actions.js";
   import ProblemSections from "#lib/components/features/problem/views/ProblemSections.svelte";
   import EditRail from "#lib/components/features/problem/views/EditRail.svelte";
   import BasicInfoTab from "#lib/components/features/problem/tabs/BasicInfoTab.svelte";
@@ -25,7 +25,7 @@
   import BreadcrumbBackLink from "#lib/components/primitives/layout/BreadcrumbBackLink.svelte";
   import PageContainer from "#lib/components/primitives/layout/PageContainer.svelte";
   import { toasts } from "#lib/stores/toast.js";
-  import { fetchWithCsrf } from "#lib/services/http.js";
+  import { api, apiErrorMessage } from "#lib/services/api.js";
 
   let { data } = $props();
 
@@ -56,7 +56,10 @@
     if (current !== undefined && current !== "failed") return;
     testcaseContents[testcaseId] = "loading";
     try {
-      testcaseContents[testcaseId] = await fetchTestcaseContent(data.problem.id, testcaseId);
+      testcaseContents[testcaseId] = await api.problems.getTestcase({
+        id: data.problem.id,
+        testcaseId,
+      });
     } catch {
       testcaseContents[testcaseId] = "failed";
     }
@@ -173,16 +176,10 @@
     showDeleteConfirm = false;
     isDeleting = true;
     try {
-      const res = await fetchWithCsrf(`/api/problems/${data.problem.id}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { message?: string } | null;
-        throw new Error(body?.message ?? m.problems_deleteFailed());
-      }
+      await api.problems.delete({ id: data.problem.id });
       await goto("/problems?tab=mine");
     } catch (e) {
-      toasts.error(e instanceof Error ? e.message : m.problems_deleteFailed());
+      toasts.error(apiErrorMessage(e, m.problems_deleteFailed()));
     } finally {
       isDeleting = false;
     }

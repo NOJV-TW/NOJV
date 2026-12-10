@@ -1,6 +1,6 @@
 import { browser } from "$app/env";
 
-import { fetchWithCsrf } from "#lib/services/http.js";
+import { api } from "#lib/services/api.js";
 
 export interface NotificationItem {
   id: string;
@@ -28,9 +28,8 @@ class NotificationsStore {
 
   async init() {
     if (!browser) return;
-    const res = await fetch("/api/notifications?limit=20");
-    if (!res.ok) return;
-    const data = (await res.json()) as { items: NotificationItem[]; unreadCount: number };
+    const data = await api.notifications.list({ limit: 20 }).catch(() => null);
+    if (!data) return;
     this.items = data.items;
     this.unreadCount = data.unreadCount;
   }
@@ -73,11 +72,9 @@ class NotificationsStore {
     this.items[idx] = { ...original, readAt: new Date().toISOString() };
     this.unreadCount = Math.max(0, this.unreadCount - 1);
 
-    const res = await fetchWithCsrf(`/api/notifications/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ read: true }),
-    });
-    if (!res.ok) {
+    try {
+      await api.notifications.markRead({ id, read: true });
+    } catch {
       this.items[idx] = original;
       this.unreadCount += 1;
     }
@@ -91,11 +88,9 @@ class NotificationsStore {
     this.items = this.items.map((i) => (i.readAt ? i : { ...i, readAt: now }));
     this.unreadCount = 0;
 
-    const res = await fetchWithCsrf("/api/notifications", {
-      method: "PATCH",
-      body: JSON.stringify({ read: true }),
-    });
-    if (!res.ok) {
+    try {
+      await api.notifications.markAllRead({ read: true });
+    } catch {
       this.items = originalItems;
       this.unreadCount = originalCount;
     }

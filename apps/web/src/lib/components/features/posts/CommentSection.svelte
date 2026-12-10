@@ -4,7 +4,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import ConfirmDialog from "#lib/components/primitives/ui/ConfirmDialog.svelte";
-  import { fetchWithCsrf } from "#lib/services/http.js";
+  import { api, apiErrorMessage } from "#lib/services/api.js";
   import { toasts } from "#lib/stores/toast.js";
   import { relativeTime } from "#lib/utils/relative-time.js";
   import ReportDialog from "./ReportDialog.svelte";
@@ -50,12 +50,7 @@
 
   async function refresh() {
     try {
-      const res = await fetch(`/api/posts/${postId}/comments`);
-      if (!res.ok) {
-        loadFailed = true;
-        return;
-      }
-      const { items }: { items: PostCommentEntry[] } = await res.json();
+      const { items } = await api.posts.listComments({ id: postId });
       comments = items.map((row) => ({
         id: row.id,
         parentId: row.parentId,
@@ -79,24 +74,16 @@
     if (submitting || content.trim().length === 0) return;
     submitting = true;
     try {
-      const res = await fetchWithCsrf(`/api/posts/${postId}/comments`, {
-        method: "POST",
-        body: JSON.stringify(parentId ? { content, parentId } : { content }),
-      });
-      if (res.status === 201) {
-        if (parentId) {
-          replyTo = null;
-          replyContent = "";
-        } else {
-          newComment = "";
-        }
-        await refresh();
+      await api.posts.addComment({ id: postId, content, ...(parentId ? { parentId } : {}) });
+      if (parentId) {
+        replyTo = null;
+        replyContent = "";
       } else {
-        const body = await res.json().catch(() => null);
-        toasts.error(body?.message ?? m.posts_commentError());
+        newComment = "";
       }
-    } catch {
-      toasts.error(m.posts_commentError());
+      await refresh();
+    } catch (error) {
+      toasts.error(apiErrorMessage(error, m.posts_commentError()));
     } finally {
       submitting = false;
     }
@@ -106,13 +93,9 @@
     if (!pendingDeleteId || deleting) return;
     deleting = true;
     try {
-      const res = await fetchWithCsrf(`/api/comments/${pendingDeleteId}`, { method: "DELETE" });
-      if (res.ok) {
-        pendingDeleteId = null;
-        await refresh();
-      } else {
-        toasts.error(m.posts_deleteCommentError());
-      }
+      await api.posts.deleteComment({ id: pendingDeleteId });
+      pendingDeleteId = null;
+      await refresh();
     } catch {
       toasts.error(m.posts_deleteCommentError());
     } finally {
@@ -257,7 +240,7 @@
 </section>
 
 {#if reportingCommentId !== null}
-  <ReportDialog bind:open={reportOpen} endpoint="/api/comments/{reportingCommentId}/reports" />
+  <ReportDialog bind:open={reportOpen} target={{ kind: "comment", id: reportingCommentId }} />
 {/if}
 
 <ConfirmDialog

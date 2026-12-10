@@ -9,7 +9,8 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import ActivityWeights from "../ActivityWeights.svelte";
-  import { deserialize } from "$app/forms";
+  import { enhance } from "$app/forms";
+  import { formlessResultMessage } from "#lib/utils/actions.js";
   import { beforeNavigate, refreshAll } from "$app/navigation";
   import GripVertical from "@lucide/svelte/icons/grip-vertical";
   import Eye from "@lucide/svelte/icons/eye";
@@ -167,27 +168,12 @@
     reorderEditRow(problemId, editRows[target]!.problemId);
   }
 
-  async function savePayload() {
-    saving = true;
-    errorMsg = null;
-    const payload = {
+  const payload = $derived(
+    JSON.stringify({
       problems: editRows.map(({ problemId, points }) => ({ problemId, points })),
       gradingRevision: editRevision,
-    };
-    const fd = new FormData();
-    fd.set("payload", JSON.stringify(payload));
-    const res = await fetch(`?/updateProblems`, { method: "POST", body: fd });
-    saving = false;
-    const result = deserialize(await res.text());
-    if (!res.ok || result.type !== "success") {
-      errorMsg =
-        result.type === "failure"
-          ? String(result.data?.error ?? result.data?.message ?? "Save failed")
-          : `Save failed (${res.status})`;
-      return;
-    }
-    await refreshAll();
-  }
+    }),
+  );
 
   function closeRejudgeDialog(open: boolean) {
     if (!open) rejudgeProblemId = null;
@@ -217,16 +203,26 @@
           {m.problemPicker_addButton()}
         </Button>
         {#if hasChanges}
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            disabled={saving || !hasChanges}
-            onclick={savePayload}
+          <form
+            class="contents"
+            method="POST"
+            action="?/updateProblems"
+            use:enhance={() => {
+              saving = true;
+              errorMsg = null;
+              return async ({ result }) => {
+                saving = false;
+                errorMsg = formlessResultMessage(result);
+                if (result.type === "success") await refreshAll();
+              };
+            }}
           >
-            <Save class="size-4" aria-hidden="true" />
-            {m.assignmentDetail_problemsEditSaveButton()}
-          </Button>
+            <input type="hidden" name="payload" value={payload} />
+            <Button type="submit" variant="default" size="sm" disabled={saving || !hasChanges}>
+              <Save class="size-4" aria-hidden="true" />
+              {m.assignmentDetail_problemsEditSaveButton()}
+            </Button>
+          </form>
         {/if}
       </div>
     {/if}

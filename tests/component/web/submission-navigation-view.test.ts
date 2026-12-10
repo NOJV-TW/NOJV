@@ -60,20 +60,20 @@ it.each([false, true])(
     };
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (init?.method === "POST") {
+      vi.fn(async ({ url, method }: Request) => {
+        if (method === "POST") {
           submitted = true;
-          return new Response(
-            JSON.stringify({
+          return Response.json(
+            {
               submissionId: "submission_a",
               submittedAt: "2026-11-05T16:05:00.000Z",
               pollUrl: "/api/submissions/submission_a",
               status: "queued",
-            }),
+            },
             { status: 202 },
           );
         }
-        if (url.endsWith("/source")) return new Response(JSON.stringify({ files: [] }));
+        if (url.endsWith("/source")) return Response.json({ files: [] });
         const operation = {
           submissionId: "submission_a",
           problemId: "a",
@@ -83,10 +83,8 @@ it.each([false, true])(
           status: completed ? "accepted" : "queued",
           result: completed ? result : null,
         };
-        return new Response(
-          JSON.stringify(
-            url.includes("/status?") ? { items: [operation], unavailableIds: [] } : operation,
-          ),
+        return Response.json(
+          url.includes("/status?") ? { items: [operation], unavailableIds: [] } : operation,
         );
       }),
     );

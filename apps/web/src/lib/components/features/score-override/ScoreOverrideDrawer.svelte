@@ -3,6 +3,7 @@
   import * as Dialog from "#lib/components/primitives/ui/dialog/index.js";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { api } from "#lib/services/api.js";
   import ScoreOverrideForm, {
     type OverrideRow,
     type ProblemOption,
@@ -49,16 +50,7 @@
     loading = true;
     loadError = false;
     try {
-      const url = new URL("/api/overrides", window.location.origin);
-      const idKey = `${contextType}Id` as const;
-      url.searchParams.set(idKey, contextId);
-      const res = await fetch(url.toString());
-      if (res.ok) {
-        const body = (await res.json()) as { items: OverrideListRow[] };
-        rows = body.items;
-      } else {
-        loadError = true;
-      }
+      rows = (await api.overrides.list({ [`${contextType}Id`]: contextId })).items;
     } catch {
       loadError = true;
     } finally {
@@ -70,16 +62,7 @@
     feedbackLoading = true;
     feedbackError = false;
     try {
-      const url = new URL("/api/feedback", window.location.origin);
-      const idKey = `${contextType}Id` as const;
-      url.searchParams.set(idKey, contextId);
-      const res = await fetch(url.toString());
-      if (res.ok) {
-        const body = (await res.json()) as { items: FeedbackListRow[] };
-        feedbackRows = body.items;
-      } else {
-        feedbackError = true;
-      }
+      feedbackRows = (await api.feedback.list({ [`${contextType}Id`]: contextId })).items;
     } catch {
       feedbackError = true;
     } finally {

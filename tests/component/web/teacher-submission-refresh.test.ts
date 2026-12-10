@@ -7,7 +7,6 @@ import { m } from "#lib/paraglide/messages.js";
 
 const mocks = vi.hoisted(() => ({
   refreshAll: vi.fn().mockResolvedValue(undefined),
-  fetch: vi.fn(),
   enhanced: new Map<HTMLFormElement, SubmitFunction>(),
 }));
 vi.mock("$app/env", () => ({
@@ -62,13 +61,7 @@ const initial: TeacherProblemSnapshot = {
 };
 
 beforeEach(() => {
-  mocks.fetch
-    .mockReset()
-    .mockResolvedValue(
-      new Response(JSON.stringify({ type: "success", status: 200, data: {} })),
-    );
   mocks.refreshAll.mockClear();
-  vi.stubGlobal("fetch", mocks.fetch);
 });
 afterEach(async () => {
   for (const cleanup of dispose.splice(0)) await cleanup();
@@ -118,15 +111,8 @@ function findButton(target: HTMLElement, label: string) {
   );
 }
 
-async function payload(target: HTMLElement, kind: "assignment" | "exam") {
-  if (kind === "exam")
-    return JSON.parse(target.querySelector<HTMLInputElement>('input[name="payload"]')!.value);
-  const save = findButton(target, saveLabel(kind));
-  expect(save).toBeDefined();
-  save!.click();
-  await vi.waitFor(() => expect(mocks.fetch).toHaveBeenCalledOnce());
-  const body = mocks.fetch.mock.calls[0]![1].body as FormData;
-  return JSON.parse(String(body.get("payload")));
+function payload(target: HTMLElement) {
+  return JSON.parse(target.querySelector<HTMLInputElement>('input[name="payload"]')!.value);
 }
 
 describe.each(["assignment", "exam"] as const)("%s teacher draft protection", (kind) => {
@@ -151,7 +137,7 @@ describe.each(["assignment", "exam"] as const)("%s teacher draft protection", (k
     await tick();
     expect(field(target, m.activityWeights_weight({ title: "Problem One" })).value).toBe("200");
     expect(target.textContent).not.toContain("Problem Two");
-    expect(await payload(target, kind)).toEqual({
+    expect(payload(target)).toEqual({
       gradingRevision: 1,
       problems: [{ problemId: "p1", points: 200 }],
     });
@@ -173,8 +159,7 @@ describe.each(["assignment", "exam"] as const)("%s teacher draft protection", (k
     expect(target.textContent).toContain("Problem Three");
     expect(target.textContent).not.toContain("Problem One");
     expect(findButton(target, saveLabel(kind))).toBeUndefined();
-    if (kind === "exam")
-      expect(await payload(target, kind)).toMatchObject({ gradingRevision: 7 });
+    if (kind === "exam") expect(payload(target)).toMatchObject({ gradingRevision: 7 });
   });
 
   it("accepts clean server refreshes again after the server acknowledges the saved draft", async () => {

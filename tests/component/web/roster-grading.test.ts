@@ -42,7 +42,7 @@ const problems = [
 beforeEach(() => {
   target = document.createElement("div");
   document.body.append(target);
-  fetchMock.mockReset().mockResolvedValue({ ok: true });
+  fetchMock.mockReset().mockResolvedValue(Response.json({}));
   vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(async () => {
@@ -61,7 +61,10 @@ async function submit() {
     .querySelector("form")!
     .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
   await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
-  return JSON.parse(fetchMock.mock.calls[0]![1].body as string) as Record<string, unknown>;
+  return (await (fetchMock.mock.calls[0]![0] as Request).clone().json()) as Record<
+    string,
+    unknown
+  >;
 }
 
 describe("roster grading controls", () => {
