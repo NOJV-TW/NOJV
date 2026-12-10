@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { page } from "$app/state";
   import {
     ClipboardList,
@@ -109,7 +110,7 @@
 <header
   class={cn(
     "app-nav z-[var(--z-sticky)] w-full border-b",
-    immersive ? "relative" : "sticky top-0 animate-[fade-up_500ms_var(--ease-out-soft)_both]",
+    immersive ? "relative" : "sticky top-0",
   )}
   style="
     background: var(--nav-bg);
@@ -214,16 +215,19 @@
           </button>
         {/each}
       </div>
-      <IconButton
-        variant="ghost"
-        size="sm"
-        class="lg:hidden"
-        label={m.nav_switchLanguage()}
-        title={m.nav_switchLanguage()}
-        onclick={cycleLocale}
-      >
-        <Languages aria-hidden="true" class="size-4" />
-      </IconButton>
+      <Tooltip content={m.nav_switchLanguage()} onclick={cycleLocale}>
+        {#snippet child({ props })}
+          <IconButton
+            {...props}
+            variant="ghost"
+            size="sm"
+            class="lg:hidden"
+            label={m.nav_switchLanguage()}
+          >
+            <Languages aria-hidden="true" class="size-4" />
+          </IconButton>
+        {/snippet}
+      </Tooltip>
       <ThemeToggle />
       {#if user}
         <NotificationBell />

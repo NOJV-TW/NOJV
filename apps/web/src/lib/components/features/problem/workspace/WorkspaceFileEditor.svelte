@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import Trash2 from "@lucide/svelte/icons/trash-2";
   import type { Language } from "@nojv/core";
   import { m } from "#lib/paraglide/messages.js";
@@ -53,15 +54,18 @@
         <option value="readonly">{m.admin_fileReadonly()}</option>
       </select>
     </label>
-    <button
-      type="button"
-      class="self-end rounded-md bg-transparent p-1.5 text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
-      onclick={() => ondelete?.()}
-      aria-label={m.common_delete()}
-      title={m.common_delete()}
-    >
-      <Trash2 aria-hidden="true" class="size-4" />
-    </button>
+    <Tooltip content={m.common_delete()} onclick={() => ondelete?.()}>
+      {#snippet child({ props })}
+        <button
+          {...props}
+          type="button"
+          class="self-end rounded-md bg-transparent p-1.5 text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
+          aria-label={m.common_delete()}
+        >
+          <Trash2 aria-hidden="true" class="size-4" />
+        </button>
+      {/snippet}
+    </Tooltip>
   </div>
 
   <label class="block text-caption text-muted-foreground">

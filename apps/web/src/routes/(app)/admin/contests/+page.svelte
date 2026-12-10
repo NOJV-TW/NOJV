@@ -16,7 +16,7 @@
   }
 </script>
 
-<PageContainer class="animate-in animate-in-2 space-y-5">
+<PageContainer class="space-y-6">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
       <h1 class="text-title-lg font-semibold">{m.navigation_contests()}</h1>
@@ -33,7 +33,7 @@
     <EmptyState icon={Trophy} title={m.admin_contentEmpty()} />
   {:else}
     <div class="grid gap-2">
-      {#each data.contests as contest, index (contest.id)}
+      {#each data.contests as contest (contest.id)}
         <AssessmentRow
           href="/contests/{contest.id}"
           kind="contest"
@@ -43,7 +43,6 @@
           status={pillStatus(contest.status)}
           startsAt={contest.startsAt}
           endsAt={contest.endsAt}
-          delay={index * 30}
         >
           {#snippet foot()}
             {m.admin_contentParticipantCount({ count: contest.participantCount })}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Check from "@lucide/svelte/icons/check";
   import { serverNow } from "#lib/utils/datetime.js";
   import { m } from "#lib/paraglide/messages.js";
 
@@ -12,6 +13,7 @@
     attemptsExhausted?: boolean;
     draftEnabled?: boolean;
     isDirty?: boolean;
+    saveFailed?: boolean | undefined;
     lastSavedAt?: number | null;
     cooldownUntil?: number | null;
     testDisabledReason?: string | null | undefined;
@@ -29,6 +31,7 @@
     attemptsExhausted = false,
     draftEnabled = false,
     isDirty = false,
+    saveFailed = false,
     lastSavedAt = null,
     cooldownUntil = null,
     testDisabledReason = null,
@@ -55,6 +58,20 @@
     }, 250);
     return () => clearInterval(id);
   });
+
+  let testReason = $derived(
+    testDisabledReason ?? (!hasSubmittableSource ? m.editor_emptySourceTooltip() : null),
+  );
+  let submitReason = $derived(
+    attemptsExhausted
+      ? m.editor_attemptsExhaustedTooltip()
+      : !hasSubmittableSource
+        ? m.editor_emptySourceTooltip()
+        : cooldownRemaining > 0
+          ? m.editor_submitCooldownTooltip()
+          : null,
+  );
+  let showSubmitReason = $derived(submitReason !== null && submitReason !== testReason);
 </script>
 
 <div
@@ -63,14 +80,16 @@
 >
   <div class="flex shrink-0 items-center gap-2">
     {#if draftEnabled}
-      {#if isDirty}
+      {#if saveFailed}
         <span class="flex items-center gap-1.5 text-caption font-medium text-warning">
-          <span class="inline-block size-1.5 animate-pulse rounded-full bg-warning"></span>
+          <span class="inline-block size-1.5 rounded-full bg-warning"></span>
           {m.draft_unsaved()}
         </span>
+      {:else if isDirty}
+        <span class="text-caption font-medium text-muted-foreground">{m.draft_saving()}</span>
       {:else if lastSavedAt != null}
-        <span class="flex items-center gap-1.5 text-caption font-medium text-muted-foreground">
-          <span class="inline-block size-1.5 rounded-full bg-success"></span>
+        <span class="flex items-center gap-1 text-caption font-medium text-muted-foreground">
+          <Check class="size-3.5 text-success" aria-hidden="true" />
           {m.draft_saved()}
         </span>
       {/if}
@@ -78,19 +97,22 @@
   </div>
   <div class="flex min-w-0 items-center justify-end gap-2">
     <p
-      id={`${uid}-test-reason`}
       role="status"
-      class="min-w-0 text-right text-caption leading-snug text-muted-foreground"
+      class="flex min-w-0 flex-wrap justify-end gap-x-3 text-right text-caption leading-snug text-muted-foreground"
     >
-      {testDisabledReason ?? ""}
+      {#if testReason !== null}
+        <span id={`${uid}-test-reason`}>{testReason}</span>
+      {/if}
+      {#if showSubmitReason}
+        <span id={`${uid}-submit-reason`}>{submitReason}</span>
+      {/if}
     </p>
     <button
-      class="shrink-0 rounded-full border border-border px-3 py-1 text-caption font-medium text-foreground transition-[transform,box-shadow,background-color] duration-fast ease-out-soft hover:-translate-y-0.5 hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+      class="h-8 shrink-0 rounded-full border border-border px-3 text-body-sm font-medium text-foreground transition-[box-shadow,background-color] duration-fast ease-out-soft hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
       disabled={isRunning || disabled || testDisabledReason !== null}
       aria-busy={isRunning || toolchainPercent !== null || preparingLabel !== null}
-      aria-describedby={testDisabledReason !== null ? `${uid}-test-reason` : undefined}
+      aria-describedby={testReason !== null ? `${uid}-test-reason` : undefined}
       onclick={onRun}
-      title={!hasSubmittableSource ? m.editor_emptySourceTooltip() : undefined}
       type="button"
     >
       {#if isRunning}
@@ -104,22 +126,20 @@
       {/if}
     </button>
     <button
-      class="shrink-0 rounded-full bg-success px-3 py-1 text-caption font-semibold text-white transition-[transform,box-shadow,background-color] duration-fast ease-out-soft hover:-translate-y-0.5 hover:bg-success/90 disabled:cursor-not-allowed disabled:opacity-60"
+      class="h-8 shrink-0 rounded-full bg-success px-3 text-body-sm font-semibold text-primary-foreground transition-[box-shadow,background-color] duration-fast ease-out-soft hover:bg-success/90 disabled:cursor-not-allowed disabled:opacity-60"
       disabled={isSubmitting || disabled || attemptsExhausted || cooldownRemaining > 0}
       aria-busy={isSubmitting}
+      aria-describedby={submitReason === null
+        ? undefined
+        : showSubmitReason
+          ? `${uid}-submit-reason`
+          : `${uid}-test-reason`}
       onclick={onSubmit}
-      title={attemptsExhausted
-        ? m.editor_attemptsExhaustedTooltip()
-        : !hasSubmittableSource
-          ? m.editor_emptySourceTooltip()
-          : cooldownRemaining > 0
-            ? m.editor_submitCooldownTooltip()
-            : undefined}
       type="button"
     >
       {#if isSubmitting}
         <span
-          class="mr-1.5 inline-block size-3 animate-spin rounded-full border-2 border-white/40 border-t-white align-[-2px]"
+          class="mr-1.5 inline-block size-3 animate-spin rounded-full border-2 border-current/40 border-t-current align-[-2px]"
           aria-hidden="true"
         ></span>
       {/if}

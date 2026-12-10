@@ -7,6 +7,9 @@
   import { DropdownMenu } from "bits-ui";
   import ConfirmDialog from "#lib/components/primitives/ui/ConfirmDialog.svelte";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
+  import TabStrip, {
+    type TabStripItem,
+  } from "#lib/components/primitives/visual/TabStrip.svelte";
   import { api, apiErrorMessage } from "#lib/services/api.js";
   import { toasts } from "#lib/stores/toast.js";
   import { problemTabHref } from "./problem-tab-href";
@@ -68,9 +71,32 @@
     }
   }
 
-  function tabHref(nextTab: "public" | "mine" | "all") {
-    return problemTabHref(currentUrl, nextTab);
-  }
+  let problemTabs = $derived<TabStripItem[]>([
+    {
+      value: "public",
+      label: m.problems_publicLibrary(),
+      href: problemTabHref(currentUrl, "public"),
+    },
+    ...(showCreate
+      ? [
+          {
+            value: "mine",
+            label: m.problems_myProblems(),
+            href: problemTabHref(currentUrl, "mine"),
+            tour: "problems-mine",
+          },
+        ]
+      : []),
+    ...(isAdmin
+      ? [
+          {
+            value: "all",
+            label: m.problems_allProblems(),
+            href: problemTabHref(currentUrl, "all"),
+          },
+        ]
+      : []),
+  ]);
 
   let showDeleteConfirm = $state(false);
   let deletingProblemId = $state<string | null>(null);
@@ -100,41 +126,7 @@
 
 <div class="flex flex-col gap-6">
   <div class="flex flex-wrap items-center gap-2">
-    <a
-      class="rounded-full border px-4 py-2 text-body-sm font-medium transition-[transform,box-shadow,background-color] duration-fast ease-out-soft {tab ===
-      'public'
-        ? 'border-primary bg-primary text-white'
-        : 'border-border hover:-translate-y-0.5 hover:bg-[color:var(--color-panel)]'}"
-      href={tabHref("public")}
-      aria-current={tab === "public" ? "page" : undefined}
-    >
-      {m.problems_publicLibrary()}
-    </a>
-    {#if showCreate}
-      <a
-        class="rounded-full border px-4 py-2 text-body-sm font-medium transition-[transform,box-shadow,background-color] duration-fast ease-out-soft {tab ===
-        'mine'
-          ? 'border-primary bg-primary text-white'
-          : 'border-border hover:-translate-y-0.5 hover:bg-[color:var(--color-panel)]'}"
-        href={tabHref("mine")}
-        aria-current={tab === "mine" ? "page" : undefined}
-        data-tour="problems-mine"
-      >
-        {m.problems_myProblems()}
-      </a>
-    {/if}
-    {#if isAdmin}
-      <a
-        class="rounded-full border px-4 py-2 text-body-sm font-medium transition-[transform,box-shadow,background-color] duration-fast ease-out-soft {tab ===
-        'all'
-          ? 'border-primary bg-primary text-white'
-          : 'border-border hover:-translate-y-0.5 hover:bg-[color:var(--color-panel)]'}"
-        href={tabHref("all")}
-        aria-current={tab === "all" ? "page" : undefined}
-      >
-        {m.problems_allProblems()}
-      </a>
-    {/if}
+    <TabStrip tabs={problemTabs} activeTabValue={tab} />
     {#if showCreate && mounted}
       <div class="relative ml-auto basis-full sm:basis-auto">
         <div class="flex justify-end" data-tour="problems-create">

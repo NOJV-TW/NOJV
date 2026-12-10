@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { enhance } from "$app/forms";
   import { tick } from "svelte";
   import Eye from "@lucide/svelte/icons/eye";
@@ -207,25 +208,33 @@
             </div>
           </div>
           <div class="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              href={`/problems/${problem.id}`}
-              aria-label={m.problemDetail_previewProblem()}
-              title={m.problemDetail_previewProblem()}
-            >
-              <Eye class="size-4" aria-hidden="true" />
-            </Button>
+            <Tooltip content={m.problemDetail_previewProblem()}>
+              {#snippet child({ props })}
+                <Button
+                  {...props}
+                  variant="ghost"
+                  size="icon-sm"
+                  href={`/problems/${problem.id}`}
+                  aria-label={m.problemDetail_previewProblem()}
+                >
+                  <Eye class="size-4" aria-hidden="true" />
+                </Button>
+              {/snippet}
+            </Tooltip>
             {#if !library.course.archived && problem.canEdit}
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                href={`/problems/${problem.id}/edit`}
-                aria-label={m.common_edit()}
-                title={m.common_edit()}
-              >
-                <Pencil class="size-4" aria-hidden="true" />
-              </Button>
+              <Tooltip content={m.common_edit()}>
+                {#snippet child({ props })}
+                  <Button
+                    {...props}
+                    variant="ghost"
+                    size="icon-sm"
+                    href={`/problems/${problem.id}/edit`}
+                    aria-label={m.common_edit()}
+                  >
+                    <Pencil class="size-4" aria-hidden="true" />
+                  </Button>
+                {/snippet}
+              </Tooltip>
             {/if}
             {#if !library.course.archived}
               <form
@@ -243,20 +252,28 @@
                 }}
               >
                 <input type="hidden" name="problemId" value={problem.id} />
-                <Button
-                  type="submit"
-                  variant="ghost"
-                  size="icon-sm"
-                  class="hover:text-destructive"
-                  disabled={!problem.canRemove || removingId !== null}
-                  aria-busy={removingId === problem.id}
-                  aria-label={m.course_problemLibraryRemove()}
-                  title={problem.canRemove
+                <Tooltip
+                  tabindex={problem.canRemove ? -1 : 0}
+                  content={problem.canRemove
                     ? m.course_problemLibraryRemove()
                     : m.course_problemLibraryInUse()}
                 >
-                  <Trash2 class="size-4" aria-hidden="true" />
-                </Button>
+                  {#snippet child({ props })}
+                    <span {...props} class="focus-ring inline-flex rounded-md">
+                      <Button
+                        type="submit"
+                        variant="ghost"
+                        size="icon-sm"
+                        class="hover:text-destructive"
+                        disabled={!problem.canRemove || removingId !== null}
+                        aria-busy={removingId === problem.id}
+                        aria-label={m.course_problemLibraryRemove()}
+                      >
+                        <Trash2 class="size-4" aria-hidden="true" />
+                      </Button>
+                    </span>
+                  {/snippet}
+                </Tooltip>
               </form>
             {/if}
           </div>

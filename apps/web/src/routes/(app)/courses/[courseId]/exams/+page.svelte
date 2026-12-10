@@ -31,7 +31,7 @@
 
 <PageContainer class="space-y-6">
   {#if canCreate}
-    <div class="animate-in animate-in-1 flex justify-end">
+    <div class="flex justify-end">
       <Button href={`/courses/${courseId}/exams/new`}>
         <Plus aria-hidden="true" class="h-4 w-4" />
         {m.examsList_createNew()}
@@ -41,22 +41,18 @@
 
   {#if exams.length === 0}
     <div
-      class="animate-in animate-in-2 rounded-xl border border-dashed border-border-strong bg-[color:var(--color-panel)]/60 px-8 py-12 text-center text-body-sm text-muted-foreground"
+      class="rounded-xl border border-dashed border-border-strong bg-[color:var(--color-panel)]/60 px-8 py-12 text-center text-body-sm text-muted-foreground"
     >
       {m.examsList_empty()}
     </div>
   {:else}
-    <div class="animate-in animate-in-2 space-y-8">
+    <div class="space-y-8">
       {#each groups as g (g.key)}
         <section>
           <AssessmentGroupHeading label={g.label} status={g.key} count={g.items.length} />
           <div class="grid gap-2">
-            {#each g.items as exam, i (exam.id)}
-              <ExamRow
-                exam={{ ...exam, courseTitle: "" }}
-                showStatusIcon={false}
-                delay={i * 80}
-              />
+            {#each g.items as exam (exam.id)}
+              <ExamRow exam={{ ...exam, courseTitle: "" }} showStatusIcon={false} />
             {/each}
           </div>
         </section>

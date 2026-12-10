@@ -96,13 +96,13 @@
         </a>
       </div>
     {:else if currentFilter === "all"}
-      <div class="space-y-8">
+      <div class="space-y-10">
         {#each groups as g (g.key)}
           <section>
             <AssessmentGroupHeading label={g.label} status={g.key} />
             <div class="grid gap-2">
-              {#each g.items as assignment, i (assignment.id)}
-                <AssignmentCard {assignment} showStatusIcon={false} delay={i * 60} />
+              {#each g.items as assignment (assignment.id)}
+                <AssignmentCard {assignment} showStatusIcon={false} />
               {/each}
             </div>
           </section>
@@ -110,8 +110,8 @@
       </div>
     {:else}
       <div class="grid gap-2">
-        {#each assignments as assignment, i (assignment.id)}
-          <AssignmentCard {assignment} delay={i * 60} />
+        {#each assignments as assignment (assignment.id)}
+          <AssignmentCard {assignment} />
         {/each}
       </div>
     {/if}

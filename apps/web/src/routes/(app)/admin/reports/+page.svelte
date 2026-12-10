@@ -53,7 +53,7 @@
   }
 </script>
 
-<PageContainer>
+<PageContainer class="space-y-6">
   <PageHeader title={m.adminReports_title()} />
 
   <Card variant="surface" size="lg">

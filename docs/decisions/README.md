@@ -152,6 +152,7 @@ Durable decisions for NOJV, grouped by area. Each entry records what was decided
 - UI-23 Drafts are dashed outlines; a detail hero is one clock, a score and a timeline
 - UI-24 Google Analytics loads only after the visitor consents
 - UI-25 The `nojv` CLI is a second interface organised by task; taking exams and running contests, exam passwords, administration and account security stay in the browser
+- UI-26 Help text stays on screen only for limits and consequences; concepts move into tooltips
 
 ## [Data, cache and workflows](data.md)
 

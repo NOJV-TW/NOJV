@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import {
     ArrowRight,
     CalendarClock,
@@ -75,7 +76,7 @@
 </script>
 
 <PageContainer class="grid gap-10 lg:grid-cols-[3fr_2fr]">
-  <section class="order-2 animate-in animate-in-1">
+  <section class="order-2">
     <header class="mb-4 flex items-center justify-between gap-4">
       <h2 class="flex items-center gap-2.5 text-title font-medium tracking-[-0.01em]">
         <span class="text-primary" aria-hidden="true">
@@ -164,40 +165,58 @@
                       }}
                     >
                       <input type="hidden" name="id" value={announcement.id} />
-                      <button
-                        type="submit"
-                        class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-transparent transition-colors duration-fast ease-out-soft {announcement.pinned
-                          ? 'bg-transparent text-primary hover:bg-transparent hover:text-primary'
-                          : 'bg-transparent text-muted-foreground hover:bg-transparent hover:text-foreground'}"
-                        title={announcement.pinned
+                      <Tooltip
+                        content={announcement.pinned
                           ? m.admin_announcementsUnpin()
                           : m.admin_announcementsPin()}
-                        aria-label={announcement.pinned
-                          ? m.admin_announcementsUnpin()
-                          : m.admin_announcementsPin()}
-                        aria-pressed={announcement.pinned}
                       >
-                        <Pin aria-hidden="true" class="h-3.5 w-3.5" />
-                      </button>
+                        {#snippet child({ props })}
+                          <button
+                            {...props}
+                            type="submit"
+                            class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-transparent transition-colors duration-fast ease-out-soft {announcement.pinned
+                              ? 'bg-transparent text-primary hover:bg-transparent hover:text-primary'
+                              : 'bg-transparent text-muted-foreground hover:bg-transparent hover:text-foreground'}"
+                            aria-label={announcement.pinned
+                              ? m.admin_announcementsUnpin()
+                              : m.admin_announcementsPin()}
+                            aria-pressed={announcement.pinned}
+                          >
+                            <Pin aria-hidden="true" class="h-3.5 w-3.5" />
+                          </button>
+                        {/snippet}
+                      </Tooltip>
                     </form>
-                    <button
-                      type="button"
-                      class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-transparent text-muted-foreground transition-colors duration-fast ease-out-soft hover:bg-transparent hover:text-foreground"
-                      title={m.courseOverview_editAnnouncement()}
-                      aria-label={m.courseOverview_editAnnouncement()}
+                    <Tooltip
+                      content={m.courseOverview_editAnnouncement()}
                       onclick={() => openEdit(announcement)}
                     >
-                      <Pencil aria-hidden="true" class="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-transparent text-muted-foreground transition-colors duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
-                      title={m.common_delete()}
-                      aria-label={m.common_delete()}
+                      {#snippet child({ props })}
+                        <button
+                          {...props}
+                          type="button"
+                          class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-transparent text-muted-foreground transition-colors duration-fast ease-out-soft hover:bg-transparent hover:text-foreground"
+                          aria-label={m.courseOverview_editAnnouncement()}
+                        >
+                          <Pencil aria-hidden="true" class="h-3.5 w-3.5" />
+                        </button>
+                      {/snippet}
+                    </Tooltip>
+                    <Tooltip
+                      content={m.common_delete()}
                       onclick={() => (pendingDeleteId = announcement.id)}
                     >
-                      <Trash2 aria-hidden="true" class="h-3.5 w-3.5" />
-                    </button>
+                      {#snippet child({ props })}
+                        <button
+                          {...props}
+                          type="button"
+                          class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-transparent text-muted-foreground transition-colors duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
+                          aria-label={m.common_delete()}
+                        >
+                          <Trash2 aria-hidden="true" class="h-3.5 w-3.5" />
+                        </button>
+                      {/snippet}
+                    </Tooltip>
                   </div>
                 {/if}
               </div>
@@ -209,7 +228,7 @@
   </section>
 
   <div class="order-1 space-y-10">
-    <section class="animate-in animate-in-2">
+    <section>
       <header class="mb-4 flex items-center justify-between gap-4">
         <h2 class="flex items-center gap-2.5 text-title font-medium tracking-[-0.01em]">
           <span class="text-primary" aria-hidden="true">
@@ -289,7 +308,7 @@
       {/if}
     </section>
 
-    <section class="animate-in animate-in-3">
+    <section>
       <header class="mb-4 flex items-center justify-between gap-4">
         <h2 class="flex items-center gap-2.5 text-title font-medium tracking-[-0.01em]">
           <span class="text-primary" aria-hidden="true">

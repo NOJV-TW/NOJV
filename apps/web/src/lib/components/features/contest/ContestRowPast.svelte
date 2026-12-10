@@ -11,7 +11,6 @@
     score: number | null;
     totalPoints: number;
     showStatusIcon?: boolean;
-    delay?: number;
   }
 
   let {
@@ -23,7 +22,6 @@
     score,
     totalPoints,
     showStatusIcon = true,
-    delay = 0,
   }: Props = $props();
 </script>
 
@@ -37,7 +35,6 @@
   {startsAt}
   {endsAt}
   {showStatusIcon}
-  {delay}
 >
   {#snippet foot()}
     {score == null ? `— / ${totalPoints}` : `${score} / ${totalPoints}`}

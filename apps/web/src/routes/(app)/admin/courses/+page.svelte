@@ -11,7 +11,7 @@
   let { data }: { data: PageData } = $props();
 </script>
 
-<PageContainer class="animate-in animate-in-2 space-y-5">
+<PageContainer class="space-y-6">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
       <h1 class="text-title-lg font-semibold">{m.navigation_courses()}</h1>

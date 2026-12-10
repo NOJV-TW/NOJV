@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { Pencil, Trash2 } from "@lucide/svelte";
   import { toasts } from "#lib/stores/toast.js";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
@@ -139,28 +140,37 @@
             </td>
             <td class="px-3 py-2 text-right">
               <div class="inline-flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  type="button"
-                  aria-label={m.feedback_staff_editBtn()}
-                  title={m.feedback_staff_editBtn()}
-                  class="hover:bg-transparent"
-                  onclick={() => onedit(row)}
-                >
-                  <Pencil aria-hidden="true" class="size-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  type="button"
-                  aria-label={m.feedback_staff_deleteBtn()}
-                  title={m.feedback_staff_deleteBtn()}
-                  class="text-destructive hover:bg-transparent hover:text-destructive"
+                <Tooltip content={m.feedback_staff_editBtn()} onclick={() => onedit(row)}>
+                  {#snippet child({ props })}
+                    <Button
+                      {...props}
+                      variant="ghost"
+                      size="icon"
+                      type="button"
+                      aria-label={m.feedback_staff_editBtn()}
+                      class="hover:bg-transparent"
+                    >
+                      <Pencil aria-hidden="true" class="size-4" />
+                    </Button>
+                  {/snippet}
+                </Tooltip>
+                <Tooltip
+                  content={m.feedback_staff_deleteBtn()}
                   onclick={() => (pendingDeleteId = row.id)}
                 >
-                  <Trash2 aria-hidden="true" class="size-4" />
-                </Button>
+                  {#snippet child({ props })}
+                    <Button
+                      {...props}
+                      variant="ghost"
+                      size="icon"
+                      type="button"
+                      aria-label={m.feedback_staff_deleteBtn()}
+                      class="text-destructive hover:bg-transparent hover:text-destructive"
+                    >
+                      <Trash2 aria-hidden="true" class="size-4" />
+                    </Button>
+                  {/snippet}
+                </Tooltip>
               </div>
             </td>
           </tr>

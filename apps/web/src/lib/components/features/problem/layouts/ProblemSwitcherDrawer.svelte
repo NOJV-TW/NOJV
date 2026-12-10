@@ -1,6 +1,6 @@
 <script lang="ts">
   import { fade, fly } from "svelte/transition";
-  import { cubicOut } from "svelte/easing";
+  import { duration, easeOutSoft, motion } from "#lib/utils/motion.js";
   import { Dialog } from "bits-ui";
 
   import { m } from "#lib/paraglide/messages.js";
@@ -115,7 +115,7 @@
           <div
             {...props}
             class="absolute inset-0 z-20 bg-background/40 backdrop-blur-[1px]"
-            transition:fade={{ duration: 120 }}
+            transition:fade={{ duration: duration.fast }}
           ></div>
         {/if}
       {/snippet}
@@ -131,7 +131,7 @@
           <div
             {...props}
             class="absolute inset-y-0 left-6 z-30 flex w-60 flex-col overflow-hidden border-r border-border bg-card shadow-rest"
-            transition:fly={{ x: -240, duration: 200, easing: cubicOut }}
+            transition:fly={{ x: -240, duration: motion(duration.normal), easing: easeOutSoft }}
           >
             <header
               class="flex shrink-0 items-center justify-between border-b border-border-subtle px-4 py-3"

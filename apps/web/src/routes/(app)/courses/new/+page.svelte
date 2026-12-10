@@ -25,7 +25,7 @@
 </script>
 
 <PageContainer width="form">
-  <section class="animate-in mb-8">
+  <section class="mb-8">
     <a
       href="/courses"
       class="inline-flex items-center gap-1 text-body-sm text-muted-foreground transition-colors duration-fast ease-out-soft hover:text-foreground"
@@ -62,7 +62,7 @@
     </details>
   {/if}
 
-  <form method="POST" use:enhance class="animate-in animate-in-1 space-y-6">
+  <form method="POST" use:enhance class="space-y-6">
     <FormError message={$formMessage?.kind === "error" ? $formMessage.text : null} />
 
     <StepCard title={m.coursesNew_basicsTitle()} subtitle={m.coursesNew_basicsSubtitle()}>

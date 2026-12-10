@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { Eye, ImagePlus, Link, Pencil } from "@lucide/svelte";
   import { m } from "#lib/paraglide/messages.js";
   import MarkdownRenderer from "#lib/components/primitives/layout/MarkdownRenderer.svelte";
@@ -134,44 +135,56 @@
     onchange={onFileChange}
   />
 
-  <button
-    type="button"
+  <Tooltip
+    content={isPreviewing ? m.imageUpload_write() : m.imageUpload_preview()}
     onclick={() => (isPreviewing = !isPreviewing)}
-    disabled={isUploading}
-    title={isPreviewing ? m.imageUpload_write() : m.imageUpload_preview()}
-    aria-label={isPreviewing ? m.imageUpload_write() : m.imageUpload_preview()}
-    aria-pressed={isPreviewing}
-    class="absolute top-2.5 right-3 inline-flex items-center justify-center rounded-full p-1.5 text-muted-foreground opacity-40 transition-[opacity,color,background-color] duration-fast ease-out-soft hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary group-focus-within/imgzone:opacity-100 group-hover/imgzone:opacity-100"
   >
-    {#if isPreviewing}
-      <Pencil class="h-4 w-4" aria-hidden="true" />
-    {:else}
-      <Eye class="h-4 w-4" aria-hidden="true" />
-    {/if}
-  </button>
+    {#snippet child({ props })}
+      <button
+        {...props}
+        type="button"
+        disabled={isUploading}
+        aria-label={isPreviewing ? m.imageUpload_write() : m.imageUpload_preview()}
+        aria-pressed={isPreviewing}
+        class="absolute top-2.5 right-3 inline-flex items-center justify-center rounded-full p-1.5 text-muted-foreground opacity-40 transition-[opacity,color,background-color] duration-fast ease-out-soft hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary group-focus-within/imgzone:opacity-100 group-hover/imgzone:opacity-100"
+      >
+        {#if isPreviewing}
+          <Pencil class="h-4 w-4" aria-hidden="true" />
+        {:else}
+          <Eye class="h-4 w-4" aria-hidden="true" />
+        {/if}
+      </button>
+    {/snippet}
+  </Tooltip>
 
   {#if !isPreviewing}
-    <button
-      type="button"
-      onclick={() => (showUrlImport = !showUrlImport)}
-      disabled={isUploading}
-      title={m.imageUpload_fromUrl()}
-      aria-label={m.imageUpload_fromUrl()}
-      aria-expanded={showUrlImport}
-      class="absolute bottom-2.5 right-11 inline-flex items-center justify-center rounded-full p-1.5 text-muted-foreground opacity-40 transition-[opacity,color,background-color] duration-fast ease-out-soft hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary group-focus-within/imgzone:opacity-100 group-hover/imgzone:opacity-100"
-    >
-      <Link class="h-4 w-4" aria-hidden="true" />
-    </button>
-    <button
-      type="button"
-      onclick={() => fileInput.click()}
-      disabled={isUploading}
-      title={m.imageUpload_button()}
-      aria-label={m.imageUpload_button()}
-      class="absolute bottom-2.5 right-3 inline-flex items-center justify-center rounded-full p-1.5 text-muted-foreground opacity-40 transition-[opacity,color,background-color] duration-fast ease-out-soft hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary group-focus-within/imgzone:opacity-100 group-hover/imgzone:opacity-100"
-    >
-      <ImagePlus class="h-4 w-4" aria-hidden="true" />
-    </button>
+    <Tooltip content={m.imageUpload_fromUrl()} onclick={() => (showUrlImport = !showUrlImport)}>
+      {#snippet child({ props })}
+        <button
+          {...props}
+          type="button"
+          disabled={isUploading}
+          aria-label={m.imageUpload_fromUrl()}
+          aria-expanded={showUrlImport}
+          class="absolute bottom-2.5 right-11 inline-flex items-center justify-center rounded-full p-1.5 text-muted-foreground opacity-40 transition-[opacity,color,background-color] duration-fast ease-out-soft hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary group-focus-within/imgzone:opacity-100 group-hover/imgzone:opacity-100"
+        >
+          <Link class="h-4 w-4" aria-hidden="true" />
+        </button>
+      {/snippet}
+    </Tooltip>
+    <Tooltip content={m.imageUpload_button()} onclick={() => fileInput.click()}>
+      {#snippet child({ props })}
+        <button
+          {...props}
+          type="button"
+          disabled={isUploading}
+          aria-label={m.imageUpload_button()}
+          class="absolute bottom-2.5 right-3 inline-flex items-center justify-center rounded-full p-1.5 text-muted-foreground opacity-40 transition-[opacity,color,background-color] duration-fast ease-out-soft hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary group-focus-within/imgzone:opacity-100 group-hover/imgzone:opacity-100"
+        >
+          <ImagePlus class="h-4 w-4" aria-hidden="true" />
+        </button>
+      {/snippet}
+    </Tooltip>
   {/if}
 
   {#if isUploading}

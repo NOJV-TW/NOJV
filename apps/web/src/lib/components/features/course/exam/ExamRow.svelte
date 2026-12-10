@@ -29,10 +29,9 @@
   interface Props {
     exam: ExamRowData;
     showStatusIcon?: boolean;
-    delay?: number;
   }
 
-  let { exam, showStatusIcon = true, delay = 0 }: Props = $props();
+  let { exam, showStatusIcon = true }: Props = $props();
 </script>
 
 <AssessmentRow
@@ -55,7 +54,6 @@
       ? m.results_avgLabel()
       : m.assignmentDetail_metaScore()}
   {showStatusIcon}
-  {delay}
 >
   {#snippet timing()}
     {#if exam.status === "upcoming" && exam.startsAt}

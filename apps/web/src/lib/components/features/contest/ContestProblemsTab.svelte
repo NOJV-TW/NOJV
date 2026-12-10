@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { ListChecks, Lock, RotateCcw } from "@lucide/svelte";
   import type { ContestScoringMode } from "@nojv/core";
   import { m } from "#lib/paraglide/messages.js";
@@ -112,17 +113,23 @@
             </span>
           </a>
           {#if isManager}
-            <Button
-              variant="ghost"
-              size="icon"
-              type="button"
-              aria-label={m.rejudge_problem_admin_button()}
-              title={m.rejudge_problem_admin_button()}
-              class="hover:bg-transparent"
+            <Tooltip
+              content={m.rejudge_problem_admin_button()}
               onclick={() => (rejudgeProblemId = p.id)}
             >
-              <RotateCcw class="size-4" aria-hidden="true" />
-            </Button>
+              {#snippet child({ props })}
+                <Button
+                  {...props}
+                  variant="ghost"
+                  size="icon"
+                  type="button"
+                  aria-label={m.rejudge_problem_admin_button()}
+                  class="hover:bg-transparent"
+                >
+                  <RotateCcw class="size-4" aria-hidden="true" />
+                </Button>
+              {/snippet}
+            </Tooltip>
           {/if}
         </div>
       {/each}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { enhance } from "$app/forms";
   import { RadioGroup } from "bits-ui";
   import AnnouncementViewDialog from "#lib/components/features/announcement/AnnouncementViewDialog.svelte";
@@ -342,49 +343,64 @@
                     >
                       <form method="POST" action="?/togglePin" use:enhance>
                         <input type="hidden" name="id" value={ann.id} />
-                        <button
-                          type="submit"
-                          class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-transparent transition-colors duration-fast ease-out-soft {ann.pinned
-                            ? 'bg-transparent text-primary hover:bg-transparent hover:text-primary'
-                            : 'bg-transparent text-muted-foreground hover:bg-transparent hover:text-foreground'}"
-                          title={ann.pinned
+                        <Tooltip
+                          content={ann.pinned
                             ? m.admin_announcementsUnpin()
                             : m.admin_announcementsPin()}
-                          aria-label={ann.pinned
-                            ? m.admin_announcementsUnpin()
-                            : m.admin_announcementsPin()}
-                          aria-pressed={ann.pinned}
                         >
-                          <Pin aria-hidden="true" class="h-3.5 w-3.5" />
-                        </button>
+                          {#snippet child({ props })}
+                            <button
+                              {...props}
+                              type="submit"
+                              class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-transparent transition-colors duration-fast ease-out-soft {ann.pinned
+                                ? 'bg-transparent text-primary hover:bg-transparent hover:text-primary'
+                                : 'bg-transparent text-muted-foreground hover:bg-transparent hover:text-foreground'}"
+                              aria-label={ann.pinned
+                                ? m.admin_announcementsUnpin()
+                                : m.admin_announcementsPin()}
+                              aria-pressed={ann.pinned}
+                            >
+                              <Pin aria-hidden="true" class="h-3.5 w-3.5" />
+                            </button>
+                          {/snippet}
+                        </Tooltip>
                       </form>
                       <form method="POST" action="?/togglePublish" use:enhance>
                         <input type="hidden" name="id" value={ann.id} />
-                        <button
-                          type="submit"
-                          class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-transparent transition-colors duration-fast ease-out-soft {ann.published
-                            ? 'bg-transparent text-success hover:bg-transparent hover:text-success'
-                            : 'bg-transparent text-muted-foreground hover:bg-transparent hover:text-foreground'}"
-                          title={ann.published
+                        <Tooltip
+                          content={ann.published
                             ? m.admin_announcementsUnpublish()
                             : m.admin_announcementsPublish()}
-                          aria-label={ann.published
-                            ? m.admin_announcementsUnpublish()
-                            : m.admin_announcementsPublish()}
-                          aria-pressed={ann.published}
                         >
-                          <Send aria-hidden="true" class="h-3.5 w-3.5" />
-                        </button>
+                          {#snippet child({ props })}
+                            <button
+                              {...props}
+                              type="submit"
+                              class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-transparent transition-colors duration-fast ease-out-soft {ann.published
+                                ? 'bg-transparent text-success hover:bg-transparent hover:text-success'
+                                : 'bg-transparent text-muted-foreground hover:bg-transparent hover:text-foreground'}"
+                              aria-label={ann.published
+                                ? m.admin_announcementsUnpublish()
+                                : m.admin_announcementsPublish()}
+                              aria-pressed={ann.published}
+                            >
+                              <Send aria-hidden="true" class="h-3.5 w-3.5" />
+                            </button>
+                          {/snippet}
+                        </Tooltip>
                       </form>
-                      <button
-                        type="button"
-                        class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-transparent text-muted-foreground transition-colors duration-fast ease-out-soft hover:bg-transparent hover:text-foreground"
-                        title={m.common_edit()}
-                        aria-label={m.common_edit()}
-                        onclick={() => startEditing(ann)}
-                      >
-                        <Pencil aria-hidden="true" class="h-3.5 w-3.5" />
-                      </button>
+                      <Tooltip content={m.common_edit()} onclick={() => startEditing(ann)}>
+                        {#snippet child({ props })}
+                          <button
+                            {...props}
+                            type="button"
+                            class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-transparent text-muted-foreground transition-colors duration-fast ease-out-soft hover:bg-transparent hover:text-foreground"
+                            aria-label={m.common_edit()}
+                          >
+                            <Pencil aria-hidden="true" class="h-3.5 w-3.5" />
+                          </button>
+                        {/snippet}
+                      </Tooltip>
                       <form
                         method="POST"
                         action="?/delete"
@@ -395,14 +411,18 @@
                         }}
                       >
                         <input type="hidden" name="id" value={ann.id} />
-                        <button
-                          type="submit"
-                          class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-transparent text-muted-foreground transition-colors duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
-                          title={m.common_delete()}
-                          aria-label={m.common_delete()}
-                        >
-                          <Trash2 aria-hidden="true" class="h-3.5 w-3.5" />
-                        </button>
+                        <Tooltip content={m.common_delete()}>
+                          {#snippet child({ props })}
+                            <button
+                              {...props}
+                              type="submit"
+                              class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-transparent text-muted-foreground transition-colors duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
+                              aria-label={m.common_delete()}
+                            >
+                              <Trash2 aria-hidden="true" class="h-3.5 w-3.5" />
+                            </button>
+                          {/snippet}
+                        </Tooltip>
                       </form>
                     </div>
                   </div>

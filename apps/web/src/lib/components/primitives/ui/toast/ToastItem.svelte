@@ -2,7 +2,7 @@
   import { prefersReducedMotion } from "svelte/motion";
   import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "@lucide/svelte";
   import { fade, fly } from "svelte/transition";
-  import { cubicOut } from "svelte/easing";
+  import { duration, easeOutSoft } from "#lib/utils/motion.js";
   import { cn } from "#lib/utils/css.js";
   import { m } from "#lib/paraglide/messages.js";
   import { toasts, type Toast, type ToastType } from "#lib/stores/toast.js";
@@ -30,6 +30,25 @@
   const Icon = $derived(icons[toast.type]);
   const isError = $derived(toast.type === "error");
 
+  let hovered = false;
+  let focused = false;
+
+  function syncTimer() {
+    if (hovered || focused) toasts.pause(toast.id);
+    else toasts.resume(toast.id);
+  }
+
+  function setHovered(value: boolean) {
+    hovered = value;
+    syncTimer();
+  }
+
+  function handleFocusOut(event: FocusEvent) {
+    const next = event.relatedTarget;
+    focused = next instanceof Node && (event.currentTarget as HTMLElement).contains(next);
+    syncTimer();
+  }
+
   async function handleUndo() {
     if (!toast.undo) return;
     try {
@@ -47,8 +66,15 @@
     )}
     role={isError ? "alert" : "status"}
     aria-live={isError ? "assertive" : "polite"}
-    in:fade|global={{ duration: 160 }}
-    out:fade|global={{ duration: 100 }}
+    onmouseenter={() => setHovered(true)}
+    onmouseleave={() => setHovered(false)}
+    onfocusin={() => {
+      focused = true;
+      syncTimer();
+    }}
+    onfocusout={handleFocusOut}
+    in:fade|global={{ duration: duration.fast }}
+    out:fade|global={{ duration: duration.instant }}
   >
     {@render body()}
   </div>
@@ -59,8 +85,15 @@
     )}
     role={isError ? "alert" : "status"}
     aria-live={isError ? "assertive" : "polite"}
-    in:fly|global={{ x: 24, duration: 240, easing: cubicOut }}
-    out:fly|global={{ x: 24, duration: 180, easing: cubicOut }}
+    onmouseenter={() => setHovered(true)}
+    onmouseleave={() => setHovered(false)}
+    onfocusin={() => {
+      focused = true;
+      syncTimer();
+    }}
+    onfocusout={handleFocusOut}
+    in:fly|global={{ x: 24, duration: duration.normal, easing: easeOutSoft }}
+    out:fly|global={{ x: 24, duration: duration.fast, easing: easeOutSoft }}
   >
     {@render body()}
   </div>

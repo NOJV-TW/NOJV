@@ -151,7 +151,7 @@
           {#if activeLangIsEmpty || !activeLangHasEntry}
             <button
               type="button"
-              class="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-body-sm font-semibold text-white transition-[transform,box-shadow,background-color] duration-fast ease-out-soft hover:-translate-y-0.5"
+              class="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-body-sm font-semibold text-white transition-[box-shadow,background-color] duration-fast ease-out-soft hover:bg-primary/90"
               onclick={onAddFile}
             >
               {m.admin_workspaceCreateMainFile({ filename: activeEntryFileName })}

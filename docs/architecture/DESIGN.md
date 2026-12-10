@@ -76,15 +76,16 @@ Verdict helpers: `formatVerdictLabel` (short codes AC/WA/TLE/MLE/RE/CE/SE), `ver
 
 Bits UI integrations: Dialog, Select, Tabs, Tooltip, Popover, RadioGroup, DropdownMenu.
 
-| Primitive (`primitives/ui/`) | Variants / notes                                                                                                                                                                                                                                                                                   |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `button`                     | `default`, `destructive`, `outline`, `secondary`, `ghost`, `link`; sizes `default`, `sm`, `lg`, `icon`, `icon-sm`, `icon-lg`; `IconButton`, `LinkButton`                                                                                                                                           |
-| `badge`                      | `default`, `secondary`, `destructive`, `outline`, `success`, `warning`, `info`, `muted`, `verdict-*`; sizes `xs`, `sm`, `md`; `<a>` or `<span>`                                                                                                                                                    |
-| `card`                       | `surface` (default), `strong`, `flat`, `elevated`, `outline`; sizes `sm`, `md`, `lg`, `hero`; `interactive` lift                                                                                                                                                                                   |
-| `dialog`, `select`           | Bits UI wrappers (full part sets, portal)                                                                                                                                                                                                                                                          |
-| `tabs`                       | Bits UI Tabs on `GlassPanel`; `visual/TabStrip` is the pill toggle and `visual/FilterTabs` the underline filter bar on list pages                                                                                                                                                                  |
-| `input`, `skeleton`, `toast` | `Skeleton` + `SkeletonTable`; `ToastProvider` + `toast/ToastItem`                                                                                                                                                                                                                                  |
-| Custom                       | `EmptyState`, `TagSelect`, `HelpTooltip`, `ImageDropZone`, `ConfirmDialog`, `CodeBlock`, `CopyButton`, `FilterChips`, `FormField`, `FormError`, `Section`, `StatCard`, `ToggleSwitch`, `VerdictBadge`, `MonacoScriptEditor`, `TableTextColumnFilter`, `TableSelectColumnFilter`, `TableSortButton` |
+| Primitive (`primitives/ui/`) | Variants / notes                                                                                                                                                                                                                                                                                                      |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `button`                     | `default`, `destructive`, `outline`, `secondary`, `ghost`, `link`; sizes `default`, `sm`, `lg`, `icon`, `icon-sm`, `icon-lg`; `IconButton`, `LinkButton`                                                                                                                                                              |
+| `badge`                      | `default`, `secondary`, `destructive`, `outline`, `success`, `warning`, `info`, `muted`, `verdict-*`; sizes `xs`, `sm`, `md`; `<a>` or `<span>`                                                                                                                                                                       |
+| `card`                       | `surface` (default), `strong`, `flat`, `elevated`, `outline`; sizes `sm`, `md`, `lg`, `hero`; `interactive` lift                                                                                                                                                                                                      |
+| `dialog`, `select`           | Bits UI wrappers (full part sets, portal)                                                                                                                                                                                                                                                                             |
+| `tooltip`                    | `Tooltip` wraps Bits UI Tooltip: the caller renders the trigger through a `child` snippet that spreads `props`, and passes click handlers to `Tooltip` so they chain with Bits; `TooltipProvider` is mounted once in the root layout, and a `Tooltip` mounted outside it supplies its own                             |
+| `tabs`                       | Bits UI Tabs on `GlassPanel` for panel tabs; `visual/TabStrip` is the pill toggle for section switches (buttons, or links when items carry `href`, as on `/problems`); `visual/FilterTabs` is the underline filter bar on list pages, with a `dense` size for the editor bottom panel, roving tabindex and arrow keys |
+| `input`, `skeleton`, `toast` | `Skeleton` + `SkeletonTable`; `ToastProvider` + `toast/ToastItem`                                                                                                                                                                                                                                                     |
+| Custom                       | `EmptyState`, `TagSelect`, `HelpTooltip`, `ImageDropZone`, `ConfirmDialog`, `CodeBlock`, `CopyButton`, `FilterChips`, `FormField`, `FormError`, `Section`, `StatCard`, `ToggleSwitch`, `VerdictBadge`, `MonacoScriptEditor`, `TableTextColumnFilter`, `TableSelectColumnFilter`, `TableSortButton`                    |
 
 Tables are feature-specific (for example `features/admin/users/UsersTable.svelte`, `features/course/submissions/MatrixTable.svelte`).
 
@@ -97,17 +98,28 @@ Table column controls (UI-12):
 
 ## Utility classes (`app.css`)
 
-| Class                           | Effect                                                         |
-| ------------------------------- | -------------------------------------------------------------- |
-| `.glass`                        | `--panel` background, 12px backdrop blur, `--border` outline   |
-| `.hover-lift`                   | 160ms `ease-out-soft`; hover lifts 2px and adds `shadow-hover` |
-| `.fade-up`                      | `fade-up` keyframe, 700ms `ease-out-soft`                      |
-| `.live-dot`                     | Pulsing primary dot                                            |
-| `.verdict-ac/-wa/-tle/-pending` | Token-tinted verdict chips                                     |
-| `.eyebrow`                      | Caption size, weight 500, letter-spaced                        |
-| `.focus-ring`                   | 3px `ring` at 50% with offset                                  |
+| Class                           | Effect                                                                            |
+| ------------------------------- | --------------------------------------------------------------------------------- |
+| `.glass`                        | `--panel` background, 12px backdrop blur, `--border` outline                      |
+| `.hover-lift`                   | 160ms `ease-out-soft`; hover lifts 2px and adds `shadow-hover`                    |
+| `.fade-up`                      | `fade-up` keyframe (8px rise), `--duration-slow` `ease-out-soft`; first load only |
+| `.live-dot`                     | Pulsing primary dot                                                               |
+| `.verdict-ac/-wa/-tle/-pending` | Token-tinted verdict chips                                                        |
+| `.eyebrow`                      | Caption size, weight 500, letter-spaced                                           |
+| `.focus-ring`                   | 3px `ring` at 50% with offset                                                     |
 
-Keyframes: `fade-up`, `fade-in`, `pulse-soft`, `shimmer`, `pulse-dot`, `marquee`, `verdict-pop`. Cross-page view transitions use `--duration-fast`; the top bar is excluded. `prefers-reduced-motion` collapses animations and transitions (spinners keep spinning).
+Keyframes: `fade-up`, `fade-in`, `pulse-soft`, `shimmer`, `pulse-dot`, `marquee`, `verdict-pop`.
+
+## Motion
+
+- Cross-page navigation runs only the view transition (`--duration-fast`); the top bar is excluded and has no entrance animation. After the first client navigation the root layout sets `data-navigated` on `<html>`, which turns `.fade-up` off.
+- Hover lift (`.hover-lift`, interactive `Card`) is reserved for clickable cards and list rows. Buttons, tabs and chips change background or border only; `Button` keeps the pressed `scale-[0.98]`.
+- No staggered list entrances; rows render in place.
+- Svelte `transition:`, `in:`, `out:` and `animate:` take their timing from `#lib/utils/motion.js`: `duration.instant` / `fast` / `normal` / `slow` / `page` mirror the `--duration-*` tokens and `easeOutSoft` mirrors `--ease-out-soft`. Never write millisecond literals or `svelte/easing` curves.
+- Svelte transitions run through the Web Animations API, so the global `prefers-reduced-motion` CSS rule does not reach them. Movement (`fly`, `slide`, `flip`) wraps its duration in `motion(...)`, which returns 0 under reduced motion; opacity-only fades may use `duration.*` directly.
+- `prefers-reduced-motion` collapses CSS animations and transitions (spinners keep spinning).
+
+`TabStrip` and `FilterTabs` share one selection indicator (`visual/tab-indicator.svelte.ts`): it renders inside the active tab, so it is placed correctly before hydration, and slides from the previous tab over `--duration-normal` with `ease-out-soft`. Under `prefers-reduced-motion` it jumps.
 
 ## Surfaces and layout
 
@@ -115,14 +127,19 @@ Keyframes: `fade-up`, `fade-in`, `pulse-soft`, `shimmer`, `pulse-dot`, `marquee`
 - Top-level surfaces are glass panels (`GlassPanel`, `Card`, `.glass`), not opaque fills.
 - Border weight follows elevation: panels with `shadow-rest` / `shadow-hover` use `border-border-subtle`; flat shadowless surfaces use `border-border`; internal dividers always `border-border-subtle`; floating overlays on unknown backgrounds (toasts, tooltips, popovers) keep `border-border`; `border-border-strong` only for deliberate outline-only treatments.
 - Header (`features/layout/Header.svelte`): full-width always-dark `.app-nav` bar on `--nav-*` tokens, icon + label nav items, active item on `--nav-active-bg`; pill locale switcher (active `bg-primary text-primary-foreground`), `ThemeToggle`, avatar `UserMenu`; `MobileNavDrawer` below `lg`.
-- Toasts: bottom-right stack (full width on mobile) at `--z-toast`; types `success`, `error`, `warning`, `info`, each with an icon on a `/15` token tint and a dismiss button.
+- Tooltips: one look for every tooltip (`Tooltip`, `HelpTooltip`): `bg-popover`, `border-border`, `rounded-md`, `text-caption`, `shadow-hover`, arrow, at `--z-tooltip`, opening after 200ms. Icon-only buttons and links carry an `aria-label` and show it in a `Tooltip`, never a native `title`; `title` is for the full text of truncated content. `HelpTooltip` is a `CircleHelp` icon beside a field label for concept explanations; what stays as visible help text follows UI-26.
+- Form fields: `FormField` owns label, required `*`, help, hint and error. `layout="stacked"` (default) puts the label above the control; `layout="inline"` puts it in a 220px column at `md+` for settings pages. `help` renders a `HelpTooltip` beside the label; `hint` stays on screen and is only for limits and consequences (UI-26). The hint and error get the ids `<for>-hint` and `<for>-error` for the control's `aria-describedby`. Contest schedule inputs show `UTC+8` beside the field instead of a separate time-zone line; `LateSubmissionFields` (assignment and exam schedules) still shows one time-zone line above its fields.
+- Dialog overlays use `bg-background/50` with a 1px backdrop blur at `--z-modal`. New overlays take their z-index from a `--z-*` token; menus and popovers that still use `z-50` predate this rule.
+- Toasts: bottom-right stack (full width on mobile) at `--z-toast`; types `success`, `error`, `warning`, `info`, each with an icon on a `/15` token tint and a dismiss button. Each toast is its own `status` (or `alert` for errors) live region; the stack is not. Errors stay 8s, others 4s; hover or focus pauses the timer. Remaining toasts slide into place (`animate:flip`) when one leaves.
 - Loading: `Skeleton` / `SkeletonTable`; buttons show an inline spinner; disabled controls `opacity-50`–`60` and `cursor-not-allowed`.
 - `EmptyState`: centered icon tile on `primary/10`, title, optional description and CTA.
 
 ### Problem workspace
 
 - Split pane per [Frontend Surface](FRONTEND.md#shared-ui-contracts); solve pages fill the viewport and motion stays restrained (UI-14).
-- Action bar: Run is a bordered `rounded-full` pill; Submit is a `rounded-full` `bg-success` pill.
+- Action bar: Run is a bordered `rounded-full` pill; Submit is a `rounded-full` `bg-success` pill with `text-primary-foreground`; both are `h-8 text-body-sm`. Why either button is disabled is written in the one `role="status"` line beside them (never only a `title`). Autosave reads neutral "Saving…" while dirty and a green check once saved; only a failed save uses `warning`.
+- Test results: each case tab is a lucide `Check` / `X` / `Circle` in its `verdictTone`, and failing cases add the short code (`Case 2 TLE`); the tabs follow the tablist pattern (roving focus, arrow keys).
+- Submission history: a new submission row slides in and the list reflows with `animate:flip`; pending rows use the `verdict-pending` badge; a row's verdict plays `verdict-pop` once when it turns final, never on first render (UI-14).
 - Problem editor: sticky `EditRail` section nav (Basic, Workspace for multi-file, Testcase, Judge, Reference solution) with the publish checklist and actions in the rail (UI-15).
 
 ### Assessment surfaces
@@ -153,7 +170,7 @@ Assignment, exam and contest pages share one grammar:
 6. Fonts are fixed: Manrope (+ Noto Sans TC) for UI, JetBrains Mono for code.
 7. Prefer Tailwind utilities; custom CSS lives only in `app.css`.
 8. Interactive elements set `type="button"` unless they submit; custom widgets carry `role` / `aria-*`; focus styles use the `ring` token.
-9. Motion is subtle: entrance ≤ 700ms `ease-out-soft`, hover lift 1–2px, respect reduced motion.
+9. Motion is subtle: entrance ≤ 700ms `ease-out-soft`, hover lift 1–2px on clickable cards only, respect reduced motion; JS transitions follow [Motion](#motion).
 
 ## Domain error handling
 

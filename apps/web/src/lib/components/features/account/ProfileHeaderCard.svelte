@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { untrack } from "svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { appSuperForm } from "#lib/utils/super-form.js";
@@ -105,24 +106,31 @@
               class={inputClass}
               autofocus
             />
-            <button
-              type="submit"
-              class="{iconBtnClass} disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={$nameSubmitting}
-              aria-label={m.account_save()}
-              title={m.account_save()}
-            >
-              <Check aria-hidden="true" class="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              class={iconBtnClass}
-              onclick={cancelNameEdit}
-              aria-label={m.account_cancel()}
-              title={m.account_cancel()}
-            >
-              <X aria-hidden="true" class="h-4 w-4" />
-            </button>
+            <Tooltip content={m.account_save()}>
+              {#snippet child({ props })}
+                <button
+                  {...props}
+                  type="submit"
+                  class="{iconBtnClass} disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={$nameSubmitting}
+                  aria-label={m.account_save()}
+                >
+                  <Check aria-hidden="true" class="h-4 w-4" />
+                </button>
+              {/snippet}
+            </Tooltip>
+            <Tooltip content={m.account_cancel()} onclick={cancelNameEdit}>
+              {#snippet child({ props })}
+                <button
+                  {...props}
+                  type="button"
+                  class={iconBtnClass}
+                  aria-label={m.account_cancel()}
+                >
+                  <X aria-hidden="true" class="h-4 w-4" />
+                </button>
+              {/snippet}
+            </Tooltip>
           </div>
           {#if $nameErrors.name}
             <p class="text-caption text-destructive">{m.account_nameRequired()}</p>
@@ -133,15 +141,18 @@
       {:else}
         <div class="flex flex-wrap items-center gap-3">
           <h1 class="text-headline font-semibold leading-tight">{name}</h1>
-          <button
-            type="button"
-            class={iconBtnClass}
-            onclick={() => (editingName = true)}
-            aria-label={m.account_edit()}
-            title={m.account_edit()}
-          >
-            <Pencil aria-hidden="true" class="h-3.5 w-3.5" />
-          </button>
+          <Tooltip content={m.account_edit()} onclick={() => (editingName = true)}>
+            {#snippet child({ props })}
+              <button
+                {...props}
+                type="button"
+                class={iconBtnClass}
+                aria-label={m.account_edit()}
+              >
+                <Pencil aria-hidden="true" class="h-3.5 w-3.5" />
+              </button>
+            {/snippet}
+          </Tooltip>
           <Badge variant="muted" size="sm">{roleLabel(owner.platformRole)}</Badge>
           {#if !profilePublic}
             <span

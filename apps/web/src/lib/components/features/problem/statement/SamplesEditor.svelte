@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import X from "@lucide/svelte/icons/x";
   import type { JudgeType } from "@nojv/core";
   import { inputClassName, monoTextareaClassName } from "#lib/utils/css.js";
@@ -84,15 +85,18 @@
             <span class="text-caption font-semibold text-muted-foreground">
               {m.admin_sampleNumber({ number: index + 1 })}
             </span>
-            <button
-              type="button"
-              class="rounded p-1 text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
-              onclick={() => removeSample(index)}
-              aria-label={m.admin_removeSample()}
-              title={m.admin_removeSample()}
-            >
-              <X aria-hidden="true" class="size-4" />
-            </button>
+            <Tooltip content={m.admin_removeSample()} onclick={() => removeSample(index)}>
+              {#snippet child({ props })}
+                <button
+                  {...props}
+                  type="button"
+                  class="rounded p-1 text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
+                  aria-label={m.admin_removeSample()}
+                >
+                  <X aria-hidden="true" class="size-4" />
+                </button>
+              {/snippet}
+            </Tooltip>
           </div>
           {#if interactive}
             <label class="mt-2 block text-caption text-muted-foreground">

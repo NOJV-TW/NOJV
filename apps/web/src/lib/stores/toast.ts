@@ -1,4 +1,4 @@
-import { writable } from "svelte/store";
+import { get, writable } from "svelte/store";
 
 export type ToastType = "success" | "error" | "warning" | "info";
 
@@ -22,9 +22,12 @@ export interface Toast {
   dismissible: boolean;
   undo?: ToastUndo;
   timeoutId?: ReturnType<typeof setTimeout>;
+  remainingMs?: number;
+  timerStartedAt?: number;
 }
 
 const DEFAULT_DURATION_MS = 4000;
+const ERROR_DURATION_MS = 8000;
 const MAX_TOASTS = 5;
 
 function generateId(): string {
@@ -32,13 +35,38 @@ function generateId(): string {
 }
 
 function createToastStore() {
-  const { subscribe, update } = writable<Toast[]>([]);
+  const store = writable<Toast[]>([]);
+  const { subscribe, update } = store;
 
   function clearToastTimer(toast: Toast) {
     if (toast.timeoutId !== undefined) {
       clearTimeout(toast.timeoutId);
       delete toast.timeoutId;
     }
+  }
+
+  function startTimer(toast: Toast, ms: number) {
+    toast.remainingMs = ms;
+    toast.timerStartedAt = Date.now();
+    toast.timeoutId = setTimeout(() => {
+      remove(toast.id);
+    }, ms);
+  }
+
+  function pause(id: string) {
+    const toast = get(store).find((t) => t.id === id);
+    if (toast?.timeoutId === undefined || toast.remainingMs === undefined) return;
+    clearToastTimer(toast);
+    toast.remainingMs = Math.max(
+      0,
+      toast.remainingMs - (Date.now() - (toast.timerStartedAt ?? 0)),
+    );
+  }
+
+  function resume(id: string) {
+    const toast = get(store).find((t) => t.id === id);
+    if (!toast || toast.timeoutId !== undefined || toast.remainingMs === undefined) return;
+    startTimer(toast, toast.remainingMs);
   }
 
   function remove(id: string) {
@@ -52,7 +80,8 @@ function createToastStore() {
   function show(message: string, options: ToastOptions = {}): string {
     const id = generateId();
     const type = options.type ?? "info";
-    const duration = options.duration ?? DEFAULT_DURATION_MS;
+    const duration =
+      options.duration ?? (type === "error" ? ERROR_DURATION_MS : DEFAULT_DURATION_MS);
     const dismissible = options.dismissible ?? true;
 
     const toast: Toast = {
@@ -73,11 +102,7 @@ function createToastStore() {
       return next;
     });
 
-    if (duration > 0) {
-      toast.timeoutId = setTimeout(() => {
-        remove(id);
-      }, duration);
-    }
+    if (duration > 0) startTimer(toast, duration);
 
     return id;
   }
@@ -85,6 +110,8 @@ function createToastStore() {
   return {
     subscribe,
     remove,
+    pause,
+    resume,
     success: (message: string, options: Omit<ToastOptions, "type"> = {}) =>
       show(message, { ...options, type: "success" }),
     error: (message: string, options: Omit<ToastOptions, "type"> = {}) =>

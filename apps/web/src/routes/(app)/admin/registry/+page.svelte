@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { formatBytes } from "#lib/utils/storage-budget-format.js";
   import { enhance, type SubmitFunction } from "$app/forms";
   import { Database, Trash2 } from "@lucide/svelte";
@@ -108,8 +109,8 @@
   }
 </script>
 
-<PageContainer class="space-y-4">
-  <header class="animate-in flex flex-wrap items-start justify-between gap-3">
+<PageContainer class="space-y-6">
+  <header class="flex flex-wrap items-start justify-between gap-3">
     <div class="space-y-1">
       <h1 class="text-title-lg font-semibold">{m.admin_registry_title()}</h1>
       <p class="text-caption text-muted-foreground">{m.admin_registry_subtitle()}</p>
@@ -225,13 +226,8 @@
                           <input type="hidden" name="repo" value={repo.repo} />
                           <input type="hidden" name="digest" value={t.digest} />
                           <input type="hidden" name="tag" value={t.tag} />
-                          <Button
-                            type="submit"
-                            variant="ghost"
-                            size="icon"
-                            class="text-destructive hover:bg-transparent hover:text-destructive"
-                            aria-label={m.admin_registry_deleteTag()}
-                            title={m.admin_registry_deleteTag()}
+                          <Tooltip
+                            content={m.admin_registry_deleteTag()}
                             onclick={(e) =>
                               requestConfirm(e, {
                                 title: m.admin_registry_deleteConfirmTitle(),
@@ -240,8 +236,19 @@
                                 variant: "danger",
                               })}
                           >
-                            <Trash2 aria-hidden="true" class="size-4" />
-                          </Button>
+                            {#snippet child({ props })}
+                              <Button
+                                {...props}
+                                type="submit"
+                                variant="ghost"
+                                size="icon"
+                                class="text-destructive hover:bg-transparent hover:text-destructive"
+                                aria-label={m.admin_registry_deleteTag()}
+                              >
+                                <Trash2 aria-hidden="true" class="size-4" />
+                              </Button>
+                            {/snippet}
+                          </Tooltip>
                         </form>
                       {:else}
                         <span class="text-caption text-muted-foreground">—</span>

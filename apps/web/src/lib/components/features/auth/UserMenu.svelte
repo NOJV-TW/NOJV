@@ -105,7 +105,7 @@
 
   <DropdownMenu.Root bind:open>
     <DropdownMenu.Trigger
-      class="flex size-9 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-border-subtle bg-primary text-body-sm font-semibold text-primary-foreground shadow-rest transition-[transform,box-shadow,background-color] duration-fast ease-out-soft hover:-translate-y-0.5 hover:shadow-hover hover:opacity-90"
+      class="flex size-9 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-border-subtle bg-primary text-body-sm font-semibold text-primary-foreground shadow-rest transition-[box-shadow,background-color] duration-fast ease-out-soft hover:shadow-hover hover:opacity-90"
       disabled={!hydrated}
       title={user.name}
       aria-label={m.userMenu_openAccountMenu({ name: user.name })}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { Pencil, Trash2 } from "@lucide/svelte";
   import { MAX_INLINE_TESTCASE_EDIT_BYTES } from "@nojv/core";
   import { m } from "#lib/paraglide/messages.js";
@@ -74,7 +75,7 @@
       </label>
       <div class="flex gap-2">
         <button
-          class="rounded-full bg-primary px-4 py-1.5 text-caption font-semibold text-white transition-[transform,box-shadow,background-color] duration-fast ease-out-soft hover:-translate-y-0.5 disabled:opacity-70"
+          class="rounded-full bg-primary px-4 py-1.5 text-caption font-semibold text-white transition-[box-shadow,background-color] duration-fast ease-out-soft hover:bg-primary/90 disabled:opacity-70"
           onclick={onSaveEdit}
           disabled={saving}
           type="button"
@@ -82,7 +83,7 @@
           {saving ? m.admin_saving() : m.common_save()}
         </button>
         <button
-          class="rounded-full border border-border px-4 py-1.5 text-caption font-semibold transition-[transform,box-shadow,background-color] duration-fast ease-out-soft hover:-translate-y-0.5"
+          class="rounded-full border border-border px-4 py-1.5 text-caption font-semibold transition-[box-shadow,background-color] duration-fast ease-out-soft hover:bg-accent"
           onclick={onCancelEdit}
           type="button"
         >
@@ -96,7 +97,7 @@
         {m.testcases_confirmDeleteCase({ ordinal: tc.ordinal })}
       </span>
       <button
-        class="rounded-full bg-destructive px-4 py-1.5 text-caption font-semibold text-white transition-[transform,box-shadow,background-color] duration-fast ease-out-soft hover:-translate-y-0.5 disabled:opacity-70"
+        class="rounded-full bg-destructive px-4 py-1.5 text-caption font-semibold text-white transition-[box-shadow,background-color] duration-fast ease-out-soft hover:bg-destructive/90 disabled:opacity-70"
         onclick={onConfirmDelete}
         disabled={saving}
         type="button"
@@ -104,7 +105,7 @@
         {saving ? m.testcases_deleting() : m.testcases_confirm()}
       </button>
       <button
-        class="rounded-full border border-border px-4 py-1.5 text-caption font-semibold transition-[transform,box-shadow,background-color] duration-fast ease-out-soft hover:-translate-y-0.5"
+        class="rounded-full border border-border px-4 py-1.5 text-caption font-semibold transition-[box-shadow,background-color] duration-fast ease-out-soft hover:bg-accent"
         onclick={onCancelDelete}
         type="button"
       >
@@ -127,25 +128,40 @@
         </div>
       </div>
       <div class="flex shrink-0 gap-1">
-        <button
-          class="rounded p-1 text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-foreground disabled:opacity-50"
-          onclick={onStartEdit}
-          disabled={loading || tooLarge}
-          type="button"
-          title={tooLarge
+        <Tooltip
+          tabindex={tooLarge ? 0 : -1}
+          content={tooLarge
             ? m.testcases_tooLargeToEdit({ max: inlineLimitMib })
             : m.testcases_editTestcase()}
         >
-          <Pencil aria-hidden="true" class="size-3" />
-        </button>
-        <button
-          class="rounded p-1 text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
-          onclick={onStartDelete}
-          type="button"
-          title={m.testcases_deleteTestcase()}
-        >
-          <Trash2 aria-hidden="true" class="size-3" />
-        </button>
+          {#snippet child({ props })}
+            <span {...props} class="focus-ring inline-flex rounded">
+              <button
+                aria-label={tooLarge
+                  ? m.testcases_tooLargeToEdit({ max: inlineLimitMib })
+                  : m.testcases_editTestcase()}
+                class="rounded p-1 text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-foreground disabled:opacity-50"
+                onclick={onStartEdit}
+                disabled={loading || tooLarge}
+                type="button"
+              >
+                <Pencil aria-hidden="true" class="size-3" />
+              </button>
+            </span>
+          {/snippet}
+        </Tooltip>
+        <Tooltip content={m.testcases_deleteTestcase()} onclick={onStartDelete}>
+          {#snippet child({ props })}
+            <button
+              {...props}
+              aria-label={m.testcases_deleteTestcase()}
+              class="rounded p-1 text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
+              type="button"
+            >
+              <Trash2 aria-hidden="true" class="size-3" />
+            </button>
+          {/snippet}
+        </Tooltip>
       </div>
     </div>
   {/if}

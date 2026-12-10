@@ -3,8 +3,10 @@
   import { refreshAll } from "$app/navigation";
   import type { ProblemDetail } from "#lib/types/index.js";
   import type { JudgeScriptLanguage, JudgeType } from "@nojv/core";
-  import { inputClassName } from "#lib/utils/css.js";
+  import { Info } from "@lucide/svelte";
+  import { cn, inputClassName } from "#lib/utils/css.js";
   import { m } from "#lib/paraglide/messages.js";
+  import FormField from "#lib/components/primitives/ui/FormField.svelte";
   import MonacoScriptEditor from "#lib/components/primitives/ui/MonacoScriptEditor.svelte";
   import UploadDropZone from "#lib/components/features/problem/admin/UploadDropZone.svelte";
   import { api } from "#lib/services/api.js";
@@ -133,9 +135,6 @@
 <div class="space-y-4">
   <div class="rounded-lg border border-border-subtle p-2">
     <h3 class="text-body-sm font-semibold">{m.admin_judgeType()}</h3>
-    <p class="mt-0.5 text-caption text-muted-foreground">
-      {m.admin_judgeTypeHint()}
-    </p>
 
     <div class="mt-3 flex gap-4">
       <label class="flex items-center gap-2 text-body-sm">
@@ -175,8 +174,9 @@
 
     {#if judgeType === "standard"}
       <div class="mt-4 space-y-3">
-        <p class="rounded-md bg-muted/50 px-3 py-2 text-caption text-muted-foreground">
-          {m.admin_standardNormalizationHint()}
+        <p class="flex items-start gap-2 text-caption text-muted-foreground">
+          <Info class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          <span>{m.admin_standardNormalizationHint()}</span>
         </p>
 
         <label class="flex items-center gap-2 text-body-sm">
@@ -189,14 +189,18 @@
           <span>{m.admin_compareCaseSensitive()}</span>
         </label>
 
-        <label class="block text-caption text-muted-foreground">
-          <span>{m.admin_compareFloatTolerance()}</span>
+        <FormField
+          label={m.admin_compareFloatTolerance()}
+          for="judge-float-tolerance"
+          help={m.admin_compareFloatToleranceHint()}
+        >
           <input
+            id="judge-float-tolerance"
             type="number"
             step="any"
             min="0"
             max="1"
-            class={inputClassName}
+            class={cn(inputClassName, "mt-0")}
             value={floatTolerance ?? ""}
             placeholder={m.admin_compareFloatTolerancePlaceholder()}
             onchange={(e) => {
@@ -205,8 +209,7 @@
               floatTolerance = n != null && Number.isFinite(n) && n > 0 ? n : null;
             }}
           />
-          <span class="mt-1 block">{m.admin_compareFloatToleranceHint()}</span>
-        </label>
+        </FormField>
       </div>
     {:else if judgeType === "checker"}
       <div class="mt-4 space-y-3">
@@ -224,7 +227,10 @@
           </select>
         </label>
 
-        <p class="text-caption text-muted-foreground">{m.admin_judgeProgramReadableNote()}</p>
+        <p class="flex items-start gap-2 text-caption text-muted-foreground">
+          <Info class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          <span>{m.admin_judgeProgramReadableNote()}</span>
+        </p>
 
         <details class="rounded-md border border-border-subtle bg-muted/30 px-3 py-2">
           <summary class="cursor-pointer text-caption font-semibold">
@@ -269,7 +275,10 @@
           </select>
         </label>
 
-        <p class="text-caption text-muted-foreground">{m.admin_judgeProgramReadableNote()}</p>
+        <p class="flex items-start gap-2 text-caption text-muted-foreground">
+          <Info class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          <span>{m.admin_judgeProgramReadableNote()}</span>
+        </p>
 
         <details class="rounded-md border border-border-subtle bg-muted/30 px-3 py-2">
           <summary class="cursor-pointer text-caption font-semibold">

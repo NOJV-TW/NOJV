@@ -1,6 +1,6 @@
 <script lang="ts">
   import { fade, fly } from "svelte/transition";
-  import { cubicOut } from "svelte/easing";
+  import { duration, easeOutSoft, motion } from "#lib/utils/motion.js";
   import { X } from "@lucide/svelte";
   import { Dialog } from "bits-ui";
   import type { Component } from "svelte";
@@ -36,7 +36,7 @@
           <div
             {...props}
             class="fixed inset-0 z-[var(--z-modal)] bg-background/50 backdrop-blur-[1px] lg:hidden"
-            transition:fade={{ duration: 120 }}
+            transition:fade={{ duration: duration.fast }}
           ></div>
         {/if}
       {/snippet}
@@ -47,7 +47,7 @@
           <div
             {...props}
             class="fixed inset-y-0 left-0 z-[var(--z-modal)] flex w-72 max-w-[80vw] flex-col overflow-hidden border-r border-border bg-[color:var(--color-panel-strong)] shadow-modal backdrop-blur-md lg:hidden"
-            transition:fly={{ x: -288, duration: 220, easing: cubicOut }}
+            transition:fly={{ x: -288, duration: motion(duration.normal), easing: easeOutSoft }}
           >
             <header
               class="flex h-16 shrink-0 items-center justify-between border-b border-border-subtle px-4"

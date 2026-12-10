@@ -79,12 +79,12 @@
 </script>
 
 <PageContainer>
-  <div class="space-y-8 fade-up">
+  <div class="space-y-6 fade-up">
     <PageHeader title={m.contestsList_heroTitle()} />
 
     {#snippet posterGrid(items: typeof all)}
       <div class="grid gap-2">
-        {#each items as c, i (c.raw.id)}
+        {#each items as c (c.raw.id)}
           <ContestPoster
             href="/contests/{c.raw.id}"
             scoringLabel={c.raw.organizer}
@@ -96,7 +96,6 @@
             showStatusIcon={currentTab !== "all"}
             score={c.raw.score}
             totalPoints={c.raw.totalPoints}
-            delay={i * 80}
           />
         {/each}
       </div>
@@ -104,7 +103,7 @@
 
     {#snippet pastGrid(items: typeof all)}
       <div class="grid gap-2">
-        {#each items as c, i (c.raw.id)}
+        {#each items as c (c.raw.id)}
           <ContestRowPast
             href="/contests/{c.raw.id}"
             scoringLabel={c.raw.organizer}
@@ -114,7 +113,6 @@
             showStatusIcon={currentTab !== "all"}
             score={c.raw.score}
             totalPoints={c.raw.totalPoints}
-            delay={i * 60}
           />
         {/each}
       </div>
@@ -176,7 +174,7 @@
       {#if all.length === 0}
         {@render firstUseBox()}
       {:else}
-        <div class="space-y-8">
+        <div class="space-y-10">
           {#each allGroups as g (g.key)}
             <section>
               <AssessmentGroupHeading label={g.label} status={g.key} />

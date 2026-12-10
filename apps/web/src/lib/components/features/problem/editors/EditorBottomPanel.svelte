@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
+  import Check from "@lucide/svelte/icons/check";
+  import Circle from "@lucide/svelte/icons/circle";
   import Plus from "@lucide/svelte/icons/plus";
   import X from "@lucide/svelte/icons/x";
   import {
@@ -12,6 +15,7 @@
   import { formatVerdictLabel, verdictTone } from "#lib/utils/verdict-style.js";
   import { Badge } from "#lib/components/primitives/ui/badge/index.js";
   import MarkdownRenderer from "#lib/components/primitives/layout/MarkdownRenderer.svelte";
+  import FilterTabs from "#lib/components/primitives/visual/FilterTabs.svelte";
 
   interface Props {
     runCases: SubmissionRunCase[];
@@ -45,23 +49,21 @@
 
   const uid = $props.id();
 
-  function onBottomTabKeydown(e: KeyboardEvent) {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
-    e.preventDefault();
-    const target: "testcase" | "result" =
-      e.key === "Home"
-        ? "testcase"
-        : e.key === "End"
-          ? "result"
-          : tab === "testcase"
-            ? "result"
-            : "testcase";
-    ontabchange(target);
-    document.getElementById(`${uid}-btab-${target}`)?.focus();
-  }
-
   let selectedCase = $state(0);
   let selectedResultCase = $state(0);
+
+  function onResultCaseKeydown(e: KeyboardEvent, count: number) {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const target =
+      e.key === "Home"
+        ? 0
+        : e.key === "End"
+          ? count - 1
+          : (selectedResultCase + (e.key === "ArrowRight" ? 1 : count - 1)) % count;
+    selectedResultCase = target;
+    document.getElementById(`${uid}-rcase-${target}`)?.focus();
+  }
 
   $effect(() => {
     void runResult;
@@ -80,42 +82,19 @@
 </script>
 
 <div class="flex h-full flex-col">
-  <div class="flex items-center border-b border-border-subtle px-2">
-    <div role="tablist" aria-label={m.editor_bottomTabsLabel()} class="flex items-center">
-      <button
-        id={`${uid}-btab-testcase`}
-        role="tab"
-        aria-selected={tab === "testcase"}
-        aria-controls={`${uid}-bpanel`}
-        tabindex={tab === "testcase" ? 0 : -1}
-        class="px-3 py-2 text-caption font-medium transition-[color,border-color] duration-fast ease-out-soft {tab ===
-        'testcase'
-          ? 'border-b-2 border-foreground text-foreground'
-          : 'text-muted-foreground hover:text-foreground'}"
-        onclick={() => ontabchange("testcase")}
-        onkeydown={onBottomTabKeydown}
-        type="button"
-      >
-        {m.editor_testcase()}
-      </button>
-      <button
-        id={`${uid}-btab-result`}
-        role="tab"
-        aria-selected={tab === "result"}
-        aria-controls={`${uid}-bpanel`}
-        tabindex={tab === "result" ? 0 : -1}
-        class="px-3 py-2 text-caption font-medium transition-[color,border-color] duration-fast ease-out-soft {tab ===
-        'result'
-          ? 'border-b-2 border-foreground text-foreground'
-          : 'text-muted-foreground hover:text-foreground'}"
-        onclick={() => ontabchange("result")}
-        onkeydown={onBottomTabKeydown}
-        type="button"
-      >
-        {m.editor_testResult()}
-      </button>
-    </div>
-  </div>
+  <FilterTabs
+    class="px-2"
+    size="dense"
+    tabs={[
+      { key: "testcase", label: m.editor_testcase() },
+      { key: "result", label: m.editor_testResult() },
+    ]}
+    value={tab}
+    label={m.editor_bottomTabsLabel()}
+    idPrefix={`${uid}-btab`}
+    panelId={`${uid}-bpanel`}
+    onSelect={ontabchange}
+  />
 
   <div
     id={`${uid}-bpanel`}
@@ -156,34 +135,46 @@
                   {m.editor_case({ index: index + 1 })}
                 </button>
                 {#if runCases.length > 1}
-                  <button
-                    class="inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-transparent text-muted-foreground transition-[color,border-color] duration-fast ease-out-soft hover:border-destructive/40 hover:bg-transparent hover:text-destructive"
-                    type="button"
-                    aria-label={m.editor_removeCase({ index: index + 1 })}
-                    title={m.editor_removeCase({ index: index + 1 })}
+                  <Tooltip
+                    content={m.editor_removeCase({ index: index + 1 })}
                     onclick={() => {
                       runCases = runCases.filter((_, i) => i !== index);
                       selectedCase = Math.min(selectedCase, runCases.length - 1);
                     }}
                   >
-                    <X aria-hidden="true" class="size-3.5" />
-                  </button>
+                    {#snippet child({ props })}
+                      <button
+                        {...props}
+                        class="inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-transparent text-muted-foreground transition-[color,border-color] duration-fast ease-out-soft hover:border-destructive/40 hover:bg-transparent hover:text-destructive"
+                        type="button"
+                        aria-label={m.editor_removeCase({ index: index + 1 })}
+                      >
+                        <X aria-hidden="true" class="size-3.5" />
+                      </button>
+                    {/snippet}
+                  </Tooltip>
                 {/if}
               </div>
             {/each}
-            <button
-              class="inline-flex size-7 items-center justify-center rounded bg-transparent text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-foreground"
-              aria-label={m.editor_testcase()}
-              title={m.editor_testcase()}
-              disabled={runCases.length >= MAX_RUN_CASES}
+            <Tooltip
+              content={m.editor_testcase()}
               onclick={() => {
                 runCases = [...runCases, { input: "" }];
                 selectedCase = runCases.length - 1;
               }}
-              type="button"
             >
-              <Plus aria-hidden="true" class="size-4" />
-            </button>
+              {#snippet child({ props })}
+                <button
+                  {...props}
+                  class="inline-flex size-7 items-center justify-center rounded bg-transparent text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-foreground"
+                  aria-label={m.editor_testcase()}
+                  disabled={runCases.length >= MAX_RUN_CASES}
+                  type="button"
+                >
+                  <Plus aria-hidden="true" class="size-4" />
+                </button>
+              {/snippet}
+            </Tooltip>
           </div>
 
           <div class="mt-3">
@@ -266,31 +257,52 @@
             </div>
 
             {#if runResult.caseResults && runResult.caseResults.length > 0}
-              <div class="mt-3 flex items-center gap-1">
+              <div
+                class="mt-3 flex items-center gap-1"
+                role="tablist"
+                aria-label={m.editor_testResult()}
+              >
                 {#each runResult.caseResults as cr, index (`rc-${index}`)}
                   <button
+                    id={`${uid}-rcase-${index}`}
                     class="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-caption font-medium transition-[background-color,color] duration-fast ease-out-soft {selectedResultCase ===
                     index
                       ? 'bg-muted text-foreground'
                       : 'text-muted-foreground hover:text-foreground'}"
+                    role="tab"
+                    aria-selected={selectedResultCase === index}
+                    aria-controls={`${uid}-rcase-panel`}
+                    tabindex={selectedResultCase === index ? 0 : -1}
                     onclick={() => (selectedResultCase = index)}
+                    onkeydown={(e) =>
+                      onResultCaseKeydown(e, runResult?.caseResults?.length ?? 1)}
                     type="button"
                   >
                     {#if cr.executionOnly}
-                      <span class="text-muted-foreground" title={m.editor_executed()}>
-                        {"\u25CB"}
-                      </span>
+                      <Circle class="size-3.5 text-muted-foreground" aria-hidden="true" />
+                      <span class="sr-only">{m.editor_executed()}</span>
+                    {:else if cr.verdict === "AC"}
+                      <Check class="size-3.5 {verdictTone(cr.verdict)}" aria-hidden="true" />
+                      <span class="sr-only">{formatVerdictLabel(cr.verdict)}</span>
                     {:else}
-                      <span class={cr.verdict === "AC" ? "text-success" : "text-destructive"}>
-                        {cr.verdict === "AC" ? "\u2714" : "\u2718"}
-                      </span>
+                      <X class="size-3.5 {verdictTone(cr.verdict)}" aria-hidden="true" />
                     {/if}
                     {m.editor_case({ index: index + 1 })}
+                    {#if !cr.executionOnly && cr.verdict !== "AC"}
+                      <span class="font-semibold {verdictTone(cr.verdict)}">
+                        {formatVerdictLabel(cr.verdict)}
+                      </span>
+                    {/if}
                   </button>
                 {/each}
               </div>
 
-              <div class="mt-3 space-y-3">
+              <div
+                id={`${uid}-rcase-panel`}
+                role="tabpanel"
+                aria-labelledby={`${uid}-rcase-${selectedResultCase}`}
+                class="mt-3 space-y-3"
+              >
                 {#if selectedCaseResult?.executionOnly}
                   <p class="text-caption text-muted-foreground">{m.editor_executedNote()}</p>
                 {:else if selectedCaseResult?.judged && selectedCaseResult.verdict === "SE"}
