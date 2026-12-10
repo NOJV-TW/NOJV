@@ -109,7 +109,7 @@ and unlink requests resolve the current user's account row before calling its AP
 
 ### WEB-10 Course-scoped resources answer 403 to non-members and 404 to members who cannot see them
 
-**Decided:** 2026-12 · **Source:** [#703](https://github.com/NOJV-TW/NOJV/pull/703) (codebase audit API-08), this PR
+**Decided:** 2026-12 · **Source:** [#703](https://github.com/NOJV-TW/NOJV/pull/703) (codebase audit API-08), [#704](https://github.com/NOJV-TW/NOJV/pull/704)
 
 An authenticated user who is not an active member of the owning course gets 403 ("You are not a member of this course.") for the course and for everything under it: assignments, exams, code drafts in an assignment or exam context, clarifications of an assignment or exam, plagiarism reports, sources, flags and pair pages of an assignment or exam, and the context submission history and export. This holds in the API and in page loads. A course member gets 404 for a resource that is missing or not visible to them, such as a draft assignment or exam or another student's private clarification, and keeps the existing staff-only 403 where only staff may act. One person may legitimately hold several accounts (accounts are never merged, SEC-02 in security.md), so a user signed in with the wrong account must be told they are not a member rather than that the link is broken. Resource IDs are unguessable cuids, so the 403 discloses nothing useful.
 
