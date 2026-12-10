@@ -53,6 +53,7 @@ spec:
       annotations:
         checksum/config: {{ include "nojv.prometheusCloudConfig" . | sha256sum }}
     spec:
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 65534
