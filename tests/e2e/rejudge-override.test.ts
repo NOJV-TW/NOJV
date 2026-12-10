@@ -7,7 +7,8 @@ const PROBLEM_ID = "problem_warmup-sum";
 
 test.describe("Rejudge API", () => {
   test("rejects unauthenticated callers", async ({ page }) => {
-    const res = await page.request.post(`/api/submissions/sub-doesnt-exist/rejudge`, {
+    const res = await page.request.post(`/api/rejudges`, {
+      data: { submissionId: "sub-doesnt-exist" },
       headers: apiWriteHeaders,
     });
     expect(res.status()).toBe(401);
@@ -27,7 +28,8 @@ test.describe("Rejudge API", () => {
   test("single mode returns 404 for an unknown submission", async ({ browser }) => {
     const context = await browser.newContext({ storageState: teacherAuth });
     const page = await context.newPage();
-    const res = await page.request.post(`/api/submissions/submission-doesnt-exist/rejudge`, {
+    const res = await page.request.post(`/api/rejudges`, {
+      data: { submissionId: "submission-doesnt-exist" },
       headers: apiWriteHeaders,
     });
     expect(res.status()).toBe(404);
@@ -40,7 +42,7 @@ test.describe("Rejudge API", () => {
     const res = await page.request.post(`/api/rejudges`, {
       data: {
         problemId: PROBLEM_ID,
-        assessmentId: HW1_ID,
+        assignmentId: HW1_ID,
       },
       headers: apiWriteHeaders,
     });
@@ -52,14 +54,14 @@ test.describe("Rejudge API", () => {
 
 test.describe("Score override API", () => {
   test("rejects unauthenticated GET", async ({ page }) => {
-    const res = await page.request.get(`/api/overrides?type=assignment&assignmentId=${HW1_ID}`);
+    const res = await page.request.get(`/api/overrides?assignmentId=${HW1_ID}`);
     expect(res.status()).toBe(401);
   });
 
   test("rejects students on GET", async ({ browser }) => {
     const context = await browser.newContext({ storageState: studentAuth });
     const page = await context.newPage();
-    const res = await page.request.get(`/api/overrides?type=assignment&assignmentId=${HW1_ID}`);
+    const res = await page.request.get(`/api/overrides?assignmentId=${HW1_ID}`);
     expect(res.status()).toBe(403);
     await context.close();
   });
@@ -67,7 +69,7 @@ test.describe("Score override API", () => {
   test("teacher can list overrides for a managed assignment", async ({ browser }) => {
     const context = await browser.newContext({ storageState: teacherAuth });
     const page = await context.newPage();
-    const res = await page.request.get(`/api/overrides?type=assignment&assignmentId=${HW1_ID}`);
+    const res = await page.request.get(`/api/overrides?assignmentId=${HW1_ID}`);
     expect(res.ok()).toBe(true);
     const body = await res.json();
     expect(Array.isArray(body.items)).toBe(true);
@@ -77,7 +79,7 @@ test.describe("Score override API", () => {
   test("admin can list overrides", async ({ browser }) => {
     const context = await browser.newContext({ storageState: adminAuth });
     const page = await context.newPage();
-    const res = await page.request.get(`/api/overrides?type=assignment&assignmentId=${HW1_ID}`);
+    const res = await page.request.get(`/api/overrides?assignmentId=${HW1_ID}`);
     expect(res.ok()).toBe(true);
     await context.close();
   });

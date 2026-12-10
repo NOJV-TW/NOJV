@@ -27,7 +27,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("#lib/services/submission-tracker.js", () => ({
   watchSubmissionStates: mocks.watch,
   isNewerSubmission: () => true,
-  submissionRead: mocks.read,
+  readSignal: (signal: AbortSignal) => signal,
   onSubmissionRefresh(callback: (signal: AbortSignal) => Promise<void>) {
     const controller = new AbortController();
     mocks.callbacks.add(callback);
@@ -38,6 +38,14 @@ vi.mock("#lib/services/submission-tracker.js", () => ({
       controller.abort();
       mocks.callbacks.delete(callback);
     };
+  },
+}));
+vi.mock("#lib/services/api.js", () => ({
+  api: {
+    submissions: {
+      history: (query: Record<string, string>) =>
+        mocks.read(`/api/submissions/history?${new URLSearchParams(query)}`),
+    },
   },
 }));
 vi.mock("$app/navigation", () => ({
@@ -117,7 +125,7 @@ describe("LiveSubmissionsFeed", () => {
     document.body.append(target);
     const component = mount(LiveSubmissionsFeed, {
       target,
-      props: { rows, refreshUrl: "/api/submissions?context=assignment&id=assignment_1" },
+      props: { rows, scope: { context: "assignment", id: "assignment_1" } },
     });
     await vi.waitFor(() => {
       const query = new URL(mocks.read.mock.lastCall?.[0], "http://localhost").searchParams;
@@ -143,7 +151,7 @@ describe("LiveSubmissionsFeed", () => {
     document.body.append(target);
     const component = mount(LiveSubmissionsFeed, {
       target,
-      props: { rows, refreshUrl: "/api/submissions?context=assignment&id=a1" },
+      props: { rows, scope: { context: "assignment", id: "a1" } },
     });
     const row = target.querySelector<HTMLTableRowElement>("tbody tr");
 
@@ -172,7 +180,7 @@ describe("LiveSubmissionsFeed", () => {
       target,
       props: {
         rows,
-        refreshUrl: "/api/submissions?context=assignment&id=a1",
+        scope: { context: "assignment", id: "a1" },
       },
     });
     for (const label of ["Verdict", "Language", "Problem"]) {
@@ -280,7 +288,7 @@ describe("LiveSubmissionsFeed", () => {
     document.body.append(target);
     const component = mount(LiveSubmissionsFeed, {
       target,
-      props: { rows, refreshUrl: "/api/submissions?context=assignment&id=a1" },
+      props: { rows, scope: { context: "assignment", id: "a1" } },
     });
     const lastQuery = () =>
       new URL(mocks.read.mock.lastCall?.[0], "http://localhost").searchParams;
@@ -342,7 +350,7 @@ describe("LiveSubmissionsFeed", () => {
     document.body.append(target);
     const component = mount(LiveSubmissionsFeed, {
       target,
-      props: { rows, refreshUrl: "/api/submissions?context=assignment&id=a1" },
+      props: { rows, scope: { context: "assignment", id: "a1" } },
     });
     const lastQuery = () =>
       new URL(mocks.read.mock.lastCall?.[0], "http://localhost").searchParams;
@@ -373,7 +381,7 @@ describe("LiveSubmissionsFeed", () => {
     document.body.append(target);
     const component = mount(LiveSubmissionsFeed, {
       target,
-      props: { rows, refreshUrl: "/api/submissions?context=assignment&id=a1" },
+      props: { rows, scope: { context: "assignment", id: "a1" } },
     });
     await tick();
     await vi.waitFor(() => expect(mocks.watch).toHaveBeenCalledTimes(2));

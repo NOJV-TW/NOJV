@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { GET } from "../../../apps/web/src/routes/docs/+server";
+import { GET } from "../../../apps/web/src/routes/docs/api/+server";
 
 describe("API docs theme integration", () => {
   it("serves the shared theme bridge and light card overrides", async () => {

@@ -98,7 +98,7 @@ test("a verified passkey assertion unlocks only its new session", async ({ brows
       `Passkey verification failed with HTTP ${String(verificationResponse.status())}: ${await verificationResponse.text()}`,
     );
   }
-  await page.waitForURL(/\/account\/api-tokens$/, { timeout: 15000 });
+  await page.waitForURL(/\/account\/cli$/, { timeout: 15000 });
   const newSessionId = await sessionId(page);
   expect(newSessionId).not.toBe(oldSessionId);
   await expect
@@ -107,8 +107,8 @@ test("a verified passkey assertion unlocks only its new session", async ({ brows
 
   const otherSessionId = await sessionId(otherPage);
   expect(await getTestRedis().get(`nojv:apitoken:stepup:${otherSessionId}`)).toBeNull();
-  await otherPage.goto("/account/api-tokens");
-  await expect(otherPage).toHaveURL(/\/account\/api-tokens\/verify$/);
+  await otherPage.goto("/account/cli");
+  await expect(otherPage).toHaveURL(/\/account\/cli\/verify$/);
 
   await steppedUpContext.close();
   await otherContext.close();

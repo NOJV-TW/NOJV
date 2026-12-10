@@ -20,7 +20,7 @@ const sourceFileSchema = z.object({
   content: z.string().max(MAX_SUBMISSION_SOURCE_FILE_CHARS),
 });
 
-const sourceFilesSchema = z
+export const sourceFilesSchema = z
   .array(sourceFileSchema)
   .max(MAX_SUBMISSION_SOURCE_FILES)
   .superRefine((files, ctx) => {

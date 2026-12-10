@@ -23,15 +23,6 @@ const browserLocalLanguages = [
 ] as const;
 
 export const platformRoles = ["admin", "teacher", "student"] as const;
-export const apiTokenScopes = [
-  "profile:read",
-  "problems:read",
-  "submissions:read",
-  "submissions:write",
-  "contests:read",
-  "assignments:read",
-  "admin:read",
-] as const;
 const problemDifficulties = ["easy", "medium", "hard"] as const;
 const problemVisibilities = ["public", "private"] as const;
 const problemStatuses = ["draft", "published"] as const;
@@ -106,7 +97,6 @@ export function isSubmissionPending(status: string): boolean {
 export const DEFAULT_LOCALE = "zh-TW";
 
 const platformRoleSchema = z.enum(platformRoles);
-export const apiTokenScopeSchema = z.enum(apiTokenScopes);
 export const problemDifficultySchema = z.enum(problemDifficulties);
 export const problemVisibilitySchema = z.enum(problemVisibilities);
 export const problemStatusSchema = z.enum(problemStatuses);
@@ -141,7 +131,6 @@ export type Language = z.infer<typeof languageSchema>;
 export type BrowserLocalLanguage = z.infer<typeof browserLocalLanguageSchema>;
 export type ScoreboardMode = z.infer<typeof scoreboardModeSchema>;
 export type PlatformRole = z.infer<typeof platformRoleSchema>;
-export type ApiTokenScope = z.infer<typeof apiTokenScopeSchema>;
 export type ProblemVisibility = z.infer<typeof problemVisibilitySchema>;
 export type ProblemStatus = z.infer<typeof problemStatusSchema>;
 export type ContestScoringMode = z.infer<typeof contestScoringModeSchema>;

@@ -1,7 +1,9 @@
 import { z } from "zod";
 
+export const plagiarismContextTypeSchema = z.enum(["assessment", "exam", "contest"]);
+
 export const plagiarismFlagCreateSchema = z.object({
-  contextType: z.enum(["assessment", "exam", "contest"]),
+  contextType: plagiarismContextTypeSchema,
   contextId: z.string().min(1),
   problemId: z.string().min(1),
   userAId: z.string().min(1),

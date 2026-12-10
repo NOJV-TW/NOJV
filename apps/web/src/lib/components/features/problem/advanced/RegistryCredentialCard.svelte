@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { deserialize } from "$app/forms";
   import { refreshAll } from "$app/navigation";
   import { m } from "#lib/paraglide/messages.js";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import ConfirmDialog from "#lib/components/primitives/ui/ConfirmDialog.svelte";
   import CopyButton from "#lib/components/primitives/ui/CopyButton.svelte";
   import { toasts } from "#lib/stores/toast.js";
+  import { submitFormAction } from "#lib/utils/actions.js";
   import { formatDateTime } from "#lib/utils/datetime.js";
 
   interface Props {
@@ -26,27 +26,14 @@
   async function generate() {
     generating = true;
     try {
-      const res = await fetch("?/generateRegistryCredential", {
-        method: "POST",
-        body: new FormData(),
-      });
-      const result = deserialize(await res.text());
-      if (
-        result.type === "success" &&
-        typeof result.data?.username === "string" &&
-        typeof result.data?.password === "string"
-      ) {
-        issued = { username: result.data.username, password: result.data.password };
-        await refreshAll();
-      } else if (result.type === "failure") {
-        toasts.error(
-          typeof result.data?.error === "string" ? result.data.error : m.error_unexpected(),
-        );
-      } else {
-        toasts.error(m.error_unexpected());
+      const { username, password } = await submitFormAction("?/generateRegistryCredential");
+      if (typeof username !== "string" || typeof password !== "string") {
+        throw new Error(m.error_unexpected());
       }
-    } catch {
-      toasts.error(m.error_unexpected());
+      issued = { username, password };
+      await refreshAll();
+    } catch (error) {
+      toasts.error(error instanceof Error ? error.message : m.error_unexpected());
     } finally {
       generating = false;
     }

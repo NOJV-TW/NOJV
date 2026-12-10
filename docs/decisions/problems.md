@@ -65,7 +65,7 @@ Editors upload a file or explicitly import an external URL via `POST /api/proble
 - Rule: the inventory and the dependent search read every Markdown field that takes problem image uploads: the statement fields, testcase-set and workspace-file descriptions, and sample explanations. Add a field to both before enabling upload on it.
 - Rule: user content images have a 50 MiB combined budget. Avatars are WebP, at most 1 MiB, with one current version and at most one replacement awaiting cleanup.
 - Rejected: unlimited image uploads; charging the first reader for a permanent external-image cache; deleting existing content just to satisfy the new budget.
-- Code: `packages/storage/src/images.ts`, `apps/web/src/routes/api/problems/[id]/images/+server.ts`
+- Code: `packages/storage/src/images.ts`, `apps/web/src/lib/server/api/router/problems.ts`
 
 ### PRB-06 Author uploads have a per-problem budget and safe bundle import
 
@@ -120,7 +120,7 @@ Every problem has one personal owner (`authorId`, `ON DELETE RESTRICT`). `Course
 
 - Rejected: course-owned problems; a generic ACL, per-problem collaborator lists or library roles; fork synchronization, merge or pending-review systems; auto-reassigning owners.
 - Rule: authorization uses separate can-read, can-edit, owner-only management and target-course-usable checks; co-edit never grants sharing, self-fork, visibility or consent changes, bundle export or deletion. Pending roster rows grant nothing.
-- Rule: the testcase ZIP download (`GET /api/problems/[id]/testcases/download`) follows content read access like single-testcase reads, so it includes staff of an archived course that shares the problem; it is not bundle export, which stays owner/admin-only.
+- Rule: the testcase ZIP download (`GET /api/problems/{id}/testcase-archive`) follows content read access like single-testcase reads, so it includes staff of an archived course that shares the problem; it is not bundle export, which stays owner/admin-only.
 - Rule: content mutations recheck the actor inside the transaction, locking Course, CourseMembership, CourseProblem before Problem; fork + library + activity writes commit atomically, and storage-reference accounting stays consistent on rollback.
 - Rule: `resolveActivityProblems` keeps existing DB references (never client-claimed IDs), never re-forks an actor-owned problem, and reuses existing private copies.
 - Rule: unsharing is refused while activities reference the problem; account deletion requires explicit ownership handover.
@@ -249,7 +249,8 @@ Tracking belongs to the authenticated session (SSE wakeups, 5 s visible polling 
 
 In every context (practice, assignment, exam, contest, virtual) a user's non-sample submission to a problem must come at least `max(activity submitCooldownSec, SUBMIT_COOLDOWN_MIN_SEC)` seconds after their previous one to the same problem in the same context; assignments, practice and virtual contests use the platform minimum alone. One env value is both the platform cooldown and the minimum for exam and contest settings, so teachers and students learn one rule: "wait N seconds before resubmitting this problem". Test never creates a submission and is exempt (JDG-15). The Data Structures exams of 2026-10 had 29–58% of submissions within 60 s of the same student's previous one on the same problem.
 
-- Rejected: a platform floor across all problems (the first 2026-10-05 draft; a second cooldown scope would mean two rules and two settings); capping each student's concurrently queued submissions (students cannot tell why they are blocked); a Redis cooldown key (DAT-10); answering 429 (clients already key on `code: "submit_cooldown"` with 403); relaxing the cooldown near an exam's end.
+- Rejected: a platform floor across all problems (the first 2026-10-05 draft; a second cooldown scope would mean two rules and two settings); capping each student's concurrently queued submissions (students cannot tell why they are blocked); a Redis cooldown key (DAT-10); relaxing the cooldown near an exam's end; answering 403 (the original choice, replaced when the API contract moved every rate limit to `429` with `Retry-After`, ENG-05; the `code` stays `submit_cooldown`).
+- Rule: a refused submission answers `429` with `Retry-After` and `code: "submit_cooldown"`.
 - Rule: the server enforces the maximum at submit time; form `min` attributes and the settings display only help teachers. A one-time migration raised stored exam and contest settings below 30 to 30.
 - Rule: sample-only runs, reference solutions and `system_error` submissions neither wait nor count; other contexts never count.
 - Rule: the 202 response carries `cooldownSec` so clients count down without a rejected request.

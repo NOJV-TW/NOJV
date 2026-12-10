@@ -117,10 +117,10 @@ describe("RejudgeDialog progress", () => {
   });
   it("recovers a queued workflow after the dialog is closed and reopened without starting another job", async () => {
     let progress = { status: "queued", completed: 0, total: 5 };
-    mocks.fetch.mockImplementation(async (url: string, init?: RequestInit) => {
-      expect(init?.method).not.toBe("POST");
+    mocks.fetch.mockImplementation(async (request: Request) => {
+      expect(request.method).not.toBe("POST");
       return Response.json(
-        url.startsWith("/api/rejudges?")
+        new URL(request.url).pathname === "/api/rejudges"
           ? { items: [{ workflowId: "existing", ...progress }] }
           : progress,
       );

@@ -69,6 +69,8 @@ export {
   listActiveRejudges,
   recoverSystemErrorSubmissions,
   REJUDGE_DISPATCH_WORK_KIND,
+  startRejudge,
+  type RejudgeRequest,
 } from "./rejudge-control";
 
 export * from "./judge-execution";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { csvEscape } from "#lib/utils/download.js";
+import { csvEscape } from "@nojv/core";
 
 describe("csvEscape", () => {
   it("quotes separators and doubles embedded quotes", () => {

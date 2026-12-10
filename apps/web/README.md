@@ -5,7 +5,7 @@
 ## 職責
 
 - 渲染所有頁面（題目、提交、課程、作業、考試、比賽、儀表板、後台）
-- 提供 `/api/**` server endpoints 與 OpenAPI 文件（`/docs`、`/docs/internal`）
+- 提供 `/api/**`（`@nojv/core/api` oRPC 契約，`src/lib/server/api/`）、CLI 指南 `/docs` 與內部 API 參考 `/docs/api`
 - 處理認證、表單驗證、檔案上傳、SSE 等 framework 接面
 - 業務邏輯委派給 `@nojv/application`，本身只做 presentation 與 transport
 - **不負責**：業務規則、直接呼叫 Prisma（`@nojv/db` 只用於 `src/lib/auth.server.ts` 的 Better Auth adapter）、定義 workflow、執行 sandbox
@@ -14,7 +14,7 @@
 
 - `src/hooks.server.ts` — request pipeline；`#lib/server/otel.js` 的 import 必須維持第一行
 - `src/lib/auth.server.ts` — Better Auth 設定與 Prisma adapter
-- `src/lib/server/` — server-only 的 auth、transport wrappers、OpenAPI、storage、registry adapters
+- `src/lib/server/` — server-only 的 auth、`api/`（oRPC handler 與 router）、storage、registry adapters
 - `src/lib/server/domain-orchestration.ts` — 啟動時把 application orchestration port 綁到 `@nojv/temporal`
 - `src/lib/components/features/<domain>/` — 領域 UI；`primitives/` 保持與領域無關
 - `src/routes/(app)/**` 需登入頁面、`(auth)/**` 登入流程、`(public)/**` 公開頁面、`api/**` endpoints

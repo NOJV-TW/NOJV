@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import * as submissionHistoryRoute from "../../../apps/web/src/routes/api/submissions/+server";
+import * as submissionHistoryRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
 import {
   createTestContest,
   createTestProblem,
@@ -28,7 +28,7 @@ vi.mock("#lib/auth.server.js", () => ({
   }),
 }));
 
-describe("GET /api/submissions?context=contest", () => {
+describe("GET /api/submissions/history?context=contest", () => {
   it("serves the contest's submission history to its organizer and refuses everyone else", async () => {
     const organizer = await createTestUser();
     const student = await createTestUser();
@@ -43,7 +43,7 @@ describe("GET /api/submissions?context=contest", () => {
 
     const read = (user: typeof organizer) =>
       callRoute({
-        path: `/api/submissions?${new URLSearchParams({ context: "contest", id: contest.id })}`,
+        path: `/api/submissions/history?${new URLSearchParams({ context: "contest", id: contest.id })}`,
         module: submissionHistoryRoute,
         user,
       });
@@ -82,7 +82,7 @@ describe("GET /api/submissions?context=contest", () => {
     }
     const read = (params: Record<string, string>) =>
       callRoute({
-        path: `/api/submissions?${new URLSearchParams({ context: "contest", id: contest.id, ...params })}`,
+        path: `/api/submissions/history?${new URLSearchParams({ context: "contest", id: contest.id, ...params })}`,
         module: submissionHistoryRoute,
         user: organizer,
       });

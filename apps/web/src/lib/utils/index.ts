@@ -1,4 +1,4 @@
-export const USERNAME_INPUT_PATTERN = "[a-z0-9._-]{3,64}";
+export const USERNAME_INPUT_PATTERN = "[a-z0-9._\\-]{3,64}";
 const usernamePattern = /^[a-z0-9._-]{3,64}$/;
 
 export function isValidUsername(value: string): boolean {

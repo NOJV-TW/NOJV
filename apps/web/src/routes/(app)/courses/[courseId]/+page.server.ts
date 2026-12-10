@@ -1,6 +1,6 @@
 import { localDateTimeToIso } from "#lib/utils/datetime-form.js";
 import { fail } from "@sveltejs/kit";
-import { announcementDomain, assertCourseManager, courseDomain } from "@nojv/application";
+import { courseDomain } from "@nojv/application";
 
 import type { Actions, PageServerLoad, PageServerLoadEvent } from "./$types";
 import { requireAuth } from "#lib/server/auth.js";
@@ -12,14 +12,11 @@ const {
   listRecentAnnouncementsForCourse,
   listAssignmentOverviewForCourse,
   listExamOverviewForCourse,
+  createCourseAnnouncement,
+  updateCourseAnnouncement,
+  toggleCourseAnnouncementPin,
+  deleteCourseAnnouncement,
 } = courseDomain;
-const {
-  createAnnouncement,
-  updateAnnouncement,
-  deleteAnnouncement,
-  toggleAnnouncementPin,
-  getAnnouncementById,
-} = announcementDomain;
 
 const ANNOUNCEMENT_LIMIT = 5;
 const ASSESSMENT_LIMIT = 3;
@@ -68,100 +65,54 @@ function readExpiresAt(formData: FormData): Date | null {
   return iso ? new Date(iso) : null;
 }
 
+function readAnnouncement(formData: FormData) {
+  const title = readString(formData, "title");
+  const content = readString(formData, "content");
+  if (!title || !content) return null;
+  return {
+    title,
+    content,
+    pinned: readCheckbox(formData, "pinned"),
+    expiresAt: readExpiresAt(formData),
+  };
+}
+
 export const actions = {
   createAnnouncement: withAction(async (event) => {
     const actor = requireAuth(event);
-    const courseId = event.params.courseId;
-
-    await assertCourseManager(actor, courseId);
-
-    const formData = await event.request.formData();
-    const title = readString(formData, "title");
-    const content = readString(formData, "content");
-    if (!title || !content) {
+    const announcement = readAnnouncement(await event.request.formData());
+    if (!announcement) {
       return fail(400, { error: "Title and content are required." });
     }
-
-    await createAnnouncement({
-      title,
-      content,
-      pinned: readCheckbox(formData, "pinned"),
-      published: true,
-      audience: "all",
-      expiresAt: readExpiresAt(formData),
-      courseId,
-      createdByUserId: actor.userId,
-    });
-
+    await createCourseAnnouncement(actor, event.params.courseId, announcement);
     return { success: true };
   }),
 
   updateAnnouncement: withAction(async (event) => {
     const actor = requireAuth(event);
-    const courseId = event.params.courseId;
-
-    await assertCourseManager(actor, courseId);
-
     const formData = await event.request.formData();
     const id = readString(formData, "id");
-    const title = readString(formData, "title");
-    const content = readString(formData, "content");
-    if (!id || !title || !content) {
+    const announcement = readAnnouncement(formData);
+    if (!id || !announcement) {
       return fail(400, { error: "ID, title, and content are required." });
     }
-
-    const existing = await getAnnouncementById(id);
-    if (existing?.courseId !== courseId) {
-      return fail(404, { error: "Announcement not found in this course." });
-    }
-
-    await updateAnnouncement(id, {
-      title,
-      content,
-      pinned: readCheckbox(formData, "pinned"),
-      published: true,
-      audience: "all",
-      expiresAt: readExpiresAt(formData),
-    });
-
+    await updateCourseAnnouncement(actor, event.params.courseId, id, announcement);
     return { success: true };
   }),
 
   togglePinAnnouncement: withAction(async (event) => {
     const actor = requireAuth(event);
-    const courseId = event.params.courseId;
-
-    await assertCourseManager(actor, courseId);
-
     const id = readString(await event.request.formData(), "id");
     if (!id) return fail(400, { error: "ID is required." });
-
-    const existing = await getAnnouncementById(id);
-    if (existing?.courseId !== courseId) {
-      return fail(404, { error: "Announcement not found in this course." });
-    }
-
-    await toggleAnnouncementPin(id);
-
+    await toggleCourseAnnouncementPin(actor, event.params.courseId, id);
     return { success: true };
   }),
 
   deleteAnnouncement: withAction(async (event) => {
     const actor = requireAuth(event);
-    const courseId = event.params.courseId;
-
-    await assertCourseManager(actor, courseId);
-
     const id = readString(await event.request.formData(), "id");
     if (!id) return fail(400, { error: "ID is required." });
-
-    const existing = await getAnnouncementById(id);
-    if (existing?.courseId !== courseId) {
-      return fail(404, { error: "Announcement not found in this course." });
-    }
-
-    await deleteAnnouncement(id);
-
+    await deleteCourseAnnouncement(actor, event.params.courseId, id);
     return { success: true };
   }),
 } satisfies Actions;

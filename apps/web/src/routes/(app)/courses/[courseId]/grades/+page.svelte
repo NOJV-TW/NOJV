@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { csvEscape, downloadBlob } from "#lib/utils/download.js";
+  import { downloadBlob } from "#lib/utils/download.js";
   import { Download } from "@lucide/svelte";
+  import { buildGradebookCsv } from "@nojv/core";
   import { m } from "#lib/paraglide/messages.js";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import PageContainer from "#lib/components/primitives/layout/PageContainer.svelte";
@@ -66,35 +67,13 @@
   }
 
   function exportCsv() {
-    const contextRow = [m.courseGradebook_student(), ""];
-    const problemRow = ["", ""];
-    const maxRow = [m.courseGradebook_maxScoreLabel(), ""];
-    for (const column of gradebook.columns) {
-      for (const [index, problem] of column.problems.entries()) {
-        contextRow.push(index === 0 ? column.contextTitle : "");
-        problemRow.push(m.courseGradebook_problemOrdinal({ n: problem.ordinal }));
-        maxRow.push(String(problem.maxScore));
-      }
-    }
-    contextRow.push(m.courseGradebook_total());
-    problemRow.push("");
-    maxRow.push(String(gradebook.maxTotal));
-
-    const lines = [contextRow, problemRow, maxRow].map((r) => r.map(csvEscape).join(","));
-    for (const row of gradebook.rows) {
-      const cells = gradebook.columns.flatMap((column) =>
-        column.problems.map(
-          (p) =>
-            cellScore(row, cellKey(column.contextType, column.contextId, p.problemId)) ?? "",
-        ),
-      );
-      lines.push([row.name, row.username ?? "", ...cells, row.total].map(csvEscape).join(","));
-    }
-    downloadBlob(
-      [lines.join("\n")],
-      `course-${data.course.id}-grades.csv`,
-      "text/csv;charset=utf-8",
-    );
+    const csv = buildGradebookCsv(gradebook, {
+      student: m.courseGradebook_student(),
+      maxScore: m.courseGradebook_maxScoreLabel(),
+      total: m.courseGradebook_total(),
+      problem: (n) => m.courseGradebook_problemOrdinal({ n }),
+    });
+    downloadBlob([csv], `course-${data.course.id}-grades.csv`, "text/csv;charset=utf-8");
   }
 </script>
 

@@ -232,7 +232,9 @@ export async function assertCanSubmitToVirtualContest(
     throw new NotFoundError("Virtual contest not found.");
   }
   if (now >= virtual.endsAt) {
-    throw new ForbiddenError("Your virtual contest timer has ended.");
+    throw new ForbiddenError("Your virtual contest timer has ended.", {
+      code: "window_closed",
+    });
   }
 
   const contest = await contestRepo.findDetailById(virtual.contestId);

@@ -3,14 +3,16 @@
   import LiveSubmissionsFeed from "#lib/components/features/coursework/LiveSubmissionsFeed.svelte";
   import type { ComponentProps } from "svelte";
   type FeedProps = ComponentProps<typeof LiveSubmissionsFeed>;
-  let { initialRows, initialUrl }: { initialRows: FeedProps["rows"]; initialUrl: string } =
-    $props();
+  let {
+    initialRows,
+    initialScope,
+  }: { initialRows: FeedProps["rows"]; initialScope: FeedProps["scope"] } = $props();
   let rows = $state(untrack(() => initialRows));
-  let refreshUrl = $state(untrack(() => initialUrl));
-  export function changeContext(url: string, next: FeedProps["rows"]) {
-    refreshUrl = url;
+  let scope = $state(untrack(() => initialScope));
+  export function changeContext(nextScope: FeedProps["scope"], next: FeedProps["rows"]) {
+    scope = nextScope;
     rows = next;
   }
 </script>
 
-<LiveSubmissionsFeed {rows} {refreshUrl} />
+<LiveSubmissionsFeed {rows} {scope} />

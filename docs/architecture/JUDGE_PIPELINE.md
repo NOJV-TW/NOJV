@@ -10,27 +10,28 @@ fixed **Standard Mode** (`standard` / `checker` / `interactive`, JDG-01) or
 
 ## Key code
 
-| Area                                              | Path                                                                                                                                                                                            |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Durable workflow, cleanup workflow                | `apps/worker/src/workflows/durable-judge.ts`                                                                                                                                                    |
-| Stage / journal activities                        | `apps/worker/src/activities/judge-execution.ts`                                                                                                                                                 |
-| Pinned request, workspace merge, time factor      | `apps/worker/src/activities/judge-request.ts`, `judge.ts` (`mergeSandboxSources`)                                                                                                               |
-| Worker bootstrap, slots, queues                   | `apps/worker/src/worker-app.ts`, `apps/worker/src/judge-slot-supplier.ts`, `apps/worker/src/env.ts`                                                                                             |
-| Docker backend                                    | `apps/worker/src/sandbox/docker/` (`args.ts` is the hardened-args builder, JDG-19)                                                                                                              |
-| Kubernetes backend                                | `apps/worker/src/sandbox/kubernetes/` (standard, interactive, advanced executors; manifests; watch; cleanup)                                                                                    |
-| Shared plan, payloads, log parsing, result merge  | `apps/worker/src/sandbox/shared/`                                                                                                                                                               |
-| In-container runner and phases                    | `apps/sandbox-runner/src/` (`index.ts`, `judges/`, `payload-materializer.ts`)                                                                                                                   |
-| Execution helper                                  | `apps/sandbox-runner/native/nojv-exec.c`                                                                                                                                                        |
-| DOMjudge Python wrappers                          | `apps/sandbox-runner/assets/wrappers/`; browser Test copy `packages/core/src/judge/python-judge-wrappers.ts`                                                                                    |
-| Execution creation, state, stages, rejudge        | `packages/application/src/submission/judge-execution.ts`, `rejudge-control.ts`                                                                                                                  |
-| Dispatch gate, reconciliation                     | `packages/application/src/submission/judge-recovery.ts`, `sweep.ts`                                                                                                                             |
-| Scoring, adjustments                              | `packages/application/src/submission/scoring.ts`, `adjustments.ts`                                                                                                                              |
-| Priority key, stage size, states, limits          | `packages/core/src/judge-execution.ts`, `packages/core/src/sandbox.ts`                                                                                                                          |
-| Comparator, time factor, toolchain manifest       | `packages/core/src/judge/compare.ts`, `judge/time-factor.ts`, `judge-environment.json`                                                                                                          |
-| Schemas (`judgeConfig`, advanced, output, adjust) | `packages/core/src/schemas/judge-config.ts`, `advanced-mode.ts`, `sandbox-output.ts`, `assessment-adjustments.ts`                                                                               |
-| Dispatch API, task queues                         | `packages/temporal/src/dispatch.ts`, `task-queues.ts`                                                                                                                                           |
-| Browser Test                                      | `apps/web/src/lib/services/browser-local-run.ts`, `apps/web/src/lib/services/judge-program.ts`, `apps/web/src/lib/components/features/problem/editors/use-editor-run.svelte.ts`                 |
-| Judge program for Test                            | `packages/application/src/problem/judge-program.ts`, `apps/web/src/routes/api/problems/[id]/judge-program/+server.ts`, `packages/core/src/judge/test-judge-program.ts`, `test-judge-verdict.ts` |
+| Area                                              | Path                                                                                                                                                                                                                    |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Durable workflow, cleanup workflow                | `apps/worker/src/workflows/durable-judge.ts`                                                                                                                                                                            |
+| Stage / journal activities                        | `apps/worker/src/activities/judge-execution.ts`                                                                                                                                                                         |
+| Pinned request, workspace merge, time factor      | `apps/worker/src/activities/judge-request.ts`, `judge.ts` (`mergeSandboxSources`)                                                                                                                                       |
+| Worker bootstrap, slots, queues                   | `apps/worker/src/worker-app.ts`, `apps/worker/src/judge-slot-supplier.ts`, `apps/worker/src/env.ts`                                                                                                                     |
+| Docker backend                                    | `apps/worker/src/sandbox/docker/` (`args.ts` is the hardened-args builder, JDG-19)                                                                                                                                      |
+| Kubernetes backend                                | `apps/worker/src/sandbox/kubernetes/` (standard, interactive, advanced executors; manifests; watch; cleanup)                                                                                                            |
+| Shared plan, payloads, log parsing, result merge  | `apps/worker/src/sandbox/shared/`                                                                                                                                                                                       |
+| In-container runner and phases                    | `apps/sandbox-runner/src/` (`index.ts`, `judges/`, `payload-materializer.ts`)                                                                                                                                           |
+| Execution helper                                  | `apps/sandbox-runner/native/nojv-exec.c`                                                                                                                                                                                |
+| DOMjudge Python wrappers                          | `apps/sandbox-runner/assets/wrappers/`; browser Test copy `packages/core/src/judge/python-judge-wrappers.ts`                                                                                                            |
+| Execution creation, state, stages, rejudge        | `packages/application/src/submission/judge-execution.ts`, `rejudge-control.ts`                                                                                                                                          |
+| Dispatch gate, reconciliation                     | `packages/application/src/submission/judge-recovery.ts`, `sweep.ts`                                                                                                                                                     |
+| Scoring, adjustments                              | `packages/application/src/submission/scoring.ts`, `adjustments.ts`                                                                                                                                                      |
+| Priority key, stage size, states, limits          | `packages/core/src/judge-execution.ts`, `packages/core/src/sandbox.ts`                                                                                                                                                  |
+| Comparator, time factor, toolchain manifest       | `packages/core/src/judge/compare.ts`, `judge/time-factor.ts`, `judge-environment.json`                                                                                                                                  |
+| Schemas (`judgeConfig`, advanced, output, adjust) | `packages/core/src/schemas/judge-config.ts`, `advanced-mode.ts`, `sandbox-output.ts`, `assessment-adjustments.ts`                                                                                                       |
+| Dispatch API, task queues                         | `packages/temporal/src/dispatch.ts`, `task-queues.ts`                                                                                                                                                                   |
+| Browser Test                                      | `apps/web/src/lib/services/browser-local-run.ts`, `apps/web/src/lib/services/judge-program.ts`, `apps/web/src/lib/components/features/problem/editors/use-editor-run.svelte.ts`, `packages/core/src/judge/local-run.ts` |
+| `nojv test`, `nojv problems check`                | `packages/cli/src/judge/`, `packages/cli/src/commands/judge.ts`, `packages/core/src/judge/local-run.ts`                                                                                                                 |
+| Judge program for Test                            | `packages/application/src/problem/judge-program.ts`, `apps/web/src/lib/server/api/router/problems.ts` (`problems.judgeProgram`), `packages/core/src/judge/test-judge-program.ts`, `test-judge-verdict.ts`               |
 
 ## Durable execution and recovery
 
@@ -521,8 +522,8 @@ judge program's source. **Submit** always uses the server pipeline above.
 
 ### Judge programs
 
-`GET /api/problems/{id}/judge-program?context=…` (`problemDomain.getJudgeProgramSource`,
-`apiHandler` with the standard API limiter, `exam-scoped` in the exam-confinement
+`GET /api/problems/{id}/judge-program?context[type]=…` (`problems.judgeProgram` calling `problemDomain.getJudgeProgramSource`,
+with the standard API limiter, `exam-scoped` in the exam-confinement
 allowlist) returns `{ role, language, source, sha256 }` for a checker or interactive
 problem, read through the verified script pointer.
 

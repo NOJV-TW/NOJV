@@ -11,10 +11,14 @@ import type { RequestEvent } from "@sveltejs/kit";
 
 import { getCoursePermissionRole, requireApiAuth } from "#lib/server/auth.js";
 import type { PlagiarismPairDiffData } from "#lib/types/plagiarism-pair.js";
-import { parsePlagiarismPairs } from "#lib/utils/plagiarism-pairs.js";
 
-const { buildPairKey, findPlagiarismReport, getPlagiarismSourceCode, listFlagsForContext } =
-  plagiarismDomain;
+const {
+  buildPairKey,
+  findPlagiarismReport,
+  getPlagiarismSourceCode,
+  listFlagsForContext,
+  parseSimilarityPairs,
+} = plagiarismDomain;
 
 export async function assertCanManagePlagiarism(
   event: RequestEvent,
@@ -68,7 +72,7 @@ export async function loadPlagiarismPair(
   ]);
 
   const pair = report
-    ? (parsePlagiarismPairs(report.results).find(
+    ? (parseSimilarityPairs(report.results).find(
         (p) => buildPairKey(p.userId1, p.userId2, p.problemId) === canonicalPairKey,
       ) ?? null)
     : null;

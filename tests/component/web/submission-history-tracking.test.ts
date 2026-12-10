@@ -8,8 +8,16 @@ const mocked = vi.hoisted(() => ({
   states: new Set<{ ids: string[]; listener: (operation: SubmissionOperation) => void }>(),
   callbacks: new Set<(signal: AbortSignal) => Promise<void>>(),
 }));
+vi.mock("#lib/services/api.js", () => ({
+  api: {
+    submissions: {
+      history: (query: Record<string, string>, options: { signal: AbortSignal }) =>
+        mocked.read(`/api/submissions/history?${new URLSearchParams(query)}`, options.signal),
+    },
+  },
+}));
 vi.mock("#lib/services/submission-tracker.js", () => ({
-  submissionRead: mocked.read,
+  readSignal: (signal: AbortSignal) => signal,
   isNewerSubmission: (incoming: SubmissionOperation, current: SubmissionOperation) =>
     incoming.judgeGeneration > current.judgeGeneration ||
     (incoming.judgeGeneration === current.judgeGeneration &&
@@ -247,7 +255,7 @@ describe("teacher submission feed context isolation", () => {
       target,
       props: {
         initialRows: [feedRow("A", "Problem A")],
-        initialUrl: "/api/submissions?context=exam&id=A",
+        initialScope: { context: "exam", id: "A" },
       },
     });
     cleanup.push(async () => {
@@ -258,7 +266,7 @@ describe("teacher submission feed context isolation", () => {
     const aRefresh = refresh();
     await vi.waitFor(() => expect(mocked.read).toHaveBeenCalledOnce());
     const aSignal = mocked.read.mock.calls[0]?.[1] as AbortSignal;
-    component.changeContext("/api/submissions?context=exam&id=B", [feedRow("B", "Problem B")]);
+    component.changeContext({ context: "exam", id: "B" }, [feedRow("B", "Problem B")]);
     await refresh();
     expect(aSignal.aborted).toBe(true);
     expect(target.textContent).toContain("Problem B");
@@ -282,7 +290,7 @@ describe("teacher submission feed context isolation", () => {
       target,
       props: {
         initialRows: [feedRow("A", "Problem A")],
-        initialUrl: "/api/submissions?context=exam&id=A",
+        initialScope: { context: "exam", id: "A" },
       },
     });
     cleanup.push(async () => {
@@ -292,7 +300,7 @@ describe("teacher submission feed context isolation", () => {
     await tick();
     const cycle = refresh();
     await vi.waitFor(() => expect(mocked.read).toHaveBeenCalledOnce());
-    component.changeContext("/api/submissions?context=exam&id=B", [feedRow("A", "Problem A")]);
+    component.changeContext({ context: "exam", id: "B" }, [feedRow("A", "Problem A")]);
     await vi.waitFor(() => expect(target.textContent).toContain("Problem B"));
     expect(target.textContent).not.toContain("Problem A");
     late.resolve(numbered([feedRow("A", "Problem A")], 1, 1));

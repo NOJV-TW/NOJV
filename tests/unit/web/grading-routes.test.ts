@@ -26,9 +26,8 @@ vi.mock("#lib/server/shared/rate-limiter.js", () => ({
 }));
 vi.mock("#lib/server/logger.js", () => ({ createLogger: () => ({ error: vi.fn() }) }));
 
-import { POST } from "../../../apps/web/src/routes/api/overrides/+server";
-import { PUT } from "../../../apps/web/src/routes/api/feedback/+server";
-import { internalSchemas } from "#lib/server/openapi/internal/schemas.js";
+import { handleApiRequest } from "#lib/server/api/handler.js";
+import openapi from "../../../packages/core/openapi.json";
 
 function event(method: string, body: unknown): RequestEvent {
   const url = new URL(`https://nojv.test/api/${method === "POST" ? "overrides" : "feedback"}`);
@@ -39,9 +38,19 @@ function event(method: string, body: unknown): RequestEvent {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     }),
-    locals: { requestId: "grading-subjects", sessionUser: { id: "teacher" } },
+    locals: { requestId: "grading-subjects", sessionUser: { id: "teacher" }, apiToken: null },
   } as unknown as RequestEvent;
 }
+const POST = (e: RequestEvent) => handleApiRequest(e);
+const PUT = (e: RequestEvent) => handleApiRequest(e);
+const row = {
+  courseMembershipId: "membership",
+  problemId: "problem",
+  assessmentId: "assignment",
+  examId: null,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
 
 const score = { problemId: "problem", overrideScore: 80, reason: "Manual grading" };
 const contexts = [
@@ -52,11 +61,19 @@ const contexts = [
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.createOverride.mockResolvedValue({
+    ...row,
     id: "override",
-    userId: null,
-    courseMembershipId: "membership",
+    overrideScore: 80,
+    reason: "Manual grading",
+    createdByUserId: "teacher",
+    updatedByUserId: "teacher",
   });
-  mocks.upsertFeedback.mockResolvedValue({ id: "feedback", courseMembershipId: "membership" });
+  mocks.upsertFeedback.mockResolvedValue({
+    ...row,
+    id: "feedback",
+    comment: "Review the boundary case.",
+    authorUserId: "teacher",
+  });
 });
 
 describe("grading API subjects", () => {
@@ -112,15 +129,17 @@ describe("grading API subjects", () => {
     },
   );
 
-  it("documents membership subjects only in the public API contract", () => {
-    expect(internalSchemas.UpsertGradingFeedbackRequest).toMatchObject({
-      required: expect.arrayContaining(["courseMembershipId", "context"]),
-      additionalProperties: false,
-    });
-    const overrideRequest = JSON.stringify(internalSchemas.CreateScoreOverrideRequest);
+  it("documents membership subjects only in the API contract", () => {
+    const requestSchema = (path: string, method: string) =>
+      JSON.stringify(
+        (openapi.paths as Record<string, Record<string, unknown>>)[path]?.[method],
+      );
+    const feedbackRequest = requestSchema("/api/feedback", "put");
+    expect(feedbackRequest).toContain('"courseMembershipId"');
+    expect(feedbackRequest).toContain('"additionalProperties":false');
+    const overrideRequest = requestSchema("/api/overrides", "post");
     expect(overrideRequest).toContain('"courseMembershipId"');
     expect(overrideRequest).not.toContain('"userId"');
     expect(overrideRequest).not.toContain('"contest"');
-    expect(internalSchemas.ScoreOverrideItem.properties).not.toHaveProperty("userId");
   });
 });

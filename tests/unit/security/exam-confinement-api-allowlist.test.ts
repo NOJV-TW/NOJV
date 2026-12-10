@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { apiOperations } from "@nojv/core/api";
+
 import { isExamForbiddenApiRequest } from "#lib/server/exam-lock.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -15,46 +17,72 @@ const REVIEWED_GET_ROUTES: Record<string, ExamClassification> = {
   "/api/admin/healthz": "exam-safe",
   "/api/api-token-access": "exam-safe",
   "/api/auth/[...path]": "exam-safe",
+  "/api/assignments": "exam-confined",
+  "/api/assignments/[assignmentId]": "exam-confined",
+  "/api/assignments/[assignmentId]/matrix": "exam-confined",
   "/api/clarifications": "exam-safe",
+  "/api/clarifications/[id]": "exam-safe",
+  "/api/courses": "exam-confined",
+  "/api/courses/[courseId]": "exam-confined",
+  "/api/courses/[courseId]/analytics": "exam-confined",
+  "/api/courses/[courseId]/announcements": "exam-confined",
+  "/api/courses/[courseId]/grades": "exam-confined",
+  "/api/courses/[courseId]/grades.csv": "exam-confined",
+  "/api/courses/[courseId]/members": "exam-confined",
+  "/api/courses/[courseId]/problems": "exam-confined",
+  "/api/courses/[courseId]/rollover": "exam-confined",
   "/api/drafts": "exam-scoped",
+  "/api/contests": "exam-confined",
+  "/api/contests/[id]": "exam-confined",
   "/api/contests/[id]/scoreboard": "exam-confined",
-  "/api/contests/[id]/scoreboard/chart": "exam-confined",
+  "/api/contests/[id]/upsolve": "exam-confined",
   "/api/events/stream": "exam-safe",
+  "/api/exams": "exam-confined",
+  "/api/exams/[examId]": "exam-safe",
+  "/api/exams/[examId]/candidates": "exam-safe",
   "/api/exams/[examId]/ip-violations": "exam-safe",
+  "/api/exams/[examId]/results": "exam-safe",
   "/api/feedback": "exam-safe",
   "/api/images/proxy": "exam-safe",
   "/api/livez": "exam-safe",
   "/api/notifications": "exam-safe",
-  "/api/notifications/unread-count": "exam-safe",
-  "/api/openapi.internal.json": "exam-safe",
-  "/api/openapi.public.json": "exam-safe",
+  "/api/me": "exam-safe",
+  "/api/openapi.json": "exam-safe",
   "/api/overrides": "exam-safe",
-  "/api/plagiarism/[assignmentId]/reports": "exam-safe",
-  "/api/plagiarism/[assignmentId]/sources/[userId]/[problemId]": "exam-safe",
+  "/api/plagiarism/[contextId]/reports": "exam-safe",
+  "/api/plagiarism/[contextId]/sources/[userId]/[problemId]": "exam-safe",
   "/api/posts/[id]": "exam-confined",
   "/api/posts/[id]/comments": "exam-confined",
   "/api/problems": "exam-safe",
+  "/api/problems/[id]": "exam-confined",
+  "/api/problems/[id]/advanced-config": "exam-safe",
   "/api/problems/[id]/bundle": "exam-safe",
+  "/api/problems/[id]/checker": "exam-safe",
+  "/api/problems/[id]/interactor": "exam-safe",
   "/api/problems/[id]/judge-program": "exam-scoped",
-  "/api/problems/[id]/posts": "exam-confined",
-  "/api/problems/[id]/storage-usage": "exam-safe",
+  "/api/problems/[problemId]/posts": "exam-confined",
+  "/api/problems/[id]/testcase-archive": "exam-safe",
+  "/api/problems/[id]/testcase-sets": "exam-safe",
   "/api/problems/[id]/testcases/[testcaseId]": "exam-safe",
-  "/api/problems/[id]/testcases/download": "exam-safe",
+  "/api/problems/[id]/workspace": "exam-safe",
   "/api/problems/advanced-scaffold": "exam-safe",
+  "/api/problems/editable": "exam-confined",
   "/api/release": "exam-safe",
   "/api/registry/token": "exam-safe",
-  "/api/rejudges": "exam-safe",
-  "/api/rejudges/[workflowId]": "exam-safe",
+  "/api/rejudges": "exam-confined",
+  "/api/rejudges/[workflowId]": "exam-confined",
   "/api/readyz": "exam-safe",
   "/api/storage/avatars/[userId]/[filename]": "exam-safe",
   "/api/storage/problem-images/[problemId]/[filename]": "exam-safe",
   "/api/storage/user-content-images/[userId]/[filename]": "exam-safe",
   "/api/submissions/export": "exam-confined",
   "/api/submissions": "exam-scoped",
+  "/api/submissions/history": "exam-scoped",
   "/api/submissions/pending": "exam-scoped",
   "/api/submissions/status": "exam-scoped",
   "/api/submissions/[id]": "exam-scoped",
   "/api/submissions/[id]/source": "exam-scoped",
+  "/api/upcoming": "exam-confined",
 };
 
 function serverDirToUrl(dir: string): string {
@@ -78,7 +106,10 @@ function getServerRoutes(): string[] {
     }
   };
   walk(apiRoot);
-  return routes.sort();
+  for (const op of apiOperations) {
+    if (op.method === "GET") routes.push(op.path.replace(/\{([^}]+)\}/g, "[$1]"));
+  }
+  return [...new Set(routes)].sort();
 }
 
 describe("every data-returning GET API route is a reviewed exam-confinement decision", () => {
@@ -118,6 +149,7 @@ describe("every data-returning GET API route is a reviewed exam-confinement deci
 
   it("only permits reviewed submission methods while an exam is active", () => {
     expect(isExamForbiddenApiRequest("/api/submissions", "GET")).toBe(false);
+    expect(isExamForbiddenApiRequest("/api/submissions/history", "GET")).toBe(false);
     expect(isExamForbiddenApiRequest("/api/submissions/sub_1", "GET")).toBe(false);
     expect(isExamForbiddenApiRequest("/api/submissions/sub_1/source", "GET")).toBe(false);
     expect(isExamForbiddenApiRequest("/api/submissions", "POST")).toBe(false);
@@ -128,7 +160,16 @@ describe("every data-returning GET API route is a reviewed exam-confinement deci
       expect(isExamForbiddenApiRequest("/api/submissions/sub_1", method)).toBe(true);
       expect(isExamForbiddenApiRequest("/api/submissions/sub_1/source", method)).toBe(true);
     }
-    expect(isExamForbiddenApiRequest("/api/submissions/sub_1/rejudge", "POST")).toBe(true);
     expect(isExamForbiddenApiRequest("/api/submissions/sub_1/unreviewed", "GET")).toBe(true);
+  });
+
+  it("denies rejudges in both forms, as the old per-submission route was", () => {
+    expect(isExamForbiddenApiRequest("/api/rejudges", "POST")).toBe(true);
+    expect(isExamForbiddenApiRequest("/api/rejudges/wf_1", "GET")).toBe(true);
+  });
+
+  it("confines only the exam list root, not the active exam's own routes", () => {
+    expect(isExamForbiddenApiRequest("/api/exams", "GET")).toBe(true);
+    expect(isExamForbiddenApiRequest("/api/exams/exam_1/entry-attempt", "POST")).toBe(false);
   });
 });

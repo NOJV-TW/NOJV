@@ -3,7 +3,8 @@
   import { refreshAll } from "$app/navigation";
   import { ChevronDown, ChevronRight, Pencil, Trash2 } from "@lucide/svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { fetchTestcaseContent, postProblemAction } from "#lib/utils/actions.js";
+  import { api } from "#lib/services/api.js";
+  import { postProblemAction } from "#lib/utils/actions.js";
   import TestcaseRow from "./TestcaseRow.svelte";
   import TestcaseSetEditForm from "./TestcaseSetEditForm.svelte";
 
@@ -86,7 +87,7 @@
     loadingTestcaseId = tc.id;
     loadFailed = false;
     try {
-      const content = await fetchTestcaseContent(problemId, tc.id);
+      const content = await api.problems.getTestcase({ id: problemId, testcaseId: tc.id });
       editInput = content.input;
       editOutput = content.output ?? "";
       editingTestcaseId = tc.id;

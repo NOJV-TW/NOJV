@@ -176,6 +176,21 @@ export function listExamIpViolations(opts: { examId: string; take?: number }) {
   });
 }
 
+type IpViolationWithUser = Awaited<ReturnType<typeof listExamIpViolations>>[number];
+
+export function toIpViolationView(violation: IpViolationWithUser) {
+  return {
+    id: violation.id,
+    userId: violation.userId,
+    handle: violation.user.displayUsername ?? violation.user.email,
+    displayName: violation.user.name,
+    violationType: violation.violationType,
+    expectedIp: violation.expectedIp,
+    actualIp: violation.actualIp,
+    createdAt: violation.createdAt.toISOString(),
+  };
+}
+
 export async function listExamIpViolationsForActor(actor: ActorContext, examId: string) {
   const exam = await examRepo.findById(examId);
   if (!exam) {
@@ -188,5 +203,5 @@ export async function listExamIpViolationsForActor(actor: ActorContext, examId: 
       throw new ForbiddenError("Not authorized to view this exam's IP violations");
     }
   }
-  return listExamIpViolations({ examId });
+  return (await listExamIpViolations({ examId })).map(toIpViolationView);
 }

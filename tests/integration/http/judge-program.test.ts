@@ -24,8 +24,7 @@ vi.mock("#lib/auth.server.js", () => ({
   }),
 }));
 
-const judgeProgramRoute =
-  await import("../../../apps/web/src/routes/api/problems/[id]/judge-program/+server");
+const judgeProgramRoute = await import("../../../apps/web/src/routes/api/[...rest]/+server");
 
 const checkerSource = "accept()\n";
 
@@ -45,13 +44,13 @@ async function checkerProblem(visibility: "public" | "private" = "public") {
 function getJudgeProgram(
   problemId: string,
   user: { id: string } | null,
-  context: string | null = JSON.stringify({ type: "practice" }),
+  context: string | null = "context[type]=practice",
 ): Promise<Response> {
-  const query = context === null ? "" : `?context=${encodeURIComponent(context)}`;
+  const query = context === null ? "" : `?${context}`;
   return callRoute({
     path: `/api/problems/${problemId}/judge-program${query}`,
     module: judgeProgramRoute,
-    params: { id: problemId },
+    params: { rest: `problems/${problemId}/judge-program` },
     user,
   });
 }
@@ -80,8 +79,8 @@ describe("GET /api/problems/[id]/judge-program", () => {
 
   it.each([
     ["missing", null],
-    ["not JSON", "practice"],
-    ["not a context", JSON.stringify({ type: "homework" })],
+    ["not an object", "context=practice"],
+    ["not a context", "context[type]=homework"],
   ])("rejects a context that is %s", async (_label, context) => {
     const student = await createTestUser();
     const problem = await checkerProblem();
@@ -101,5 +100,56 @@ describe("GET /api/problems/[id]/judge-program", () => {
     const problem = await createTestProblem({ judgeConfig: { type: "standard" } });
 
     expect((await getJudgeProgram(problem.id, student)).status).toBe(404);
+  });
+});
+
+describe("GET /api/problems/[id] local judging data", () => {
+  function getProblem(problemId: string, user: { id: string }): Promise<Response> {
+    return callRoute({
+      path: `/api/problems/${problemId}`,
+      module: judgeProgramRoute,
+      params: { rest: `problems/${problemId}` },
+      user,
+    });
+  }
+
+  it("returns the standard compare options", async () => {
+    const student = await createTestUser();
+    const problem = await createTestProblem({
+      judgeConfig: {
+        type: "standard",
+        compare: { caseSensitive: false, floatTolerance: 1e-6 },
+      },
+    });
+
+    const response = await getProblem(problem.id, student);
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      compare: { caseSensitive: false, floatTolerance: 1e-6 },
+      advancedRequiredPaths: [],
+    });
+  });
+
+  it("defaults to exact comparison when the problem sets no compare options", async () => {
+    const student = await createTestUser();
+    const problem = await createTestProblem({ judgeConfig: { type: "standard" } });
+
+    await expect((await getProblem(problem.id, student)).json()).resolves.toMatchObject({
+      compare: { caseSensitive: true, floatTolerance: null },
+    });
+  });
+
+  it("returns the required paths of an Advanced problem", async () => {
+    const student = await createTestUser();
+    const problem = await createTestProblem({
+      type: "special_env",
+      advancedRequiredPaths: ["main.py", "lib/util.py"],
+    });
+
+    await expect((await getProblem(problem.id, student)).json()).resolves.toMatchObject({
+      type: "special_env",
+      advancedRequiredPaths: ["main.py", "lib/util.py"],
+    });
   });
 });

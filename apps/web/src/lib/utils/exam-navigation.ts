@@ -1,5 +1,7 @@
 import type { BeforeNavigate } from "$app/navigation";
 
+import { api } from "#lib/services/api.js";
+
 export function recordExamNavigationAttempt(navigation: BeforeNavigate): void {
   const target = navigation.to;
   if (
@@ -9,8 +11,5 @@ export function recordExamNavigationAttempt(navigation: BeforeNavigate): void {
     !target.route.id?.startsWith("/(app)/exams/[examId]")
   )
     return;
-  void fetch(`/api/exams/${encodeURIComponent(target.params.examId)}/entry-attempt`, {
-    method: "POST",
-    headers: { "x-requested-with": "fetch" },
-  }).catch(() => undefined);
+  void api.exams.entryAttempt({ examId: target.params.examId }).catch(() => undefined);
 }

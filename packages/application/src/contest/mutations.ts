@@ -91,6 +91,28 @@ import { enqueueLifecycleCancellation } from "../shared/lifecycle-cancellation";
 
 export type { ActorContext };
 
+async function matchesAttachedProblems(
+  tx: TransactionClient,
+  contest: { id: string; scoringMode: string },
+  problems: ContestProblemInput[],
+): Promise<boolean> {
+  const attached = await tx.contestProblem.findMany({
+    where: { contestId: contest.id },
+    orderBy: { ordinal: "asc" },
+    select: { problemId: true, points: true },
+  });
+  return (
+    attached.length === problems.length &&
+    attached.every((row, index) => {
+      const requested = problems[index];
+      return (
+        row.problemId === requested?.problemId &&
+        (contest.scoringMode !== "weighted_count" || row.points === requested.points)
+      );
+    })
+  );
+}
+
 async function resolveAndAttachContestProblems(
   tx: TransactionClient,
   actor: ActorContext,
@@ -151,10 +173,10 @@ export async function ensureContestParticipation(
   }
 
   if (now < contest.startsAt) {
-    throw new ForbiddenError("Contest has not started yet.");
+    throw new ForbiddenError("Contest has not started yet.", { code: "window_not_open" });
   }
   if (now >= contest.endsAt) {
-    throw new ForbiddenError("Contest has ended.");
+    throw new ForbiddenError("Contest has ended.", { code: "window_closed" });
   }
 
   if (!canManageContest(userId, contest, platformRole)) {
@@ -173,7 +195,11 @@ export async function ensureContestParticipation(
   return { contest, participation };
 }
 
-export async function createContestRecord(actor: ActorContext, payload: ContestCreate) {
+export async function createContestRecord(
+  actor: ActorContext,
+  payload: ContestCreate,
+  options: { draft?: boolean } = {},
+) {
   if (!canEditProblem(actor.platformRole)) {
     throw new ForbiddenError("Only teachers and admins can create contests.");
   }
@@ -204,7 +230,7 @@ export async function createContestRecord(actor: ActorContext, payload: ContestC
       penaltyMinutesPerWrong: payload.penaltyMinutesPerWrong,
       summary: payload.summary,
       title: payload.title,
-      visibility: "published",
+      visibility: options.draft ? "draft" : "published",
     });
 
     await resolveAndAttachContestProblems(
@@ -219,7 +245,9 @@ export async function createContestRecord(actor: ActorContext, payload: ContestC
     return contest;
   });
 
-  await getDomainOrchestration().ensureContestLifecycle(contestLifecycleInput(contest));
+  if (contest.visibility === "published") {
+    await getDomainOrchestration().ensureContestLifecycle(contestLifecycleInput(contest));
+  }
   return contest;
 }
 
@@ -240,31 +268,59 @@ export async function joinContestByCode(
   return { contestId: contest.id };
 }
 
-export async function joinContest(
-  actor: ActorContext,
-  contestId: string,
-): Promise<{ contestId: string }> {
-  await runTransaction(async (tx) => {
+export async function joinContest(actor: ActorContext, contestId: string, inviteCode?: string) {
+  return runTransaction(async (tx) => {
     const contest = await requireContest(tx, contestId);
     if (contest.visibility !== "published") {
       throw new NotFoundError(`Contest not found: ${contestId}`);
     }
-    if (contest.inviteCode) {
-      throw new ForbiddenError("This contest requires an invite code to join.");
+    const existing = await participationRepo
+      .withTx(tx)
+      .findContestParticipation(contest.id, actor.userId);
+    if (existing) return { contestId, status: existing.status };
+    if (contest.inviteCode && contest.inviteCode !== inviteCode) {
+      throw new ForbiddenError("This contest requires an invite code to join.", {
+        code: "invite_code_required",
+      });
     }
     if (new Date() >= contest.endsAt) {
-      throw new ForbiddenError("Contest has ended.");
+      throw new ForbiddenError("Contest has ended.", { code: "window_closed" });
     }
     await requireUser(tx, actor.userId);
-    await participationRepo.withTx(tx).upsertContestRegistered(contest.id, actor.userId);
+    const row = await participationRepo
+      .withTx(tx)
+      .upsertContestRegistered(contest.id, actor.userId);
+    return { contestId, status: row.status };
   });
-  return { contestId };
+}
+
+export async function withdrawContestRegistration(
+  actor: ActorContext,
+  contestId: string,
+): Promise<void> {
+  await runTransaction(async (tx) => {
+    const contest = await requireContest(tx, contestId);
+    const existing = await participationRepo
+      .withTx(tx)
+      .findContestParticipation(contest.id, actor.userId);
+    if (!existing) return;
+    if (existing.status !== "registered" || new Date() >= contest.startsAt) {
+      throw new ConflictError(
+        "A registration can only be withdrawn before the contest starts.",
+        {
+          code: "window_closed",
+        },
+      );
+    }
+    await participationRepo.withTx(tx).deleteContestRegistration(contest.id, actor.userId);
+  });
 }
 
 export async function updateContestRecord(
   actor: ActorContext,
   contestId: string,
   payload: ContestUpdate,
+  options: { publish?: boolean } = {},
 ) {
   if (payload.problems) {
     const contest = await contestRepo.findById(contestId);
@@ -282,6 +338,17 @@ export async function updateContestRecord(
 
     if (contest.createdByUserId !== actor.userId && actor.platformRole !== "admin") {
       throw new ForbiddenError("You do not have permission to edit this contest.");
+    }
+
+    const editable = contest.visibility === "draft" || contest.startsAt > new Date();
+    if (
+      payload.problems !== undefined &&
+      !editable &&
+      !(await matchesAttachedProblems(tx, contest, payload.problems))
+    ) {
+      throw new ConflictError("Contest problems cannot be changed after the contest starts.", {
+        code: "window_closed",
+      });
     }
 
     const updateData: Prisma.ContestUncheckedUpdateInput = stripUndefined({
@@ -322,7 +389,6 @@ export async function updateContestRecord(
         ? await contestRepo.withTx(tx).update(contest.id, updateData)
         : contest;
 
-    const editable = contest.visibility === "draft" || contest.startsAt > new Date();
     if (payload.problems !== undefined && editable) {
       const enforcedLanguages = payload.allowedLanguages ?? contest.allowedLanguages;
       await resolveAndAttachContestProblems(
@@ -335,10 +401,17 @@ export async function updateContestRecord(
       );
     }
 
-    return { contest: persisted, timerChanged };
+    return {
+      contest: options.publish ? await publishContestInTransaction(tx, persisted) : persisted,
+      timerChanged,
+    };
   });
 
-  if (result.contest.visibility === "published" && result.timerChanged) {
+  if (options.publish) {
+    await getDomainOrchestration().ensureContestLifecycle(
+      contestLifecycleInput(result.contest),
+    );
+  } else if (result.contest.visibility === "published" && result.timerChanged) {
     await getDomainOrchestration().replaceContestLifecycle(
       contestLifecycleInput(result.contest),
     );
@@ -385,32 +458,43 @@ async function assertContestManageable(
   return contest;
 }
 
+async function publishContestInTransaction(
+  tx: TransactionClient,
+  contest: {
+    id: string;
+    visibility: string;
+    allowedLanguages: readonly string[];
+    startsAt: Date;
+    endsAt: Date;
+  },
+) {
+  if (contest.visibility !== "draft") {
+    throw new ValidationError("Only draft contests can be published.");
+  }
+
+  const problemCount = await contestProblemRepo.withTx(tx).countByContestId(contest.id);
+  if (problemCount === 0) {
+    throw new ValidationError("Add at least one problem before publishing.");
+  }
+  if (contest.allowedLanguages.length === 0) {
+    throw new ValidationError("Select at least one allowed language before publishing.");
+  }
+  assertEffectiveTimeWindow({
+    start: contest.startsAt,
+    end: contest.endsAt,
+    fields: { start: "startsAt", end: "endsAt" },
+  });
+  if (contest.endsAt <= new Date()) {
+    throw new ValidationError("End time must be in the future.");
+  }
+
+  return contestRepo.withTx(tx).update(contest.id, { visibility: "published" });
+}
+
 export async function publishContest(actor: ActorContext, contestId: string): Promise<void> {
   const published = await runTransaction(async (tx) => {
     await contestRepo.withTx(tx).lockForUpdate(contestId);
-    const contest = await assertContestManageable(tx, actor, contestId);
-
-    if (contest.visibility !== "draft") {
-      throw new ValidationError("Only draft contests can be published.");
-    }
-
-    const problemCount = await contestProblemRepo.withTx(tx).countByContestId(contest.id);
-    if (problemCount === 0) {
-      throw new ValidationError("Add at least one problem before publishing.");
-    }
-    if (contest.allowedLanguages.length === 0) {
-      throw new ValidationError("Select at least one allowed language before publishing.");
-    }
-    assertEffectiveTimeWindow({
-      start: contest.startsAt,
-      end: contest.endsAt,
-      fields: { start: "startsAt", end: "endsAt" },
-    });
-    if (contest.endsAt <= new Date()) {
-      throw new ValidationError("End time must be in the future.");
-    }
-
-    return contestRepo.withTx(tx).update(contest.id, { visibility: "published" });
+    return publishContestInTransaction(tx, await assertContestManageable(tx, actor, contestId));
   });
 
   await getDomainOrchestration().ensureContestLifecycle(contestLifecycleInput(published));

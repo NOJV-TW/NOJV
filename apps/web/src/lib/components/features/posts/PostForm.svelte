@@ -4,7 +4,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import ImageDropZone from "#lib/components/primitives/ui/ImageDropZone.svelte";
-  import { fetchWithCsrf } from "#lib/services/http.js";
+  import { api, apiErrorMessage } from "#lib/services/api.js";
   import { toasts } from "#lib/stores/toast.js";
 
   interface Props {
@@ -34,25 +34,14 @@
     if (!valid || saving) return;
     saving = true;
     try {
-      const res = post
-        ? await fetchWithCsrf(`/api/posts/${post.id}`, {
-            method: "PATCH",
-            body: JSON.stringify({ title: title.trim(), content }),
-          })
-        : await fetchWithCsrf(`/api/problems/${problemId}/posts`, {
-            method: "POST",
-            body: JSON.stringify({ type, title: title.trim(), content }),
-          });
-      if (res.ok) {
-        const body: { id: string } = await res.json();
-        toasts.success(post ? m.posts_savedToast() : m.posts_publishedToast());
-        onSaved(body.id);
-      } else {
-        const body = await res.json().catch(() => null);
-        toasts.error(body?.message ?? (post ? m.posts_saveError() : m.posts_submitError()));
-      }
-    } catch {
-      toasts.error(post ? m.posts_saveError() : m.posts_submitError());
+      const fields = { title: title.trim(), content };
+      const saved = post
+        ? await api.posts.update({ id: post.id, ...fields })
+        : (await api.posts.createForProblem({ problemId, type, ...fields })).body;
+      toasts.success(post ? m.posts_savedToast() : m.posts_publishedToast());
+      onSaved(saved.id);
+    } catch (error) {
+      toasts.error(apiErrorMessage(error, post ? m.posts_saveError() : m.posts_submitError()));
     } finally {
       saving = false;
     }

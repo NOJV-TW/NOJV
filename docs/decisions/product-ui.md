@@ -9,7 +9,7 @@ Durable decisions for product scope, problem posts and web UI conventions. Read 
 NOJV adopts DOMjudge judging semantics but not its ICPC contest-control features. It is a single-institution course/exam platform, and a stateless Temporal worker with retries already covers judgehost health management.
 
 - Rejected: teams, categories, affiliations, balloons, awards, CLICS API/event feed, shadow judging, resolver, public registration, judgehost quarantine, multi-pass, configurable results_prio, Kattis/ICPC package import.
-- Rule: output overflow (16 MiB) is RE; there is no OLE verdict. OLE and lossless bundle export (TestcaseSet boundaries and weights) are later candidates; lazy_eval and scorecache wait for measurements showing they are needed.
+- Rule: output overflow (16 MiB) is RE; there is no OLE verdict. OLE is a later candidate; bundle export keeps TestcaseSet boundaries and weights in `subtasks.json` ([problem authoring](../features/problem-authoring.md)); lazy_eval and scorecache wait for measurements showing they are needed.
 - Code: `docs/architecture/JUDGE_PIPELINE.md`
 
 ### UI-02 Public problem publishing stays owner-driven
@@ -242,3 +242,14 @@ No law that applies to NOJV requires a consent prompt, but the privacy policy ha
 - Rejected: loading Google Analytics for everyone and only disclosing it; removing Google Analytics; a card-style or modal prompt (too prominent); a consent-management library; storing the choice per account.
 - Rule: any new analytics or tracking script loads behind the same consent check, and the privacy policy lists it in the same PR.
 - Code: `apps/web/src/lib/analytics.ts`, `apps/web/src/lib/components/primitives/layout/AnalyticsConsent.svelte`, `tests/component/web/analytics-consent.test.ts`
+
+### UI-25 The `nojv` CLI is a second interface organised by task; taking exams and running contests, exam passwords, administration and account security stay in the browser
+
+**Decided:** 2026-12 · **Source:** [PR #694](https://github.com/NOJV-TW/NOJV/pull/694)
+
+The web app is the graphical interface and `nojv` the text one, so a student, a teacher or a coding agent working for them can do the platform's work from a shell without a browser. Commands follow what people do ("what is due", "work on this problem"), as the web pages do, not the endpoints: `nojv todo`, `nojv open hw3/b`, `nojv submit`, `nojv status`. Business rules stay on the server; `nojv` owns workflow and local state (workspace directories, credentials, output). Every command is scriptable: `--json` prints one JSON document on stdout, no command prompts, commands that delete data (and `problems push`, `exams release`) do nothing without `--yes` and report a dry run, and exit codes are `0` success, `1` error, `2` invalid input, `3` unauthenticated or forbidden, `4` rate-limited. The CLI reports a newer release at most once a day and `nojv update` installs it. Staff work that suits a shell (course and assignment management, grading and rejudges, problem authoring, exam setup and proctoring, contest organisation, clarifications, plagiarism review) is in the CLI too; local judging (`nojv test`, `nojv problems check`) runs on the user's machine, as the browser's Test button does.
+
+- Rejected: a CLI that mirrors the API one command per endpoint, or a generic `nojv api` command (ENG-05); taking an exam or a running contest from the CLI (integrity; upsolving and the scoreboard work after a contest ends); viewing or regenerating temporary exam passwords (a leaked one signs in as a candidate, SEC-02); `/admin` (credentials never carry admin elevation, SEC-05); account security and credential management (step-up, SEC-04, SEC-08); interactive prompts.
+- Rule: a new command is designed from the corresponding web page and task, and keeps the `--json`, no-prompt, `--yes` and exit-code rules.
+- Rule: the exclusions above are enforced on the server, never only by omitting a command.
+- Code: `packages/cli/src/commands/`, `packages/cli/src/lib/errors.ts`, [nojv CLI](../features/cli.md)

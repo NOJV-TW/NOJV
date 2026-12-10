@@ -7,7 +7,7 @@
 > in [DATABASE.md](./DATABASE.md); this file is the exhaustive
 > field-level reference.
 
-_56 models and 38 enums across 11 schema files._
+_57 models and 39 enums across 11 schema files._
 
 ## `auth.prisma`
 
@@ -16,6 +16,10 @@ _56 models and 38 enums across 11 schema files._
 #### `ApiTokenStatus`
 
 `active` · `revoked`
+
+#### `DeviceAuthorizationStatus`
+
+`pending` · `approved` · `denied` · `consumed`
 
 #### `PlatformRole`
 
@@ -54,11 +58,11 @@ Indexes & constraints: `@@unique([providerId, accountId])`, `@@index([userId])`
 | `name` | `String` | — |
 | `prefix` | `String` | `@unique` |
 | `tokenHash` | `String` | `@unique` |
-| `scopes` | `String[]` | `@default([])` |
 | `status` | `ApiTokenStatus` | `@default(active)` |
 | `expiresAt` | `DateTime` | — |
 | `lastUsedAt` | `DateTime?` | — |
 | `lastUsedIp` | `String?` | — |
+| `lastUsedClient` | `String?` | — |
 | `createdAt` | `DateTime` | `@default(now())` |
 | `updatedAt` | `DateTime` | `@updatedAt` |
 | `revokedAt` | `DateTime?` | — |
@@ -66,6 +70,23 @@ Indexes & constraints: `@@unique([providerId, accountId])`, `@@index([userId])`
 | `revokedBy` | `User?` | `@relation("ApiTokenRevoker", fields: [revokedById], references: [id], onDelete: SetNull)` |
 
 Indexes & constraints: `@@index([userId])`, `@@index([status])`, `@@index([expiresAt])`
+
+#### `DeviceAuthorization`
+
+| Field | Type | Attributes |
+| ----- | ---- | ---------- |
+| `id` | `String` | `@id @default(cuid())` |
+| `deviceCodeHash` | `String` | `@unique` |
+| `userCode` | `String` | `@unique` |
+| `clientName` | `String` | — |
+| `status` | `DeviceAuthorizationStatus` | `@default(pending)` |
+| `userId` | `String?` | — |
+| `user` | `User?` | `@relation(fields: [userId], references: [id], onDelete: Cascade)` |
+| `expiresAt` | `DateTime` | — |
+| `lastPolledAt` | `DateTime?` | — |
+| `createdAt` | `DateTime` | `@default(now())` |
+
+Indexes & constraints: `@@index([expiresAt])`
 
 #### `Passkey`
 
@@ -214,6 +235,7 @@ Indexes & constraints: `@@unique([userId])`, `@@index([secret])`
 | `triggeredPlagiarismLogs` | `PlagiarismTriggerLog[]` | `@relation("PlagiarismTriggerLogTriggerer")` |
 | `problemBookmarks` | `ProblemBookmark[]` | — |
 | `apiTokens` | `ApiToken[]` | — |
+| `deviceAuthorizations` | `DeviceAuthorization[]` | — |
 | `registryCredential` | `RegistryCredential?` | — |
 | `revokedApiTokens` | `ApiToken[]` | `@relation("ApiTokenRevoker")` |
 | `twoFactors` | `TwoFactor[]` | — |

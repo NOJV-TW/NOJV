@@ -5,7 +5,7 @@
 
   interface Props {
     open: boolean;
-    purpose: "admin-mode" | "api-tokens";
+    purpose: "admin-mode" | "cli";
     hasTotp: boolean;
     hasPasskey: boolean;
   }

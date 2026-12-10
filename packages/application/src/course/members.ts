@@ -268,24 +268,69 @@ async function requireManagedMember(
   return { member, actorRole };
 }
 
+async function changeMemberRoleInTransaction(
+  tx: TransactionClient,
+  actor: ActorContext,
+  courseId: string,
+  membershipId: string,
+  role: CourseRole,
+) {
+  const { actorRole } = await requireManagedMember(tx, actor, courseId, membershipId, "manage");
+  if (!canAssignCourseRole(actorRole, role))
+    throw new ForbiddenError("Only an admin can promote a member to teacher.");
+  return courseMembershipAdminRepo.withTx(tx).updateRole(courseId, membershipId, role);
+}
+
+function normalizeRosterUsername(username: string): string {
+  const normalized = username.trim().toLowerCase();
+  validateRosterUsername(normalized);
+  return normalized;
+}
+
+async function correctPendingUsernameInTransaction(
+  tx: TransactionClient,
+  actor: ActorContext,
+  courseId: string,
+  membershipId: string,
+  normalized: string,
+) {
+  await lockRosterIdentity(tx);
+  const { member } = await requireManagedMember(tx, actor, courseId, membershipId, "manage");
+  if (member.userId !== null) throw new ConflictError("ROSTER_ALREADY_LINKED");
+  const user = await tx.user.findUnique({ where: { username: normalized } });
+  if (user?.disabled) throw new ConflictError("ROSTER_ACCOUNT_UNAVAILABLE");
+  const conflict = await tx.courseMembership.findFirst({
+    where: {
+      courseId,
+      id: { not: membershipId },
+      OR: [{ pendingUsername: normalized }, ...(user ? [{ userId: user.id }] : [])],
+    },
+  });
+  if (conflict) throw new ConflictError("ROSTER_USERNAME_CONFLICT");
+  await tx.courseMembership.update({
+    where: { id: membershipId },
+    data: { pendingUsername: normalized },
+  });
+  if (user) {
+    await bindPendingMemberships(
+      tx,
+      user.id,
+      normalized,
+      isCanonicalSchoolUsername(normalized),
+      courseId,
+    );
+  }
+}
+
 export async function changeMemberRole(
   actor: ActorContext,
   courseId: string,
   membershipId: string,
   role: CourseRole,
 ) {
-  return runTransaction(async (tx) => {
-    const { actorRole } = await requireManagedMember(
-      tx,
-      actor,
-      courseId,
-      membershipId,
-      "manage",
-    );
-    if (!canAssignCourseRole(actorRole, role))
-      throw new ForbiddenError("Only an admin can promote a member to teacher.");
-    return courseMembershipAdminRepo.withTx(tx).updateRole(courseId, membershipId, role);
-  });
+  return runTransaction((tx) =>
+    changeMemberRoleInTransaction(tx, actor, courseId, membershipId, role),
+  );
 }
 
 export async function correctPendingUsername(
@@ -294,34 +339,26 @@ export async function correctPendingUsername(
   membershipId: string,
   username: string,
 ) {
-  const normalized = username.trim().toLowerCase();
-  validateRosterUsername(normalized);
-  return runTransaction(async (tx) => {
-    await lockRosterIdentity(tx);
-    const { member } = await requireManagedMember(tx, actor, courseId, membershipId, "manage");
-    if (member.userId !== null) throw new ConflictError("ROSTER_ALREADY_LINKED");
-    const user = await tx.user.findUnique({ where: { username: normalized } });
-    if (user?.disabled) throw new ConflictError("ROSTER_ACCOUNT_UNAVAILABLE");
-    const conflict = await tx.courseMembership.findFirst({
-      where: {
-        courseId,
-        id: { not: membershipId },
-        OR: [{ pendingUsername: normalized }, ...(user ? [{ userId: user.id }] : [])],
-      },
-    });
-    if (conflict) throw new ConflictError("ROSTER_USERNAME_CONFLICT");
-    await tx.courseMembership.update({
-      where: { id: membershipId },
-      data: { pendingUsername: normalized },
-    });
-    if (user) {
-      await bindPendingMemberships(
-        tx,
-        user.id,
-        normalized,
-        isCanonicalSchoolUsername(normalized),
-        courseId,
-      );
+  const normalized = normalizeRosterUsername(username);
+  return runTransaction((tx) =>
+    correctPendingUsernameInTransaction(tx, actor, courseId, membershipId, normalized),
+  );
+}
+
+export async function updateMember(
+  actor: ActorContext,
+  courseId: string,
+  membershipId: string,
+  patch: { role?: CourseRole | undefined; username?: string | undefined },
+): Promise<void> {
+  const normalized =
+    patch.username === undefined ? undefined : normalizeRosterUsername(patch.username);
+  await runTransaction(async (tx) => {
+    if (normalized !== undefined) {
+      await correctPendingUsernameInTransaction(tx, actor, courseId, membershipId, normalized);
+    }
+    if (patch.role !== undefined) {
+      await changeMemberRoleInTransaction(tx, actor, courseId, membershipId, patch.role);
     }
   });
 }

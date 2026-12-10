@@ -38,7 +38,7 @@ it.each([undefined, "problem-1"])(
     const url = problemId
       ? "/api/storage/problem-images/problem-1/cat.png"
       : "/api/storage/user-content-images/author/cat.png";
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ url })));
+    fetchMock.mockResolvedValue(Response.json({ url }));
     const component = mount(ImageDropZone, {
       target,
       props: { value: "Existing content", name: "content", problemId },
@@ -58,13 +58,12 @@ it.each([undefined, "problem-1"])(
           `![](${url})`,
         ),
       );
-      const [endpoint, request] = fetchMock.mock.calls[0] as [string, RequestInit];
-      expect(endpoint).toBe(
+      const [request] = fetchMock.mock.calls[0] as [Request];
+      expect(new URL(request.url).pathname).toBe(
         problemId ? `/api/problems/${problemId}/images` : "/api/uploads/image",
       );
       expect(request.method).toBe("POST");
-      expect((request.body as FormData).get("url")).toBe("https://images.example/cat.png");
-      expect((request.body as FormData).has("image")).toBe(false);
+      expect(await request.clone().json()).toEqual({ url: "https://images.example/cat.png" });
       expect(target.querySelector<HTMLTextAreaElement>("textarea")!.value).toContain(
         "Existing content",
       );
@@ -79,7 +78,7 @@ it.each([undefined, "problem-1"])(
 it("preserves author input and surfaces a failed remote import", async () => {
   const target = document.body.appendChild(document.createElement("div"));
   fetchMock.mockResolvedValue(
-    new Response(JSON.stringify({ message: "Image budget exceeded" }), { status: 409 }),
+    Response.json({ detail: "Image budget exceeded" }, { status: 409 }),
   );
   const component = mount(ImageDropZone, {
     target,

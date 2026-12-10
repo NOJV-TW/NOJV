@@ -5,6 +5,11 @@
   import ExamPasswordLogin from "#lib/components/features/auth/ExamPasswordLogin.svelte";
   import { Card } from "#lib/components/primitives/ui/card/index.js";
 
+  const returnTo = $derived.by(() => {
+    const value = page.url.searchParams.get("returnTo");
+    return value && /^\/device(?:[/?]|$)/.test(value) ? value : "/";
+  });
+
   const errorText = $derived.by(() => {
     const code = page.url.searchParams.get("error");
     if (!code) return null;
@@ -31,7 +36,7 @@
     {/if}
 
     <div class="flex flex-col gap-3">
-      <OAuthButtons />
+      <OAuthButtons callbackURL={returnTo} />
       <ExamPasswordLogin />
     </div>
 

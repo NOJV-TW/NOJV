@@ -36,9 +36,9 @@ import { ensureProblemImageInventory } from "../shared/uploaded-image";
 import { assertProblemStorageBudget } from "./storage-budget";
 import { assertInUseProblemAwardsPoints } from "./subtask-points";
 
-const MAX_TESTCASE_SETS_PER_PROBLEM = 20;
+export const MAX_TESTCASE_SETS_PER_PROBLEM = 20;
 
-function subtaskName(ordinal: number): string {
+export function subtaskName(ordinal: number): string {
   return `subtask #${String(ordinal + 1)}`;
 }
 

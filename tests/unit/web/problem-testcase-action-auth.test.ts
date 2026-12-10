@@ -29,10 +29,12 @@ vi.mock("#lib/server/auth.js", () => ({ requireApiAuth, requireAuth }));
 vi.mock("#lib/server/shared/action-handlers.js", () => ({
   withAction: (handler: (event: RequestEvent) => Promise<unknown>) => handler,
 }));
-vi.mock("#lib/server/shared/api-handler.js", () => ({
-  apiHandler: (handler: (event: RequestEvent) => Promise<unknown>) => handler,
-  writeApiHandler: (handler: (event: RequestEvent) => Promise<unknown>) => handler,
+vi.mock("#lib/server/shared/rate-limiter.js", () => ({
+  apiRateLimiter: { consume: async () => "allowed" },
+  writeApiRateLimiter: { consume: async () => "allowed" },
+  draftApiRateLimiter: { consume: async () => "allowed" },
 }));
+vi.mock("#lib/server/logger.js", () => ({ createLogger: () => ({ error: vi.fn() }) }));
 vi.mock("#lib/server/shared/load-wrapper.js", () => ({
   handleLoad: (handler: (event: RequestEvent) => Promise<unknown>) => handler,
 }));
@@ -48,24 +50,45 @@ vi.mock("$app/forms", () => ({
 }));
 vi.mock("sveltekit-superforms", () => ({ message: vi.fn(), superValidate: vi.fn() }));
 vi.mock("sveltekit-superforms/adapters", () => ({ zod4: vi.fn() }));
-vi.mock("@nojv/application", () => ({
-  problemDomain: {
-    assertProblemEditAccess,
-    canAuthorProblems,
-    createProblemTestcaseSetRecord: createTestcaseSetRecord,
-    deleteTestcaseRecord,
-    deleteTestcaseSetRecord,
-    importBundle,
-    updateTestcaseRecord,
-    updateTestcaseSetRecord,
-  },
-  registryDomain: {},
-}));
+vi.mock("@nojv/application", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@nojv/application")>();
+  return {
+    ...actual,
+    problemDomain: {
+      ...actual.problemDomain,
+      assertProblemEditAccess,
+      canAuthorProblems,
+      createProblemTestcaseSetRecord: createTestcaseSetRecord,
+      deleteTestcaseRecord,
+      deleteTestcaseSetRecord,
+      importBundle,
+      updateTestcaseRecord,
+      updateTestcaseSetRecord,
+    },
+    registryDomain: {},
+  };
+});
 
 const { actions } =
   await import("../../../apps/web/src/routes/(app)/problems/[problemId]/edit/+page.server.js");
-const { POST: importProblemBundle } =
-  await import("../../../apps/web/src/routes/api/problems/[id]/bundle/+server.js");
+const { handleApiRequest } = await import("#lib/server/api/handler.js");
+const { ForbiddenError } = await import("@nojv/application");
+
+function importProblemBundle(
+  body: Uint8Array<ArrayBuffer> | ReadableStream<Uint8Array> = new Uint8Array([1, 2, 3]),
+) {
+  const url = new URL("http://localhost/api/problems/prob_1/bundle");
+  return handleApiRequest({
+    url,
+    request: new Request(url, {
+      method: "PUT",
+      headers: { "content-type": "application/zip" },
+      body,
+      duplex: "half",
+    } as RequestInit),
+    locals: { requestId: "bundle-import", sessionUser: { id: actor.userId } },
+  } as unknown as RequestEvent);
+}
 
 const actor = {
   emailVerified: true,
@@ -97,13 +120,13 @@ describe("problem testcase action authentication", () => {
     const owner = { ...actor, emailVerified: false, platformRole: "student" as const };
     requireApiAuth.mockReturnValue(owner);
     canAuthorProblems.mockResolvedValue(false);
-    await importProblemBundle({
-      params: { id: "prob_1" },
-      request: new Request("http://localhost/api/problems/prob_1/bundle", {
-        method: "POST",
-        body: new Uint8Array([1, 2, 3]),
-      }),
-    } as unknown as Parameters<typeof importProblemBundle>[0]);
+    const response = await importProblemBundle();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      id: "prob_1",
+      testcaseCount: 1,
+      workspaceCount: 0,
+    });
     expect(canAuthorProblems).not.toHaveBeenCalled();
     expect(assertProblemEditAccess).toHaveBeenCalledWith(owner, "prob_1");
     expect(importBundle).toHaveBeenCalledWith(owner, "prob_1", Buffer.from([1, 2, 3]));
@@ -200,48 +223,48 @@ describe("problem testcase action authentication", () => {
 });
 
 describe("problem bundle import authorization", () => {
-  it("blocks a non-owner before buffering or importing the bundle", async () => {
+  it("blocks a non-owner before reading the bundle", async () => {
     assertProblemEditAccess.mockRejectedValue(
-      new Error("Only the author or an admin can modify this problem."),
+      new ForbiddenError("Only the author or an admin can modify this problem."),
     );
-    const arrayBuffer = vi.fn();
-    const getHeader = vi.fn();
+    const pull = vi.fn();
 
-    await expect(
-      importProblemBundle({
-        params: { id: "prob_1" },
-        request: { arrayBuffer, headers: { get: getHeader } },
-      } as unknown as Parameters<typeof importProblemBundle>[0]),
-    ).rejects.toThrow(/author or an admin/i);
+    const response = await importProblemBundle(
+      new ReadableStream({ pull }, { highWaterMark: 0 }),
+    );
 
+    expect(pull).not.toHaveBeenCalled();
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      code: "forbidden",
+      message: "Only the author or an admin can modify this problem.",
+    });
     expect(assertProblemEditAccess).toHaveBeenCalledWith(actor, "prob_1");
-    expect(getHeader).not.toHaveBeenCalled();
-    expect(arrayBuffer).not.toHaveBeenCalled();
     expect(importBundle).not.toHaveBeenCalled();
   });
 
-  it("allows an admin through ownership before buffering the bundle", async () => {
+  it("allows an admin through ownership before importing the bundle", async () => {
     const admin = { ...actor, platformRole: "admin" as const };
     requireApiAuth.mockReturnValue(admin);
-    const arrayBuffer = vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3]).buffer);
-    const getHeader = vi.fn().mockReturnValue("3");
 
-    await importProblemBundle({
-      params: { id: "prob_1" },
-      request: { arrayBuffer, headers: { get: getHeader } },
-    } as unknown as Parameters<typeof importProblemBundle>[0]);
+    expect((await importProblemBundle()).status).toBe(200);
 
     expect(assertProblemEditAccess).toHaveBeenCalledWith(admin, "prob_1");
     expect(assertProblemEditAccess.mock.invocationCallOrder[0]).toBeLessThan(
-      getHeader.mock.invocationCallOrder[0]!,
-    );
-    expect(getHeader.mock.invocationCallOrder[0]).toBeLessThan(
-      arrayBuffer.mock.invocationCallOrder[0]!,
+      importBundle.mock.invocationCallOrder[0]!,
     );
     expect(importBundle).toHaveBeenCalledWith(
       expect.objectContaining({ platformRole: "admin", userId: admin.userId }),
       "prob_1",
       Buffer.from([1, 2, 3]),
     );
+  });
+
+  it("rejects an empty bundle without importing", async () => {
+    const response = await importProblemBundle(new Uint8Array());
+
+    expect(response.status).toBe(400);
+    expect(importBundle).not.toHaveBeenCalled();
   });
 });

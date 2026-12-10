@@ -20,27 +20,27 @@ All keys and channels come from one registry (DAT-09).
 
 All keyed state uses the `nojv:` prefix except rate-limiter keys (`rl:*`).
 
-| Key                                                             | TTL                                  | Writer / purpose                                                 |
-| --------------------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------- |
-| `nojv:cache:admin-dashboard`                                    | 300 s                                | `adminDomain` dashboard read-through cache                       |
-| `nojv:cache:platform-overview`                                  | 300 s                                | `platformDomain` site overview cache                             |
-| `nojv:cache:platform-overview-lock`                             | 5 s (`SET NX`)                       | Rebuild lease for the platform overview                          |
-| `nojv:sb-cache:{contestId}:{live\|public}`                      | 10 s                                 | Scoreboard cache (live = staff view, public = frozen-aware view) |
-| `nojv:sb-chart-cache:{contestId}:{live\|public}:{topN}`         | 10 s                                 | Scoreboard chart cache                                           |
-| `nojv:sb-lock:{contestId}:{live\|public}`                       | 5 s (`SET NX`, token)                | Scoreboard rebuild lease                                         |
-| `nojv:sb-throttle:{contestId}`                                  | 10 s (`SET NX`)                      | Throttle for `scoreboard:update` publishes                       |
-| `nojv:apitoken:stepup:{sessionId}`                              | 600 s                                | API-token step-up proof, bound to `securityGeneration`           |
-| `nojv:apitoken:page-mfa:{sessionId}`                            | 3600 s                               | API-token page MFA proof                                         |
-| `nojv:stepup:handoff:{ticket}`                                  | 60 s, `GETDEL`                       | One-shot step-up handoff ticket                                  |
-| `nojv:security:settings-grant:{sessionId}`                      | 600 s                                | Security-settings unlock bound to session + `securityGeneration` |
-| `nojv:security:pending-totp:{sessionId}`                        | 600 s                                | Encrypted TOTP secret and backup codes awaiting confirmation     |
-| `nojv:security:setup-otp:{userId}` / `-attempts:{userId}`       | 600 s                                | Hashed email OTP for security setup; 5 attempts                  |
-| `nojv:super-admin:password-proof:{ticket}`                      | 600 s                                | Password-first proof before super-admin MFA or recovery          |
-| `nojv:super-admin:recovery-otp:{userId}` / `-attempts:{userId}` | 600 s                                | Super-admin recovery OTP; 5 attempts                             |
-| `nojv:admin:mfa:{sessionId}`                                    | 600 s (regular) / 24 h (super admin) | Admin MFA proof                                                  |
-| `nojv:admin:mode:{sessionId}`                                   | 7 d                                  | Regular-admin mode grant; never used by super admins             |
-| `nojv:2fa:totp-seen:{userId}:{code}`                            | 120 s                                | TOTP replay guard                                                |
-| `rl:*`                                                          | limiter window                       | `rate-limiter-flexible` counters                                 |
+| Key                                                             | TTL                                  | Writer / purpose                                                        |
+| --------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------- |
+| `nojv:cache:admin-dashboard`                                    | 300 s                                | `adminDomain` dashboard read-through cache                              |
+| `nojv:cache:platform-overview`                                  | 300 s                                | `platformDomain` site overview cache                                    |
+| `nojv:cache:platform-overview-lock`                             | 5 s (`SET NX`)                       | Rebuild lease for the platform overview                                 |
+| `nojv:sb-cache:{contestId}:{live\|public}`                      | 10 s                                 | Scoreboard cache (live = staff view, public = frozen-aware view)        |
+| `nojv:sb-chart-cache:{contestId}:{live\|public}:{topN}`         | 10 s                                 | Scoreboard chart cache                                                  |
+| `nojv:sb-lock:{contestId}:{live\|public}`                       | 5 s (`SET NX`, token)                | Scoreboard rebuild lease                                                |
+| `nojv:sb-throttle:{contestId}`                                  | 10 s (`SET NX`)                      | Throttle for `scoreboard:update` publishes                              |
+| `nojv:apitoken:stepup:{sessionId}`                              | 600 s                                | CLI sign-ins and `/device` step-up proof, bound to `securityGeneration` |
+| `nojv:apitoken:page-mfa:{sessionId}`                            | 3600 s                               | CLI sign-ins page MFA proof                                             |
+| `nojv:stepup:handoff:{ticket}`                                  | 60 s, `GETDEL`                       | One-shot step-up handoff ticket                                         |
+| `nojv:security:settings-grant:{sessionId}`                      | 600 s                                | Security-settings unlock bound to session + `securityGeneration`        |
+| `nojv:security:pending-totp:{sessionId}`                        | 600 s                                | Encrypted TOTP secret and backup codes awaiting confirmation            |
+| `nojv:security:setup-otp:{userId}` / `-attempts:{userId}`       | 600 s                                | Hashed email OTP for security setup; 5 attempts                         |
+| `nojv:super-admin:password-proof:{ticket}`                      | 600 s                                | Password-first proof before super-admin MFA or recovery                 |
+| `nojv:super-admin:recovery-otp:{userId}` / `-attempts:{userId}` | 600 s                                | Super-admin recovery OTP; 5 attempts                                    |
+| `nojv:admin:mfa:{sessionId}`                                    | 600 s (regular) / 24 h (super admin) | Admin MFA proof                                                         |
+| `nojv:admin:mode:{sessionId}`                                   | 7 d                                  | Regular-admin mode grant; never used by super admins                    |
+| `nojv:2fa:totp-seen:{userId}:{code}`                            | 120 s                                | TOTP replay guard                                                       |
+| `rl:*`                                                          | limiter window                       | `rate-limiter-flexible` counters                                        |
 
 Security proofs fail closed when Redis is unavailable (DAT-12). Admin and
 step-up semantics: [Security](../operations/SECURITY.md), SEC-04/05/08.
@@ -100,19 +100,20 @@ for 10 s on top of the scoreboard result and takes no lease.
 
 `rate-limiter-flexible` in `apps/web/src/lib/server/shared/rate-limiter.ts`.
 
-| Limiter                       | Prefix              | Limit      | Key                                      | Used by                                 |
-| ----------------------------- | ------------------- | ---------- | ---------------------------------------- | --------------------------------------- |
-| `apiRateLimiter`              | `rl:api`            | 300 / 60 s | `u:{userId}` or client IP                | Read API handlers (local fallback)      |
-| `writeApiRateLimiter`         | `rl:write`          | 10 / 60 s  | `u:{userId}` or client IP                | Write API handlers                      |
-| `draftApiRateLimiter`         | `rl:draft`          | 60 / 60 s  | `u:{userId}` or client IP                | `/api/drafts` autosave                  |
-| `registryTokenRateLimiter`    | `rl:registry-token` | 60 / 60 s  | `u:{userId}` or client IP                | Registry token API handler              |
-| `formActionRateLimiter`       | `rl:form`           | 20 / 60 s  | client IP                                | `withRateLimit` form actions            |
-| `authRateLimiter`             | `rl:auth`           | 60 / 60 s  | client IP                                | All Auth API routes (`hooks.server.ts`) |
-| `signInRateLimiter`           | `rl:signin`         | 5 / 15 min | client IP (`registry:{ip}` for registry) | Admin password sign-in, registry token  |
-| `examSignInRateLimiter`       | `rl:exam-signin`    | 3 / 10 s   | `[ip, normalized username]`              | Exam password sign-in                   |
-| `otpSendRateLimiter`          | `rl:2fa-otp`        | 3 / 10 min | user ID                                  | Email OTP sends                         |
-| `stepUpAttemptRateLimiter`    | `rl:stepup`         | 5 / 10 min | user ID                                  | Step-up verification attempts           |
-| `remoteAssetFetchRateLimiter` | `rl:remote-fetch`   | 120 / 60 s | authenticated user (`u:<id>`)            | `/api/images/proxy` (SEC-11)            |
+| Limiter                       | Prefix              | Limit      | Key                                      | Used by                                                                      |
+| ----------------------------- | ------------------- | ---------- | ---------------------------------------- | ---------------------------------------------------------------------------- |
+| `apiRateLimiter`              | `rl:api`            | 300 / 60 s | `u:{userId}` or client IP                | Read API handlers and contract reads, device-flow endpoints (local fallback) |
+| `writeApiRateLimiter`         | `rl:write`          | 10 / 60 s  | `u:{userId}` or client IP                | Write API handlers and contract writes                                       |
+| `apiTokenAuthRateLimiter`     | `rl:api-token-auth` | 300 / 60 s | client IP                                | Bearer CLI credential requests, before the lookup                            |
+| `draftApiRateLimiter`         | `rl:draft`          | 60 / 60 s  | `u:{userId}` or client IP                | `/api/drafts` autosave                                                       |
+| `registryTokenRateLimiter`    | `rl:registry-token` | 60 / 60 s  | `u:{userId}` or client IP                | Registry token API handler                                                   |
+| `formActionRateLimiter`       | `rl:form`           | 20 / 60 s  | client IP                                | `withRateLimit` form actions                                                 |
+| `authRateLimiter`             | `rl:auth`           | 60 / 60 s  | client IP                                | All Auth API routes (`hooks.server.ts`)                                      |
+| `signInRateLimiter`           | `rl:signin`         | 5 / 15 min | client IP (`registry:{ip}` for registry) | Admin password sign-in, registry token                                       |
+| `examSignInRateLimiter`       | `rl:exam-signin`    | 3 / 10 s   | `[ip, normalized username]`              | Exam password sign-in                                                        |
+| `otpSendRateLimiter`          | `rl:2fa-otp`        | 3 / 10 min | user ID                                  | Email OTP sends                                                              |
+| `stepUpAttemptRateLimiter`    | `rl:stepup`         | 5 / 10 min | user ID                                  | Step-up verification attempts                                                |
+| `remoteAssetFetchRateLimiter` | `rl:remote-fetch`   | 120 / 60 s | authenticated user (`u:<id>`)            | `/api/images/proxy` (SEC-11)                                                 |
 
 - Client IP comes from `getClientIp(event)` (SEC-09). Malformed exam usernames
   share one bounded bucket per IP.

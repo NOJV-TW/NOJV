@@ -1,6 +1,6 @@
 <script lang="ts">
   import { enhance } from "$app/forms";
-  import { refreshAll } from "$app/navigation";
+  import { goto, refreshAll } from "$app/navigation";
   import { authClient } from "#lib/auth.client.js";
   import * as Dialog from "#lib/components/primitives/ui/dialog/index.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -9,9 +9,10 @@
   interface Props {
     open: boolean;
     passkeys: { canRemove: boolean; id: string; name: string }[];
+    returnTo: string | null;
   }
 
-  let { open = $bindable(false), passkeys }: Props = $props();
+  let { open = $bindable(false), passkeys, returnTo }: Props = $props();
   let busy = $state(false);
   let error = $state("");
 
@@ -27,7 +28,8 @@
         return;
       }
       toasts.success(m.account_passkey_addSuccess());
-      await refreshAll();
+      if (returnTo) await goto(returnTo, { refreshAll: true });
+      else await refreshAll();
     } catch {
       error = m.account_passkey_addError();
     } finally {

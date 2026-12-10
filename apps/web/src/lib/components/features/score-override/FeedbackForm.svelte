@@ -11,6 +11,7 @@
   import { untrack } from "svelte";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { api, apiErrorMessage } from "#lib/services/api.js";
   import { toasts } from "#lib/stores/toast.js";
   import type { ProblemOption, StudentOption } from "./ScoreOverrideForm.svelte";
 
@@ -84,32 +85,19 @@
         contextType === "assignment"
           ? { type: contextType, assignmentId: contextId }
           : { type: contextType, examId: contextId };
-      const res = await fetch("/api/feedback", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
-        body: JSON.stringify({ context, courseMembershipId, problemId, comment }),
-      });
-
-      if (res.ok) {
-        toasts.success(
-          mode === "create" ? m.feedback_staff_toastCreated() : m.feedback_staff_toastUpdated(),
-        );
-        if (mode === "create") {
-          courseMembershipId = students[0]?.courseMembershipId ?? "";
-          problemId = problems[0]?.id ?? "";
-          comment = "";
-        }
-        onsuccess();
-      } else {
-        let msg: string = m.feedback_staff_toastError();
-        const body = (await res.json().catch(() => null)) as { message?: string } | null;
-        if (body?.message) msg = body.message;
-        error = msg;
-        toasts.error(msg);
+      await api.feedback.put({ context, courseMembershipId, problemId, comment });
+      toasts.success(
+        mode === "create" ? m.feedback_staff_toastCreated() : m.feedback_staff_toastUpdated(),
+      );
+      if (mode === "create") {
+        courseMembershipId = students[0]?.courseMembershipId ?? "";
+        problemId = problems[0]?.id ?? "";
+        comment = "";
       }
-    } catch {
-      error = m.feedback_staff_toastError();
-      toasts.error(m.feedback_staff_toastError());
+      onsuccess();
+    } catch (err) {
+      error = apiErrorMessage(err, m.feedback_staff_toastError());
+      toasts.error(error);
     } finally {
       submitting = false;
     }

@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { CPP_STANDARD_HEADER_INCLUDES } from "@nojv/core";
+import { CPP_STANDARD_HEADER_INCLUDES, localTerminationFeedback } from "@nojv/core";
 import { WASM_OJ_LIBCXX_PCH_HEADER } from "../../../apps/web/node_modules/@wasm-oj/browser";
 import { m } from "#lib/paraglide/messages.js";
 
 import {
   browserLocalFiles,
   browserLocalErrorResult,
-  browserLocalTerminationFeedback,
   mapBrowserLocalRunResult,
   runBrowserLocally,
   supportsBrowserLocalRun,
@@ -150,10 +149,8 @@ describe("browser local run result mapping", () => {
   });
 
   it("maps resource termination to feedback", () => {
-    expect(browserLocalTerminationFeedback("output-limit", 0)).toBe("Output limit exceeded.");
-    expect(browserLocalTerminationFeedback("filesystem-limit", 0)).toBe(
-      "Filesystem limit exceeded.",
-    );
+    expect(localTerminationFeedback("output-limit", 0)).toBe("Output limit exceeded.");
+    expect(localTerminationFeedback("filesystem-limit", 0)).toBe("Filesystem limit exceeded.");
   });
 
   it("reuses the standard token comparator", () => {

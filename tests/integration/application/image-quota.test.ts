@@ -14,7 +14,12 @@ import {
   finalizeUploadedImage,
   reserveUploadedImage,
 } from "../../../packages/application/src/shared/uploaded-image";
-import { createTestCourse, createTestProblem, createTestUser } from "../../fixtures/factories";
+import {
+  createTestCourse,
+  createTestProblem,
+  createTestUser,
+  problemStorageUsed,
+} from "../../fixtures/factories";
 
 const LIMIT = 50 * 1024 * 1024;
 const actorOf = (user: {
@@ -274,7 +279,7 @@ describe("owned image quota and durable cleanup", () => {
         input: "4 5",
       }),
     ).resolves.toEqual({ id: testcase.id });
-    expect((await problemDomain.getProblemStorageUsage(problem.id)).used).toBe(LIMIT);
+    expect(await problemStorageUsed(problem.id)).toBe(LIMIT);
     await expect(
       problemDomain.uploadProblemImage(
         actorOf(author),

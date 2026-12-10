@@ -1,47 +1,15 @@
 import { extractLatePenalty } from "@nojv/core";
 import type { LayoutServerLoad, LayoutServerLoadEvent } from "./$types";
-import {
-  assignmentDomain,
-  courseDomain,
-  NotFoundError,
-  ForbiddenError,
-} from "@nojv/application";
-import { isCourseManager, isCourseMember, requireAuth } from "#lib/server/auth.js";
+import { requireAuth } from "#lib/server/auth.js";
+import { loadAssignmentAccess } from "#lib/server/course-access.js";
 import { handleLoad } from "#lib/server/shared/load-wrapper.js";
-
-const { getCourseHeaderById } = courseDomain;
 
 export const load: LayoutServerLoad = handleLoad(async (event: LayoutServerLoadEvent) => {
   const actor = requireAuth(event);
   const { assignmentId } = event.params;
 
-  const assignment = await assignmentDomain.getAssignmentWithCourseId(assignmentId);
-  if (!assignment) {
-    throw new NotFoundError("Assignment not found.");
-  }
-
+  const { assignment, course, isManager } = await loadAssignmentAccess(actor, assignmentId);
   const courseId = assignment.course.id;
-
-  const course = await getCourseHeaderById(courseId, actor.userId);
-  if (!course) {
-    throw new NotFoundError("Course not found.");
-  }
-
-  const isManager = isCourseManager(actor, course);
-
-  if (!isManager && !isCourseMember(actor, course)) {
-    throw new NotFoundError("Assignment not found.");
-  }
-
-  if (!isManager) {
-    if (assignment.status !== "published") {
-      throw new NotFoundError("Assignment not found.");
-    }
-    const now = new Date();
-    if (now > assignment.closesAt && course.archived) {
-      throw new ForbiddenError("This assignment is closed.");
-    }
-  }
 
   return {
     assignment: {

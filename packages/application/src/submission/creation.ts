@@ -23,7 +23,12 @@ import {
 import { planSubmissionSources, putSubmissionSourcePlan } from "@nojv/storage";
 
 import type { ActorContext } from "../shared/actor-context";
-import { ConflictError, ForbiddenError, NotFoundError } from "../shared/errors";
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  TooManyRequestsError,
+} from "../shared/errors";
 import { storage } from "../shared/storage-singleton";
 import { toJsonValue } from "../shared/to-json-value";
 import { prepareJudgeSnapshot } from "./judge-snapshot";
@@ -86,7 +91,7 @@ async function assertActiveExamSubmissionAllowed(
     throw new NotFoundError("Exam not found.");
   }
   if (receivedAt >= exam.endsAt) {
-    throw new ForbiddenError("Exam has ended.");
+    throw new ForbiddenError("Exam has ended.", { code: "window_closed" });
   }
 
   const inExam = await examProblemRepo.withTx(tx).exists(activeExamSession.examId, problem.id);
@@ -103,11 +108,13 @@ async function assertActiveExamSubmissionAllowed(
   });
   if (!gate.ok) {
     return {
-      rejection: new ForbiddenError(
+      rejection:
         gate.reason === "ip_binding" || gate.reason === "ip_whitelist"
-          ? "Submission blocked: your network does not match the exam's IP restrictions."
-          : `Submission blocked: exam ${gate.reason}.`,
-      ),
+          ? new ForbiddenError(
+              "Submission blocked: your network does not match the exam's IP restrictions.",
+              { code: "ip_blocked" },
+            )
+          : new ForbiddenError(`Submission blocked: exam ${gate.reason}.`),
     };
   }
 
@@ -141,10 +148,10 @@ async function assertCourseSubmissionAllowed(
   }
   if (actor.platformRole !== "admin" && membership.role === "student") {
     if (receivedAt < assignment.opensAt) {
-      throw new ForbiddenError("Assignment has not opened yet.");
+      throw new ForbiddenError("Assignment has not opened yet.", { code: "window_not_open" });
     }
     if (receivedAt >= assignment.closesAt) {
-      throw new ForbiddenError("Assignment has ended.");
+      throw new ForbiddenError("Assignment has ended.", { code: "window_closed" });
     }
   }
 
@@ -167,7 +174,9 @@ function assertLanguageAllowed(
     contestResult.contest.allowedLanguages.length > 0 &&
     !contestResult.contest.allowedLanguages.includes(payload.language)
   ) {
-    throw new ForbiddenError("Language not allowed in this contest");
+    throw new ForbiddenError("Language not allowed in this contest", {
+      code: "language_not_allowed",
+    });
   }
 
   if (
@@ -175,7 +184,9 @@ function assertLanguageAllowed(
     courseContext.assignment.allowedLanguages.length > 0 &&
     !courseContext.assignment.allowedLanguages.includes(payload.language)
   ) {
-    throw new ForbiddenError("Language not allowed in this assignment");
+    throw new ForbiddenError("Language not allowed in this assignment", {
+      code: "language_not_allowed",
+    });
   }
 
   if (
@@ -183,7 +194,9 @@ function assertLanguageAllowed(
     exam.allowedLanguages.length > 0 &&
     !exam.allowedLanguages.includes(payload.language)
   ) {
-    throw new ForbiddenError("Language not allowed in this exam");
+    throw new ForbiddenError("Language not allowed in this exam", {
+      code: "language_not_allowed",
+    });
   }
 }
 
@@ -241,7 +254,12 @@ async function assertDailyAttemptLimit(
       );
 
     if (windowCount >= maxAttemptsPerDay) {
-      throw new ConflictError("Daily submission limit reached. Please try again tomorrow.");
+      throw new TooManyRequestsError(
+        "Daily submission limit reached. Please try again tomorrow.",
+        {
+          code: "daily_limit",
+        },
+      );
     }
   }
 }
@@ -319,7 +337,9 @@ export async function createQueuedSubmissionRecord(
     let exam: SubmissionExam | null = null;
     if (payload.context.type === "exam") {
       if (activeExamSession?.examId !== payload.context.examId) {
-        throw new ForbiddenError("An active session for this exam is required.");
+        throw new ForbiddenError("An active session for this exam is required.", {
+          code: "session_required",
+        });
       }
       const admission = await assertActiveExamSubmissionAllowed(tx, {
         activeExamSession,

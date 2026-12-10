@@ -1,17 +1,16 @@
 import * as examLayout from "../../../apps/web/src/routes/(app)/exams/[examId]/+layout.server";
-import * as entryAttemptRoute from "../../../apps/web/src/routes/api/exams/[examId]/entry-attempt/+server";
+import * as entryAttemptRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ActorContext } from "@nojv/application";
 import { examDomain, feedbackDomain } from "@nojv/application";
 
-import * as submissionStatusRoute from "../../../apps/web/src/routes/api/submissions/status/+server";
-import * as submissionPendingRoute from "../../../apps/web/src/routes/api/submissions/pending/+server";
-import * as submissionHistoryRoute from "../../../apps/web/src/routes/api/submissions/+server";
-import * as submissionPointRoute from "../../../apps/web/src/routes/api/submissions/[id]/+server";
-import * as submissionRejudgeRoute from "../../../apps/web/src/routes/api/submissions/[id]/rejudge/+server";
-import * as submissionSourceRoute from "../../../apps/web/src/routes/api/submissions/[id]/source/+server";
-import * as draftsRoute from "../../../apps/web/src/routes/api/drafts/+server";
+import * as submissionStatusRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
+import * as submissionPendingRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
+import * as submissionHistoryRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
+import * as submissionPointRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
+import * as submissionSourceRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
+import * as draftsRoute from "../../../apps/web/src/routes/api/[...rest]/+server";
 import {
   createTestCourse,
   createTestExam,
@@ -143,7 +142,7 @@ describe("exam work is denied by the domain even with page lock disabled", () =>
           body,
         }),
         await callRoute({
-          path: `/api/drafts?problemId=${problem.id}&context=${encodeURIComponent(JSON.stringify(context))}`,
+          path: `/api/drafts?problemId=${problem.id}&context[type]=exam&context[examId]=${currentExam.id}`,
           user: student,
           module: draftsRoute,
         }),
@@ -268,7 +267,10 @@ describe("submission confinement at the real hooks/API boundary", () => {
       }),
     ]) {
       expect(response.status).toBe(404);
-      await expect(response.json()).resolves.toEqual({ message: "Submission not found." });
+      await expect(response.json()).resolves.toMatchObject({
+        code: "not_found",
+        message: "Submission not found.",
+      });
     }
   }, 30_000);
 
@@ -287,7 +289,7 @@ describe("submission confinement at the real hooks/API boundary", () => {
         path: `/api/submissions/${current.id}/rejudge`,
         method: "POST",
         headers: { origin: "http://localhost:5173" },
-        module: submissionRejudgeRoute,
+        module: {},
         params: { id: current.id },
         user: student,
       }),
@@ -395,8 +397,8 @@ describe("unified tracking at the real hooks/API boundary", () => {
     const unrelated = await createTestUser({ username: "userfilter_bob", name: "Bob Example" });
     const problem = await createTestProblem({ title: "userfilter_alice practice" });
     const read = async (query: URLSearchParams) => {
-      const url = new URL(`http://localhost:5173/api/submissions?${query}`);
-      return submissionHistoryRoute.GET({
+      const url = new URL(`http://localhost:5173/api/submissions/history?${query}`);
+      return submissionHistoryRoute.fallback({
         url,
         request: new Request(url),
         locals: { sessionUser: admin, adminAccessActive: true, requestId: "user-filter-test" },
@@ -479,7 +481,7 @@ describe("unified tracking at the real hooks/API boundary", () => {
     await createTestSubmission({ userId: other.id, problemId: problem.id });
     for (const user of [student, inactiveAdmin]) {
       const response = await callRoute({
-        path: "/api/submissions?userSearch=userfilter_other",
+        path: "/api/submissions/history?userSearch=userfilter_other",
         module: submissionHistoryRoute,
         user,
       });
@@ -487,7 +489,7 @@ describe("unified tracking at the real hooks/API boundary", () => {
       await expect(response.json()).resolves.toMatchObject({ items: [], totalCount: 0 });
     }
     const ownResponse = await callRoute({
-      path: "/api/submissions?userSearch=OWNER",
+      path: "/api/submissions/history?userSearch=OWNER",
       module: submissionHistoryRoute,
       user: student,
     });
@@ -498,7 +500,7 @@ describe("unified tracking at the real hooks/API boundary", () => {
     });
     for (const field of ["userSearch", "ipSearch"]) {
       const oversized = await callRoute({
-        path: `/api/submissions?${field}=${"x".repeat(201)}`,
+        path: `/api/submissions/history?${field}=${"x".repeat(201)}`,
         module: submissionHistoryRoute,
         user: student,
       });
@@ -564,7 +566,7 @@ describe("unified tracking at the real hooks/API boundary", () => {
       });
       const read = async (filters: Record<string, string>, user = teacher) =>
         callRoute({
-          path: `/api/submissions?${new URLSearchParams({ context: kind, id: context.id, ...filters })}`,
+          path: `/api/submissions/history?${new URLSearchParams({ context: kind, id: context.id, ...filters })}`,
           module: submissionHistoryRoute,
           user,
         });
@@ -673,7 +675,7 @@ describe("unified tracking at the real hooks/API boundary", () => {
       const query = new URLSearchParams({ page: String(page) });
       if (snapshot) query.set("snapshot", snapshot);
       const response = await callRoute({
-        path: `/api/submissions?${query}`,
+        path: `/api/submissions/history?${query}`,
         module: submissionHistoryRoute,
         user: student,
       });
@@ -715,7 +717,8 @@ describe("unified tracking at the real hooks/API boundary", () => {
     });
     const query = new URLSearchParams({
       problemId: current.problemId,
-      workspaceContext: JSON.stringify({ type: "exam", examId: currentExam.id }),
+      "context[type]": "exam",
+      "context[examId]": currentExam.id,
       cursor: outside.id,
     });
     const response = await callRoute({

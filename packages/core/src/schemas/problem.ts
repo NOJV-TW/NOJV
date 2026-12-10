@@ -11,7 +11,7 @@ import {
 } from "../types";
 
 import { advancedConfigSchema } from "./advanced-mode";
-import { judgeConfigSchema } from "./judge-config";
+import { judgeConfigSchema, runtimeSchema } from "./judge-config";
 import { safeRelativePath } from "./path";
 import { requiredPathsSchema } from "./required-paths";
 import { MAX_RUN_CASE_FIELD_LEN } from "./submission";
@@ -62,6 +62,13 @@ export const problemWorkspaceFileSchema = z.object({
 });
 
 export type ProblemWorkspaceFile = z.infer<typeof problemWorkspaceFileSchema>;
+
+export const problemWorkspaceUpdateSchema = z.object({
+  runtime: runtimeSchema.optional(),
+  allowedLanguages: z.array(languageSchema).optional(),
+  type: problemTypeSchema.optional(),
+  files: z.array(problemWorkspaceFileSchema).max(50),
+});
 
 export function languageExtension(language: Language): string {
   const map: Record<Language, string> = {
@@ -195,6 +202,16 @@ export const problemTestcaseSetCreateSchema = z.object({
   description: z.string().max(5_000).default(""),
   weight: z.coerce.number().int().min(0).max(100_000).default(1),
 });
+
+export const problemBundleSubtasksSchema = z
+  .array(
+    problemTestcaseSetCreateSchema.pick({ description: true, weight: true }).extend({
+      cases: z.array(z.number().int().nonnegative()).min(1),
+    }),
+  )
+  .min(1);
+
+export type ProblemBundleSubtasks = z.infer<typeof problemBundleSubtasksSchema>;
 
 export const testcaseSetUpdateSchema = z.object({
   description: z.string().max(5_000).optional(),

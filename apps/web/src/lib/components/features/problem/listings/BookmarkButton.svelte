@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Bookmark } from "@lucide/svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { fetchWithCsrf } from "#lib/services/http.js";
+  import { api } from "#lib/services/api.js";
   import { toasts } from "#lib/stores/toast.js";
   import { cn } from "#lib/utils/css.js";
 
@@ -26,11 +26,7 @@
     const previous = active;
     override = !previous;
     try {
-      const res = await fetchWithCsrf(`/api/problems/${problemId}/bookmark`, {
-        method: "POST",
-      });
-      if (!res.ok) throw new Error("toggle failed");
-      const body = (await res.json()) as { bookmarked: boolean };
+      const body = await api.problems.bookmark({ id: problemId, bookmarked: !previous });
       override = body.bookmarked;
       toasts.success(
         body.bookmarked ? m.problems_bookmarkAdded() : m.problems_bookmarkRemoved(),

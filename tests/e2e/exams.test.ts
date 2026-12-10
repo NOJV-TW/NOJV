@@ -355,7 +355,7 @@ test.describe("Exams — list, detail, problem visibility", () => {
     const res = await page.request.get(`/api/exams/${MIDTERM_ID}/ip-violations`);
     expect(res.ok()).toBe(true);
     const body = await res.json();
-    expect(Array.isArray(body.violations)).toBe(true);
+    expect(Array.isArray(body.items)).toBe(true);
     await context.close();
   });
 

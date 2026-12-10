@@ -221,14 +221,14 @@ describe("assertCanSubmitToVirtualContest", () => {
       endsAt: new Date("2026-01-02T00:00:00.000Z"),
     });
 
-    await expect(
-      assertCanSubmitToVirtualContest(
-        "vc_1",
-        "u_me",
-        "p1",
-        new Date("2026-01-02T00:00:01.000Z"),
-      ),
-    ).rejects.toThrow(/timer has ended/i);
+    const rejection = assertCanSubmitToVirtualContest(
+      "vc_1",
+      "u_me",
+      "p1",
+      new Date("2026-01-02T00:00:01.000Z"),
+    );
+    await expect(rejection).rejects.toThrow(/timer has ended/i);
+    await expect(rejection).rejects.toMatchObject({ code: "window_closed" });
     expect(contestFindDetailById).not.toHaveBeenCalled();
   });
 

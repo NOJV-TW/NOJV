@@ -9,5 +9,6 @@ export function isExamPasswordSecurityRequest(path: string, method: string): boo
     "/verify-school",
     "/api/account",
     "/api/admin-mode",
+    "/device",
   ].some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }

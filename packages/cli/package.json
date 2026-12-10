@@ -1,0 +1,50 @@
+{
+  "name": "nojv",
+  "version": "0.1.0",
+  "description": "Command-line interface for NOJV, the online judge",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NOJV-TW/NOJV.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://nojv.tw/docs",
+  "keywords": [
+    "nojv",
+    "online-judge",
+    "cli"
+  ],
+  "engines": {
+    "node": ">=20.12.0"
+  },
+  "bin": {
+    "nojv": "./dist/cli.mjs"
+  },
+  "files": [
+    "dist",
+    "SKILL.md",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsdown",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@orpc/openapi-client": "catalog:",
+    "jszip": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@nojv/core": "workspace:*",
+    "tsdown": "catalog:"
+  }
+}

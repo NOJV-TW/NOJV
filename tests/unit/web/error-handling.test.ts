@@ -39,15 +39,12 @@ import {
   NotFoundError,
   ForbiddenError,
 } from "@nojv/application";
-import { apiHandler, readJsonBody } from "#lib/server/shared/api-handler.js";
+import { apiHandler } from "#lib/server/shared/api-handler.js";
 import { handleLoad } from "#lib/server/shared/load-wrapper.js";
 
-function requestEvent(body?: string): RequestEvent {
+function requestEvent(): RequestEvent {
   return {
-    request: new Request(
-      "http://localhost/api/test",
-      body === undefined ? {} : { method: "POST", body },
-    ),
+    request: new Request("http://localhost/api/test"),
     url: new URL("http://localhost/api/test"),
     locals: { requestId: "request_1", sessionUser: { id: "user_1" } },
   } as RequestEvent;
@@ -177,18 +174,6 @@ describe("request error boundaries", () => {
     expect(loggerError).not.toHaveBeenCalled();
   });
 
-  it("keeps malformed JSON a client error", async () => {
-    const response = await apiHandler(async (event) => {
-      await readJsonBody(event);
-      return new Response();
-    })(requestEvent("{"));
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({
-      message: "Invalid request body: expected valid JSON.",
-    });
-    expect(loggerError).not.toHaveBeenCalled();
-  });
-
   it("logs the original cause and request ID without exposing integrity details", async () => {
     const cause = new Error("private database connection");
     const error = new HttpError("private problem id", 500, { cause });
@@ -196,7 +181,15 @@ describe("request error boundaries", () => {
       throw error;
     })(requestEvent());
     expect(response.status).toBe(500);
-    expect(await response.json()).toEqual({ message: "Internal server error." });
+    expect(response.headers.get("content-type")).toBe("application/problem+json");
+    expect(await response.json()).toEqual({
+      type: "about:blank",
+      title: "Internal Server Error",
+      status: 500,
+      detail: "Internal server error.",
+      code: "internal_error",
+      message: "Internal server error.",
+    });
     expect(loggerError).toHaveBeenCalledExactlyOnceWith(
       "Request failed",
       expect.objectContaining({ err: error, requestId: "request_1", status: 500 }),

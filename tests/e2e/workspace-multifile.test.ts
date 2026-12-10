@@ -7,15 +7,12 @@ const MULTI_FILE_PROBLEM_ID = "problem_stateful-dhcp-parser";
 
 async function serverDraftCodes(page: Page, problemId = PROBLEM_ID): Promise<string[]> {
   return page.evaluate(async (id) => {
-    const query = new URLSearchParams({
-      context: JSON.stringify({ type: "practice" }),
-      problemId: id,
-    });
+    const query = new URLSearchParams({ "context[type]": "practice", problemId: id });
     const response = await fetch(`/api/drafts?${query}`);
     const body = (await response.json()) as {
-      drafts: { sourceCode: string | null; sourceFiles: { content: string }[] | null }[];
+      items: { sourceCode: string | null; sourceFiles: { content: string }[] | null }[];
     };
-    return body.drafts.flatMap((draft) => [
+    return body.items.flatMap((draft) => [
       ...(draft.sourceCode === null ? [] : [draft.sourceCode]),
       ...(draft.sourceFiles ?? []).map((file) => file.content),
     ]);

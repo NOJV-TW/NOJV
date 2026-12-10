@@ -19,34 +19,30 @@ const request = {
   sourceCode: "print(42)",
 };
 const dispatch = () =>
-  new Response(
-    JSON.stringify({
-      submissionId: "s1",
-      submittedAt: "2026-11-05T16:05:00.000Z",
-      pollUrl: "/poll",
-      status: "queued",
-    }),
-  );
+  Response.json({
+    submissionId: "s1",
+    submittedAt: "2026-11-05T16:05:00.000Z",
+    pollUrl: "/poll",
+    status: "queued",
+  });
 const pending = () =>
-  new Response(
-    JSON.stringify({
-      items: [
-        {
-          submissionId: "s1",
-          problemId: "deadline",
-          problemTitle: "Deadline",
-          judgeGeneration: 1,
-          updatedAt: "2026-09-21T00:00:00.000Z",
-          status: "queued",
-          result: null,
-        },
-      ],
-      unavailableIds: [],
-    }),
-  );
-const hang = (_url: unknown, init: RequestInit) =>
+  Response.json({
+    items: [
+      {
+        submissionId: "s1",
+        problemId: "deadline",
+        problemTitle: "Deadline",
+        judgeGeneration: 1,
+        updatedAt: "2026-09-21T00:00:00.000Z",
+        status: "queued",
+        result: null,
+      },
+    ],
+    unavailableIds: [],
+  });
+const hang = (sent: Request) =>
   new Promise<Response>((_resolve, reject) => {
-    init.signal!.addEventListener(
+    sent.signal.addEventListener(
       "abort",
       () => reject(new DOMException("Aborted", "AbortError")),
       { once: true },

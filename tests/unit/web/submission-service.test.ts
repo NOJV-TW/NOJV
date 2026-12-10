@@ -95,14 +95,14 @@ describe("executeSubmission", () => {
     status: "accepted",
     result,
   };
-  const response = (value: unknown) => new Response(JSON.stringify(value));
+  const response = (value: unknown) => Response.json(value);
   it("keeps the dispatch POST alive across navigation so hand-in can wait for it", async () => {
     let respond!: (value: Response) => void;
     let postSignal: AbortSignal | undefined;
     vi.stubGlobal(
       "fetch",
-      vi.fn((_url: string, init?: RequestInit) => {
-        postSignal = init?.signal ?? undefined;
+      vi.fn((sent: Request) => {
+        postSignal = sent.signal;
         return new Promise<Response>((resolve) => (respond = resolve));
       }),
     );
@@ -128,15 +128,15 @@ describe("executeSubmission", () => {
   });
   it("retries transport errors through the shared observer and retrieves terminal detail", async () => {
     let reads = 0;
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-      if (init?.method === "POST")
+    const fetchMock = vi.fn(async (sent: Request) => {
+      if (sent.method === "POST")
         return response({
           submissionId: "s",
           submittedAt: "2026-11-05T16:05:00.000Z",
           pollUrl: "/detail",
           status: "queued",
         });
-      if (url === "/detail") return response(operation);
+      if (sent.url.endsWith("/api/submissions/s")) return response(operation);
       if (reads++ === 0) throw new TypeError("network");
       return response({ items: [operation], unavailableIds: [] });
     });
@@ -150,15 +150,15 @@ describe("executeSubmission", () => {
     let status = "running";
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (init?.method === "POST")
+      vi.fn(async (sent: Request) => {
+        if (sent.method === "POST")
           return response({
             submissionId: "s",
             submittedAt: "2026-11-05T16:05:00.000Z",
             pollUrl: "/detail",
             status: "queued",
           });
-        if (url === "/detail") return response(operation);
+        if (sent.url.endsWith("/api/submissions/s")) return response(operation);
         return response({ items: [{ ...operation, status }], unavailableIds: [] });
       }),
     );
@@ -177,15 +177,15 @@ describe("executeSubmission", () => {
       let state = "recovering";
       vi.stubGlobal(
         "fetch",
-        vi.fn(async (url: string, init?: RequestInit) => {
-          if (init?.method === "POST")
+        vi.fn(async (sent: Request) => {
+          if (sent.method === "POST")
             return response({
               submissionId: "s",
               submittedAt: "2026-11-05T16:05:00.000Z",
               pollUrl: "/detail",
               status: "queued",
             });
-          if (url === "/detail") return response(operation);
+          if (sent.url.endsWith("/api/submissions/s")) return response(operation);
           return response({
             items: [
               {
@@ -218,8 +218,8 @@ describe("executeSubmission", () => {
   it("does not turn a transient read failure into a judge verdict", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (_url: string, init?: RequestInit) =>
-        init?.method === "POST"
+      vi.fn(async (sent: Request) =>
+        sent.method === "POST"
           ? response({
               submissionId: "s",
               submittedAt: "2026-11-05T16:05:00.000Z",

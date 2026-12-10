@@ -8,9 +8,3 @@ export function downloadBlob(parts: BlobPart[], filename: string, type: string):
   anchor.remove();
   URL.revokeObjectURL(url);
 }
-
-export function csvEscape(value: string | number): string {
-  let text = String(value);
-  if (typeof value === "string" && /^\s*[=+@-]/u.test(text)) text = `'${text}`;
-  return /[",\r\n]/u.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-}

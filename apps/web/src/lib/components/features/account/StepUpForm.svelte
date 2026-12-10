@@ -7,16 +7,17 @@
   import FormField from "#lib/components/primitives/ui/FormField.svelte";
   import { Input } from "#lib/components/primitives/ui/input/index.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { fetchWithCsrf } from "#lib/services/http.js";
+  import { api } from "#lib/services/api.js";
 
   interface Props {
-    purpose: "admin-mode" | "api-tokens";
+    purpose: "admin-mode" | "cli";
     hasTotp: boolean;
     hasPasskey: boolean;
     initialError?: string | undefined;
+    returnTo?: string | undefined;
   }
 
-  let { purpose, hasTotp, hasPasskey, initialError = "" }: Props = $props();
+  let { purpose, hasTotp, hasPasskey, initialError = "", returnTo }: Props = $props();
 
   const componentId = $props.id();
   const inputId = `${componentId}-code`;
@@ -39,31 +40,21 @@
         return;
       }
       if (purpose === "admin-mode") {
-        const elevation = await fetchWithCsrf("/api/admin-mode", {
-          method: "POST",
-          body: JSON.stringify({ active: true }),
-        });
-        const result = (await elevation.json()) as { active?: boolean };
-        if (!elevation.ok || result.active !== true) {
+        const result = await api.account.setAdminMode({ active: true });
+        if (!result.active) {
           error = m.account_passkey_verifyFailed();
           return;
         }
       } else {
-        const access = await fetchWithCsrf("/api/api-token-access");
-        const result = (await access.json()) as {
-          setupRequired?: boolean;
-          verificationRequired?: boolean;
-        };
-        if (
-          !access.ok ||
-          result.setupRequired === true ||
-          result.verificationRequired !== false
-        ) {
+        const result = await api.account.cliAccess();
+        if (result.setupRequired || result.verificationRequired) {
           error = m.account_passkey_verifyFailed();
           return;
         }
       }
-      await goto(purpose === "admin-mode" ? "/admin" : "/account/api-tokens");
+      await goto(purpose === "admin-mode" ? "/admin" : (returnTo ?? "/account/cli"), {
+        refreshAll: true,
+      });
     } catch {
       error = m.account_passkey_verifyFailed();
     } finally {
@@ -78,7 +69,7 @@
 
 {#if hasTotp}
   <form
-    action="/account/api-tokens/verify"
+    action="/account/cli/verify"
     class="flex flex-col gap-4"
     method="POST"
     use:enhance={() => {
@@ -91,7 +82,7 @@
           return;
         }
         if (result.type === "redirect") {
-          await goto(result.location);
+          await goto(result.location, { refreshAll: true });
           return;
         }
         if (result.type === "error") {
@@ -102,6 +93,9 @@
   >
     {#if purpose === "admin-mode"}
       <input type="hidden" name="purpose" value="admin-mode" />
+    {/if}
+    {#if returnTo}
+      <input type="hidden" name="returnTo" value={returnTo} />
     {/if}
     <FormField
       label={m.account_apiToken_stepUp_codeLabel()}

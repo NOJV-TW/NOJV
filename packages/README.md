@@ -14,6 +14,7 @@ enforced by workspace configuration and lint rules.
 | `temporal`       | Temporal connection, dispatch/query API, task queues and workflow types |
 | `mailer`         | SMTP and development/test sink                                          |
 | `sandbox-docker` | Shared hardened Docker configuration                                    |
+| `cli`            | The published `nojv` CLI (see [CLI](../docs/features/cli.md))           |
 
 Each package README documents its public entry, dependencies and local
 commands. Do not add a cross-package abstraction before a second real owner

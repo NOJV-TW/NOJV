@@ -50,13 +50,13 @@ const result = {
   feedback: "Accepted",
 };
 const dispatch = () =>
-  new Response(
-    JSON.stringify({
+  Response.json(
+    {
       submissionId: "submission_a",
       submittedAt: "2026-11-05T16:05:00.000Z",
       pollUrl: "/poll",
       status: "queued",
-    }),
+    },
     { status: 202 },
   );
 const operation = {
@@ -69,10 +69,8 @@ const operation = {
   result,
 };
 const verdict = (url: string) =>
-  new Response(
-    JSON.stringify(
-      url.includes("/status?") ? { items: [operation], unavailableIds: [] } : operation,
-    ),
+  Response.json(
+    url.includes("/status?") ? { items: [operation], unavailableIds: [] } : operation,
   );
 
 describe("submission survives navigation", () => {
@@ -86,18 +84,18 @@ describe("submission survives navigation", () => {
         configurable: true,
         value: "visible",
       });
-      const fetchMock = vi.fn((url, init) => {
+      const fetchMock = vi.fn((request: Request) => {
         if (
-          (phase === "dispatch" && init.method === "POST") ||
-          (phase === "judging" && init.method !== "POST" && !held)
+          (phase === "dispatch" && request.method === "POST") ||
+          (phase === "judging" && request.method !== "POST" && !held)
         ) {
           held = true;
-          signal = init.signal;
+          signal = request.signal;
           return new Promise<Response>((resolve) => {
             release = resolve;
           });
         }
-        return Promise.resolve(init.method === "POST" ? dispatch() : verdict(url));
+        return Promise.resolve(request.method === "POST" ? dispatch() : verdict(request.url));
       });
       vi.stubGlobal("fetch", fetchMock);
       const { controller, complete, dispatched } = editor();

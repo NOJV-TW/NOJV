@@ -1,22 +1,17 @@
 import { error, fail, redirect, type RequestEvent } from "@sveltejs/kit";
 import {
-  languageSchema,
   problemBasicInfoSchema,
   problemTestcaseSetCreateSchema,
-  problemTypeSchema,
-  problemWorkspaceFileSchema,
-  runtimeSchema,
+  problemWorkspaceUpdateSchema,
   testcaseSetUpdateSchema,
   testcaseUpdateSchema,
   judgeConfigSchema,
   problemTags,
-  advancedConfigSchema,
   userHandleSchema,
 } from "@nojv/core";
 import type { ProblemBasicInfo } from "@nojv/core";
 import { message, superValidate } from "sveltekit-superforms";
 import { zod4 } from "sveltekit-superforms/adapters";
-import { z } from "zod";
 import type { Actions, PageServerLoad, PageServerLoadEvent } from "./$types";
 import { requireAuth, type CompletedActorContext } from "#lib/server/auth.js";
 import { withAction } from "#lib/server/shared/action-handlers.js";
@@ -25,8 +20,7 @@ import { handleLoad } from "#lib/server/shared/load-wrapper.js";
 import { parseJsonField, readStringField } from "#lib/server/shared/form-utils.js";
 import {
   allowedImageRegistries,
-  buildAdvancedConfigFromInput,
-  createAdvancedImageConfigInputSchema,
+  applyAdvancedImageConfig,
 } from "#lib/server/advanced-image-config.js";
 import { getWebEnv } from "#lib/server/env.js";
 import type { FormMessage } from "#lib/types/form-message.js";
@@ -46,12 +40,6 @@ const {
   deleteProblemRecord,
   convertProblemToAdvancedMode,
 } = problemDomain;
-const updateWorkspaceSchema = z.object({
-  runtime: runtimeSchema.optional(),
-  allowedLanguages: z.array(languageSchema).optional(),
-  type: problemTypeSchema.optional(),
-  files: z.array(problemWorkspaceFileSchema).max(50),
-});
 
 export const load: PageServerLoad = handleLoad(async (event: PageServerLoadEvent) => {
   event.depends("submission:data");
@@ -184,13 +172,8 @@ export const actions: Actions = {
 
   updateWorkspace: problemEditAction(async ({ actor, problemId, event }) => {
     const formData = await event.request.formData();
-    const data = parseJsonField(formData.get("data"), updateWorkspaceSchema);
-    const result = await updateProblemWorkspace(actor, problemId, {
-      ...(data.runtime ? { runtime: data.runtime } : {}),
-      ...(data.allowedLanguages ? { allowedLanguages: data.allowedLanguages } : {}),
-      ...(data.type ? { type: data.type } : {}),
-      files: data.files,
-    });
+    const data = parseJsonField(formData.get("data"), problemWorkspaceUpdateSchema);
+    const result = await updateProblemWorkspace(actor, problemId, data);
     return { success: true, fileCount: result.fileCount };
   }),
 
@@ -251,37 +234,8 @@ export const actions: Actions = {
       return fail(400, { error: "Invalid data: not valid JSON" });
     }
 
-    const registryCredential = await registryDomain.getRegistryCredentialStatus(actor.userId);
-    const currentProblem = await problemDomain.getProblemRowById(problemId);
-    const currentConfig = advancedConfigSchema.safeParse(currentProblem?.advancedConfig);
-    const existingImageRefs = currentConfig.success
-      ? [
-          currentConfig.data.run.imageRef,
-          currentConfig.data.grade.imageRef,
-          ...(currentConfig.data.network.service
-            ? [currentConfig.data.network.service.imageRef]
-            : []),
-        ]
-      : [];
-    const parsed = createAdvancedImageConfigInputSchema({
-      allowAnyPlatformRegistryNamespace: actor.platformRole === "admin",
-      platformRegistryHost: getWebEnv().REGISTRY_PUBLIC_HOST,
-      platformRegistryNamespace: registryCredential?.username ?? null,
-      existingImageRefs,
-    }).safeParse(json);
-    if (!parsed.success) {
-      return fail(400, { error: parsed.error.issues.map((issue) => issue.message).join(" ") });
-    }
-
-    await problemDomain.updateAdvancedJudgeConfiguration(actor, problemId, {
-      config: buildAdvancedConfigFromInput(parsed.data),
-      requiredPaths: parsed.data.requiredPaths,
-      retainedImageRefs: [
-        parsed.data.runImageRef,
-        parsed.data.gradeImageRef,
-        parsed.data.serviceImageRef,
-      ].filter((ref): ref is string => ref !== undefined && existingImageRefs.includes(ref)),
-    });
+    const failure = await applyAdvancedImageConfig(actor, problemId, json);
+    if (failure) return fail(400, failure);
     return { success: true };
   }),
 

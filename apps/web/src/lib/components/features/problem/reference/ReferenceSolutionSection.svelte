@@ -2,11 +2,11 @@
   import { onDestroy, untrack } from "svelte";
   import { refreshAll } from "$app/navigation";
   import {
+    formatJudgeOutput,
     isSubmissionPending,
     languageSchema,
     type Language,
     type SubmissionResult,
-    type SubmissionOperation,
   } from "@nojv/core";
   import { m } from "#lib/paraglide/messages.js";
   import MonacoScriptEditor from "#lib/components/primitives/ui/MonacoScriptEditor.svelte";
@@ -20,10 +20,10 @@
   import {
     watchSubmissionStates,
     getSubmissionState,
-    submissionRead,
+    readSignal,
   } from "#lib/services/submission-tracker.js";
   import { executeSubmission } from "#lib/services/submission-service.js";
-  import { formatJudgeOutput } from "#lib/utils/judge-output.js";
+  import { api } from "#lib/services/api.js";
   import { toasts } from "#lib/stores/toast.js";
 
   interface SourceFile {
@@ -121,9 +121,9 @@
         detailRequest = request;
         detailFailed = false;
         try {
-          const detail = await submissionRead<SubmissionOperation>(
-            `/api/submissions/${encodeURIComponent(id)}`,
-            request.signal,
+          const detail = await api.submissions.get(
+            { id },
+            { signal: readSignal(request.signal) },
           );
           if (
             request.signal.aborted ||

@@ -45,12 +45,13 @@ export const apiTokenRepo = {
     });
   },
 
-  markUsed(id: string, ip: string) {
+  markUsed(id: string, ip: string, client: string | null) {
     return prisma.apiToken.update({
       where: { id },
       data: {
         lastUsedAt: new Date(),
         lastUsedIp: ip,
+        ...(client ? { lastUsedClient: client } : {}),
       },
     });
   },

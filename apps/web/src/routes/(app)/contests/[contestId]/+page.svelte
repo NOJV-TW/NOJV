@@ -224,7 +224,7 @@
       {#if activeSubTab === "submissions"}
         <LiveSubmissionsFeed
           rows={data.recentSubmissions}
-          refreshUrl={`/api/submissions?context=contest&id=${contest.id}`}
+          scope={{ context: "contest", id: contest.id }}
           bind:visibleCount={visibleSubmissionCount}
           bind:totalCount={totalSubmissionCount}
         />

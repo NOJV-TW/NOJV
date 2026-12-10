@@ -102,8 +102,8 @@ Durable decisions for NOJV, grouped by area. Each entry records what was decided
 - SEC-04 Step-up uses an enrolled factor; MFA state derives from factors
 - SEC-05 Admin privilege starts only at explicit elevation; super admins have a stricter login
 - SEC-06 Admin hierarchy is server-enforced, deliberate and audited
-- SEC-07 API tokens: hashed bearer secrets gated by whitelist, scope and owner role
-- SEC-08 API token management requires fresh step-up on every action
+- SEC-07 CLI credentials: hashed bearer secrets for `nojv` sign-in, accepted only by contract operations marked for the CLI
+- SEC-08 CLI sign-in management requires fresh step-up on every action
 - SEC-09 Client IP comes only from the trusted edge
 - SEC-10 Markdown trust is nonce-based; body limits count streamed bytes
 - SEC-11 Third-party Markdown images go through a same-origin SSRF-safe proxy
@@ -151,6 +151,7 @@ Durable decisions for NOJV, grouped by area. Each entry records what was decided
 - UI-22 Onboarding tours: one engine, role registries, server-side seen state
 - UI-23 Drafts are dashed outlines; a detail hero is one clock, a score and a timeline
 - UI-24 Google Analytics loads only after the visitor consents
+- UI-25 The `nojv` CLI is a second interface organised by task; taking exams and running contests, exam passwords, administration and account security stay in the browser
 
 ## [Data, cache and workflows](data.md)
 
@@ -207,8 +208,9 @@ Durable decisions for NOJV, grouped by area. Each entry records what was decided
 - ENG-02 Strict top-down layers with business logic in `@nojv/application`, enforced by lint
 - ENG-03 Config and registration surfaces get executable fitness tests
 - ENG-04 HTTP routes are tested through an in-process SvelteKit harness
-- ENG-05 The HTTP API is documented, not duplicated
+- ENG-05 The HTTP API is one contract; `nojv` is the supported client and direct calls carry no promise
 - ENG-06 Audit findings are re-verified against code before acting
 - ENG-07 Cleanups keep the app/package layers and behavior
 - ENG-08 Local databases are built from migrations, not `prisma db push`
 - ENG-09 CI trusts Turborepo and pnpm store caches
+- ENG-10 `nojv` is one CLI package with its own semver, released by Changesets

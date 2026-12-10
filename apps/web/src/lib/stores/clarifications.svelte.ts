@@ -1,7 +1,7 @@
 import { browser } from "$app/env";
 import type { ClarificationSSEEvent } from "@nojv/core";
 
-import { fetchWithCsrf } from "#lib/services/http.js";
+import { api } from "#lib/services/api.js";
 
 export interface ClarificationItem {
   id: string;
@@ -33,30 +33,18 @@ export interface ClarificationsStore {
 }
 
 async function answer(id: string, answerText: string, isPublic: boolean): Promise<void> {
-  const r = await fetchWithCsrf(`/api/clarifications/${id}`, {
-    method: "PATCH",
-    body: JSON.stringify({ answerText, isPublic }),
-  });
-  if (!r.ok) throw new Error("Answer failed");
+  await api.clarifications.answer({ id, answerText, isPublic });
 }
 
 async function dismiss(id: string): Promise<void> {
-  const r = await fetchWithCsrf(`/api/clarifications/${id}`, {
-    method: "PATCH",
-    body: JSON.stringify({ state: "dismissed" }),
-  });
-  if (!r.ok) throw new Error("Dismiss failed");
+  await api.clarifications.dismiss({ id, state: "dismissed" });
 }
 
 async function canned(
   id: string,
   templateKey: "noComment" | "readProblem" | "yes" | "no",
 ): Promise<void> {
-  const r = await fetchWithCsrf(`/api/clarifications/${id}/replies`, {
-    method: "POST",
-    body: JSON.stringify({ templateKey }),
-  });
-  if (!r.ok) throw new Error("Canned reply failed");
+  await api.clarifications.answer({ id, template: templateKey });
 }
 
 export function createClarificationsStore(
@@ -75,16 +63,10 @@ export function createClarificationsStore(
   async function init(signal?: AbortSignal): Promise<void> {
     if (!browser) return;
     const initialRevision = revision;
-    const params = new URLSearchParams({ type: contextType });
-    if (contextType === "assignment") params.set("assignmentId", contextId);
-    if (contextType === "exam") params.set("examId", contextId);
-    if (contextType === "contest") params.set("contestId", contextId);
-    const r = await fetch(
-      `/api/clarifications?${params.toString()}`,
-      signal ? { signal } : undefined,
+    const data = await api.clarifications.list(
+      { [`${contextType}Id`]: contextId },
+      signal ? { signal } : {},
     );
-    if (!r.ok) throw new Error(`Clarification load failed with HTTP ${String(r.status)}.`);
-    const data = (await r.json()) as { items: ClarificationItem[] };
     if (signal?.aborted || revision !== initialRevision) return;
     items = data.items;
   }
@@ -119,26 +101,18 @@ export function createClarificationsStore(
 
   async function ask(questionText: string, problemId: string | null): Promise<void> {
     const context = buildAskContext();
-    const r = await fetchWithCsrf("/api/clarifications", {
-      method: "POST",
-      body: JSON.stringify({ context, problemId, questionText }),
+    const { body: created } = await api.clarifications.create({
+      context,
+      problemId,
+      questionText,
     });
-    if (!r.ok) {
-      const body = (await r.json().catch(() => ({ message: "Ask failed" }))) as {
-        message?: string;
-      };
-
-      throw new Error(body.message ?? "Ask failed");
-    }
-    const created = (await r.json().catch(() => null)) as ClarificationItem | null;
-    if (created && !items.some((i) => i.id === created.id)) {
+    if (!items.some((i) => i.id === created.id)) {
       items = [...items, created];
     }
   }
 
   async function remove(id: string): Promise<void> {
-    const r = await fetchWithCsrf(`/api/clarifications/${id}`, { method: "DELETE" });
-    if (!r.ok) throw new Error("Delete failed");
+    await api.clarifications.delete({ id });
     items = items.filter((i) => i.id !== id);
   }
 

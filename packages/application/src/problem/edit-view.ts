@@ -1,5 +1,8 @@
+import type { JudgeScriptLanguage } from "@nojv/core";
+
 import { getRegistryCredentialStatus } from "../registry/credentials";
 import type { ActorContext } from "../shared/actor-context";
+import { ConflictError, NotFoundError } from "../shared/errors";
 import { getProblemReferenceSolution } from "../submission/details";
 import { hydrateValidatorScripts, hydrateWorkspaceFiles, summarizeTestcaseSets } from "./blobs";
 import {
@@ -8,6 +11,7 @@ import {
   getProblemTestcaseSets,
   listProblemWorkspaceFiles,
 } from "./details";
+import { parsePersistedAdvancedConfig, parsePersistedJudgeConfig } from "./judge-config";
 import { hasVerifiedAdvancedJudgeRun } from "./mutations/publishing";
 import {
   assertProblemContentReadAccess,
@@ -15,6 +19,55 @@ import {
   canProblemContentEdit,
   canPublishPublicProblems,
 } from "./permissions";
+
+export async function getProblemTestcaseSetSummariesForEdit(
+  actor: ActorContext,
+  problemId: string,
+) {
+  await assertProblemContentReadAccess(actor, problemId);
+  return summarizeTestcaseSets(await getProblemTestcaseSets(problemId));
+}
+
+export async function getProblemWorkspaceForEdit(actor: ActorContext, problemId: string) {
+  await assertProblemContentReadAccess(actor, problemId);
+  return hydrateWorkspaceFiles(await listProblemWorkspaceFiles(problemId));
+}
+
+export async function getProblemJudgeScript(
+  actor: ActorContext,
+  problemId: string,
+  role: "checker" | "interactor",
+): Promise<{ language: JudgeScriptLanguage; content: string }> {
+  const problem = await assertProblemContentReadAccess(actor, problemId);
+  const config = parsePersistedJudgeConfig(problem.judgeConfig, problem.id);
+  const language = role === "checker" ? config.checkerLanguage : config.interactorLanguage;
+  const storage = role === "checker" ? problem.checkerStorage : problem.interactorStorage;
+  if (!language || storage === null) {
+    throw new NotFoundError(`This problem has no ${role}.`, { code: `no_${role}` });
+  }
+  const { checkerScript, interactorScript } = await hydrateValidatorScripts(
+    role === "checker" ? { checkerStorage: storage } : { interactorStorage: storage },
+  );
+  return { language, content: role === "checker" ? checkerScript : interactorScript };
+}
+
+export async function getAdvancedJudgeConfiguration(actor: ActorContext, problemId: string) {
+  const problem = await assertProblemContentReadAccess(actor, problemId);
+  if (problem.type !== "special_env") {
+    throw new ConflictError("Advanced judge configuration requires an Advanced-mode problem.");
+  }
+  const config = parsePersistedAdvancedConfig(problem.advancedConfig, problem.id);
+  return {
+    config,
+    requiredPaths: problem.advancedRequiredPaths,
+    verified: await hasVerifiedAdvancedJudgeRun(
+      problem.id,
+      config,
+      problem.advancedRequiredPaths,
+      { totalTimeMs: problem.timeLimitMs, memoryMb: problem.memoryLimitMb },
+    ),
+  };
+}
 
 export async function getProblemEditPageView(actor: ActorContext, problemId: string) {
   await assertProblemContentReadAccess(actor, problemId);

@@ -174,7 +174,7 @@ vi.mock("../../../packages/application/src/shared/storage-singleton", () => ({
   storage: () => storageRef.client,
 }));
 
-import { ConflictError, ForbiddenError, submissionDomain } from "@nojv/application";
+import { ForbiddenError, submissionDomain } from "@nojv/application";
 import { supportedLanguages } from "@nojv/core";
 
 const { createQueuedSubmissionRecord } = submissionDomain;
@@ -304,7 +304,7 @@ describe("createQueuedSubmissionRecord — per-day attempt limit", () => {
     expect(submissionCreate).toHaveBeenCalledTimes(3);
   });
 
-  it("rejects the 4th submission on the same UTC day with ConflictError", async () => {
+  it("rejects the 4th submission on the same UTC day with a daily_limit 429", async () => {
     setupSubmitPipelineDefaults(3);
     vi.setSystemTime(new Date("2026-04-14T15:30:00.000Z"));
 
@@ -312,7 +312,7 @@ describe("createQueuedSubmissionRecord — per-day attempt limit", () => {
 
     await expect(
       createQueuedSubmissionRecord(baseDraft, fakeActor, "127.0.0.1"),
-    ).rejects.toBeInstanceOf(ConflictError);
+    ).rejects.toMatchObject({ status: 429, code: "daily_limit" });
 
     expect(submissionCreate).not.toHaveBeenCalled();
   });
@@ -352,7 +352,7 @@ describe("createQueuedSubmissionRecord — per-day attempt limit", () => {
 
     await expect(
       createQueuedSubmissionRecord(baseDraft, fakeActor, "127.0.0.1"),
-    ).rejects.toBeInstanceOf(ConflictError);
+    ).rejects.toMatchObject({ status: 429, code: "daily_limit" });
     expect(submissionCreate).not.toHaveBeenCalled();
 
     vi.setSystemTime(new Date("2026-04-14T16:00:05.000Z"));
@@ -657,7 +657,11 @@ describe("createQueuedSubmissionRecord — exam time window", () => {
 
     await expect(
       createQueuedSubmissionRecord(examDraft, fakeActor, "127.0.0.1"),
-    ).rejects.toBeInstanceOf(ForbiddenError);
+    ).rejects.toMatchObject({
+      status: 429,
+      code: "submit_cooldown",
+      data: { retryAfterSec: 25 },
+    });
     expect(submissionCreate).not.toHaveBeenCalled();
   });
 
@@ -811,7 +815,7 @@ describe("createQueuedSubmissionRecord — upload intention lifecycle", () => {
     resolveReleaseUpload();
     await first;
 
-    expect(secondResult).toBeInstanceOf(ConflictError);
+    expect(secondResult).toMatchObject({ status: 429, code: "daily_limit" });
     expect(submissionCreate).toHaveBeenCalledTimes(1);
     expect(rows).toHaveLength(1);
     expect(rows[0]?.status).toBe("queued");

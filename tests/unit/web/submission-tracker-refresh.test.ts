@@ -49,11 +49,11 @@ const execution = (state: JudgeExecutionView["state"]): JudgeExecutionView => ({
   lastProgressAt: "2026-09-21T00:00:01.000Z",
   nextRetryAt: null,
 });
-const json = (value: unknown) => new Response(JSON.stringify(value));
+const json = (value: unknown) => Response.json(value);
 
 let pending: SubmissionOperation[] = [];
 let states = new Map<string, SubmissionOperation>();
-const fetchMock = vi.fn(async (url: string) => {
+const fetchMock = vi.fn(async ({ url }: Request) => {
   if (url.includes("/pending")) return json({ items: pending, nextCursor: null });
   const ids = decodeURIComponent(url.split("ids=")[1] ?? "").split(",");
   return json({
@@ -62,7 +62,7 @@ const fetchMock = vi.fn(async (url: string) => {
   });
 });
 const pendingCalls = () =>
-  fetchMock.mock.calls.filter(([url]) => String(url).includes("/pending")).length;
+  fetchMock.mock.calls.filter(([{ url }]) => url.includes("/pending")).length;
 let stop: (() => void) | undefined;
 
 beforeEach(() => {

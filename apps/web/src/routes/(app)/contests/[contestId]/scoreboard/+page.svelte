@@ -27,6 +27,7 @@
   import { page } from "$app/state";
   import { m } from "#lib/paraglide/messages.js";
   import { toasts } from "#lib/stores/toast.js";
+  import { enhance } from "$app/forms";
   import { entriesAroundUser } from "#lib/utils/scoreboard.js";
   import { problemLetter } from "#lib/components/features/contest/format.js";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
@@ -109,23 +110,6 @@
       document.removeEventListener("visibilitychange", onVisibility);
     };
   });
-
-  async function handleUnfreeze() {
-    unfreezing = true;
-    try {
-      const fd = new FormData();
-      const res = await fetch("?/unfreeze", { method: "POST", body: fd });
-      if (!res.ok) {
-        toasts.error(m.contestScoreboard_unfreezeError());
-        return;
-      }
-      await invalidate("contest:scoreboard");
-    } catch {
-      toasts.error(m.contestScoreboard_unfreezeError());
-    } finally {
-      unfreezing = false;
-    }
-  }
 
   const myUsername = $derived(page.data.user?.username ?? null);
   const myRow = $derived(
@@ -234,15 +218,29 @@
           {/if}
         </span>
         {#if data.canUnfreeze && scoreboard.frozenAt}
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={unfreezing}
-            loading={unfreezing}
-            onclick={handleUnfreeze}
+          <form
+            class="contents"
+            method="POST"
+            action="?/unfreeze"
+            use:enhance={() => {
+              unfreezing = true;
+              return async ({ result }) => {
+                unfreezing = false;
+                if (result.type === "success") await invalidate("contest:scoreboard");
+                else toasts.error(m.contestScoreboard_unfreezeError());
+              };
+            }}
           >
-            {m.contestScoreboard_unfreezeButton()}
-          </Button>
+            <Button
+              type="submit"
+              variant="outline"
+              size="sm"
+              disabled={unfreezing}
+              loading={unfreezing}
+            >
+              {m.contestScoreboard_unfreezeButton()}
+            </Button>
+          </form>
         {/if}
         {#if myRow}
           <TabStrip

@@ -4,6 +4,8 @@
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import ProviderIcon from "#lib/components/features/auth/ProviderIcon.svelte";
 
+  let { callbackURL = "/" }: { callbackURL?: string | undefined } = $props();
+
   let inFlightProvider = $state<"github" | "google" | null>(null);
 
   async function handleOAuth(provider: "github" | "google") {
@@ -12,7 +14,7 @@
     inFlightProvider = provider;
     try {
       await authClient.signIn.social({
-        callbackURL: "/",
+        callbackURL,
         errorCallbackURL: "/signin",
         provider,
       });

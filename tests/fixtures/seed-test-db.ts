@@ -58,6 +58,7 @@ export const TABLES = [
   "Passkey",
   "Session",
   "ApiToken",
+  "DeviceAuthorization",
   "RegistryCredential",
   "Account",
   "User",

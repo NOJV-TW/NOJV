@@ -1,18 +1,16 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { listApiTokenRouteRules } from "@nojv/application";
+import { apiOperations } from "@nojv/core/api";
 
-import { internalOpenApiDocument } from "#lib/server/openapi/internal-document.js";
-import { baseOpenApiDocument } from "#lib/server/openapi/base-document.js";
-import { tokenOpenApiDocument } from "#lib/server/openapi/token-document.js";
-import { GET as servePublicOpenApi } from "../../apps/web/src/routes/api/openapi.public.json/+server";
+import { generateContractDocument } from "#lib/server/api/openapi.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const apiRoot = path.resolve(__dirname, "../../apps/web/src/routes/api");
+const committedContract = path.resolve(__dirname, "../../packages/core/openapi.json");
 
 const HTTP_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 
@@ -47,100 +45,65 @@ function actualOperations(): Set<string> {
   return ops;
 }
 
-function documentedOperations(doc: {
-  paths: Record<string, Record<string, unknown>>;
-}): Set<string> {
-  const ops = new Set<string>();
-  for (const [apiPath, item] of Object.entries(doc.paths)) {
-    for (const method of Object.keys(item)) {
-      if (HTTP_METHODS.includes(method.toUpperCase() as (typeof HTTP_METHODS)[number])) {
-        ops.add(`${method.toUpperCase()} ${apiPath}`);
-      }
+const OUTSIDE_THE_CONTRACT: Record<string, string> = {
+  "GET /api/auth/{path}": "better-auth owns its own protocol",
+  "POST /api/auth/{path}": "better-auth owns its own protocol",
+  "GET /api/livez": "Kubernetes liveness probe",
+  "GET /api/readyz": "Kubernetes readiness probe",
+  "GET /api/admin/healthz": "operator health probe that answers 503 with a body",
+  "GET /api/release": "deploy verification",
+  "GET /api/openapi.json": "the generated contract document itself",
+  "GET /api/registry/token": "Docker registry token protocol",
+  "POST /api/registry/token": "Docker registry token protocol",
+  "GET /api/events/stream": "server-sent event stream",
+  "GET /api/submissions/export": "streamed archive of unbounded size",
+  "GET /api/images/proxy": "image bytes for an <img> tag",
+  "GET /api/storage/avatars/{userId}/{filename}": "image bytes for an <img> tag",
+  "GET /api/storage/problem-images/{problemId}/{filename}": "image bytes for an <img> tag",
+  "GET /api/storage/user-content-images/{userId}/{filename}": "image bytes for an <img> tag",
+};
+
+describe("the contract is the API", () => {
+  const handwritten = actualOperations();
+
+  it("lists every hand-written /api route with the reason it is not an operation", () => {
+    expect([...handwritten].sort()).toEqual(Object.keys(OUTSIDE_THE_CONTRACT).sort());
+  });
+
+  it("lets no hand-written route shadow a contract operation", () => {
+    const declared = new Set(apiOperations.map((op) => `${op.method} ${op.path}`));
+    expect([...handwritten].filter((op) => declared.has(op))).toEqual([]);
+  });
+
+  it("documents every operation and says which ones a CLI credential may call", async () => {
+    const document = await generateContractDocument();
+    for (const op of apiOperations) {
+      const operation = document.paths[op.path]?.[op.method.toLowerCase()];
+      expect(operation?.["x-cli-credential"], `${op.method} ${op.path}`).toBe(
+        op.meta.credentials,
+      );
     }
-  }
-  return ops;
-}
+  });
 
-describe("OpenAPI contract stays in sync with API routes", () => {
-  const actual = actualOperations();
-  const documented = new Set<string>([
-    ...documentedOperations(baseOpenApiDocument),
-    ...documentedOperations(internalOpenApiDocument),
-  ]);
+  it("documents anonymous operations as needing no authentication", async () => {
+    const document = await generateContractDocument();
+    const anonymous = apiOperations.filter((op) => op.meta.anonymous);
+    expect(anonymous.length).toBeGreaterThan(0);
+    for (const op of anonymous) {
+      const operation = document.paths[op.path]?.[op.method.toLowerCase()];
+      expect(operation?.security, `${op.method} ${op.path}`).toEqual([{}]);
+      expect(operation?.description, `${op.method} ${op.path}`).toBe(
+        "No authentication required.",
+      );
+    }
+  });
 
-  it("documents no operation that lacks a real +server.ts handler (no phantom paths)", () => {
-    const phantom = [...documented].filter((op) => !actual.has(op)).sort();
+  it("matches the committed contract document (UPDATE_OPENAPI=1 rewrites it)", async () => {
+    const generated = `${JSON.stringify(await generateContractDocument(), null, 2)}\n`;
+    if (process.env.UPDATE_OPENAPI === "1") writeFileSync(committedContract, generated);
     expect(
-      phantom,
-      `These operations are described in the OpenAPI documents but no +server.ts exports them — a route was renamed, removed, or changed method, and the docs are now stale:\n${phantom.join("\n")}`,
-    ).toEqual([]);
-  });
-
-  it("sanity: the route scan and the documents both produced operations", () => {
-    expect(actual.size).toBeGreaterThan(0);
-    expect(documented.size).toBeGreaterThan(0);
-  });
-
-  it("documents minimal public liveness and readiness contracts", () => {
-    expect(baseOpenApiDocument.paths).toMatchObject({
-      "/api/livez": { get: { operationId: "getLiveness" } },
-      "/api/readyz": { get: { operationId: "getReadiness" } },
-      "/api/release": { get: { operationId: "getReleaseIdentity" } },
-    });
-    expect(baseOpenApiDocument.components.schemas).toMatchObject({
-      LivenessResponse: {
-        required: ["alive"],
-        properties: { alive: { type: "boolean" } },
-      },
-      ReadinessResponse: {
-        required: ["ready"],
-        properties: { ready: { type: "boolean" } },
-      },
-      ReleaseIdentityResponse: {
-        required: ["version", "sourceSha"],
-        properties: {
-          version: { type: "string" },
-          sourceSha: { type: "string" },
-        },
-      },
-    });
-  });
-
-  it("serves anonymous system paths from the public OpenAPI endpoint", async () => {
-    const response = await servePublicOpenApi({
-      url: new URL("https://nojv.example/api/openapi.public.json"),
-    } as Parameters<typeof servePublicOpenApi>[0]);
-    const document = (await response.json()) as typeof tokenOpenApiDocument;
-
-    expect(document.paths).toMatchObject({
-      "/api/livez": { get: { operationId: "getLiveness" } },
-      "/api/readyz": { get: { operationId: "getReadiness" } },
-      "/api/release": { get: { operationId: "getReleaseIdentity" } },
-      "/api/openapi.public.json": { get: { operationId: "getOpenApiDocument" } },
-    });
-  });
-
-  it("token document covers exactly the public token allowlist", () => {
-    const ruleOps = listApiTokenRouteRules()
-      .filter((rule) => rule.visibility === "public")
-      .map((rule) => `${rule.method} ${rule.path}`);
-    const docOps = documentedOperations(tokenOpenApiDocument);
-    for (const anonymousPath of [
-      "/api/livez",
-      "/api/readyz",
-      "/api/release",
-      "/api/openapi.public.json",
-    ]) {
-      docOps.delete(`GET ${anonymousPath}`);
-    }
-    expect([...docOps].sort()).toEqual([...ruleOps].sort());
-  });
-
-  it("every token-allowlisted route is documented in the full document", () => {
-    const fullOps = documentedOperations(internalOpenApiDocument);
-    const missing = listApiTokenRouteRules()
-      .map((rule) => `${rule.method} ${rule.path}`)
-      .filter((op) => !fullOps.has(op));
-    expect(missing).toEqual([]);
+      readFileSync(committedContract, "utf8"),
+      "packages/core/openapi.json is stale: run UPDATE_OPENAPI=1 pnpm vitest run tests/unit/openapi-contract.test.ts",
+    ).toBe(generated);
   });
 });

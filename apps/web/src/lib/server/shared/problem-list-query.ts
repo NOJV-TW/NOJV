@@ -1,5 +1,13 @@
 import { problemTypeSchema, judgeTypeSchema } from "@nojv/core";
+import { problemListQuerySchema } from "@nojv/core/api";
 import type { problemDomain } from "@nojv/application";
+
+function contractValue(url: URL, key: "q" | "tags"): string | undefined {
+  const parsed = problemListQuerySchema.shape[key].safeParse(
+    url.searchParams.get(key) ?? undefined,
+  );
+  return parsed.success && parsed.data ? parsed.data : undefined;
+}
 
 const STATUS_VALUES = ["solved", "attempted", "untried", "bookmarked"] as const;
 type StatusFilter = (typeof STATUS_VALUES)[number];
@@ -27,9 +35,9 @@ function parseEnumCsv<T>(
 export function parseProblemListQuery(
   url: URL,
 ): Omit<problemDomain.ProblemListParams, "userId" | "pageSize"> {
-  const q = url.searchParams.get("q") ?? undefined;
+  const q = contractValue(url, "q");
   const difficulty = url.searchParams.get("difficulty") ?? undefined;
-  const tagsParam = url.searchParams.get("tags");
+  const tagsParam = contractValue(url, "tags");
   const tags = tagsParam ? tagsParam.split(",").filter(Boolean) : undefined;
   const types = parseEnumCsv(url.searchParams.get("types"), problemTypeSchema);
   const judgeMethods = parseEnumCsv(url.searchParams.get("judge"), judgeTypeSchema);

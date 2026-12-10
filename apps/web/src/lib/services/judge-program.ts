@@ -1,11 +1,11 @@
 import {
-  judgeProgramSourceViewSchema,
   type JudgeProgramRole,
   type JudgeProgramSourceView,
   type JudgeScriptLanguage,
   type SubmissionContext,
 } from "@nojv/core";
 import type { BuildArtifact } from "@wasm-oj/browser";
+import { api, ApiError } from "#lib/services/api.js";
 import {
   browserToolchainPercent,
   compileBrowserJudgeProgram,
@@ -31,23 +31,16 @@ async function fetchJudgeProgram(
   problemId: string,
   context: SubmissionContext,
 ): Promise<JudgeProgramSourceView | JudgeProgramFailure> {
-  const query = new URLSearchParams({ context: JSON.stringify(context) });
   try {
     return await withPreloadRetries(async () => {
-      const response = await fetch(
-        `/api/problems/${encodeURIComponent(problemId)}/judge-program?${query}`,
-      );
-      if (response.ok) return judgeProgramSourceViewSchema.parse(await response.json());
-      const failure = `Judge program request failed with ${String(response.status)}.`;
-      if (response.status === 403 || response.status === 404) {
-        console.warn(failure);
-        return UNAVAILABLE;
+      try {
+        return await api.problems.judgeProgram({ id: problemId, context });
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status >= 500 || error.status === 429)
+          throw error;
+        console.warn(`Judge program request failed with ${String(error.status)}.`);
+        return error.status === 403 || error.status === 404 ? UNAVAILABLE : LOAD_FAILED;
       }
-      if (response.status < 500 && response.status !== 429) {
-        console.warn(failure);
-        return LOAD_FAILED;
-      }
-      throw new Error(failure);
     });
   } catch (error) {
     console.warn("Couldn't load the judge program.", error);

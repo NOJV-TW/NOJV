@@ -1,12 +1,13 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import type { AdvancedConfig } from "@nojv/core";
-  import { deserialize } from "$app/forms";
+  import { enhance } from "$app/forms";
   import { refreshAll } from "$app/navigation";
   import { m } from "#lib/paraglide/messages.js";
   import { inputClassName } from "#lib/utils/css.js";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import { toasts } from "#lib/stores/toast.js";
+  import { formlessResultMessage } from "#lib/utils/actions.js";
 
   interface Props {
     config: AdvancedConfig | null;
@@ -69,9 +70,8 @@
       (networkMode !== "service" || (serviceImageRef.trim() !== "" && serviceIssue === null)),
   );
 
-  async function save() {
-    saving = true;
-    const payload = {
+  const payload = $derived(
+    JSON.stringify({
       runImageRef: runImageRef.trim(),
       gradeImageRef: gradeImageRef.trim(),
       networkMode,
@@ -81,28 +81,8 @@
         .split("\n")
         .map((entry) => entry.trim())
         .filter((entry) => entry.length > 0),
-    };
-    const fd = new FormData();
-    fd.set("data", JSON.stringify(payload));
-    try {
-      const res = await fetch("?/updateAdvancedConfig", { method: "POST", body: fd });
-      const result = deserialize(await res.text());
-      if (result.type === "success") {
-        toasts.success(m.advancedImages_saveSuccess());
-        await refreshAll();
-      } else if (result.type === "failure") {
-        toasts.error(
-          typeof result.data?.error === "string" ? result.data.error : m.error_unexpected(),
-        );
-      } else {
-        toasts.error(m.error_unexpected());
-      }
-    } catch {
-      toasts.error(m.error_unexpected());
-    } finally {
-      saving = false;
-    }
-  }
+    }),
+  );
 </script>
 
 <div class="space-y-4">
@@ -186,11 +166,27 @@
   </label>
 
   {#if editable}
-    <div class="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
-      <Button size="sm" loading={saving} disabled={!canSave || saving} onclick={save}>
+    <form
+      class="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3"
+      method="POST"
+      action="?/updateAdvancedConfig"
+      use:enhance={() => {
+        saving = true;
+        return async ({ result }) => {
+          saving = false;
+          const failure = formlessResultMessage(result);
+          if (failure) toasts.error(failure);
+          if (result.type !== "success") return;
+          toasts.success(m.advancedImages_saveSuccess());
+          await refreshAll();
+        };
+      }}
+    >
+      <input type="hidden" name="data" value={payload} />
+      <Button type="submit" size="sm" loading={saving} disabled={!canSave || saving}>
         {saving ? m.common_saving() : m.advancedImages_save()}
       </Button>
       <p class="text-caption text-muted-foreground">{m.advancedImages_testReminder()}</p>
-    </div>
+    </form>
   {/if}
 </div>

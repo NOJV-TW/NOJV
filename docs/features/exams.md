@@ -6,13 +6,14 @@ Acceptance spec for course exams (`Exam`, routes `/exams/[examId]/...`). Student
 
 - `packages/application/src/exam/mutations.ts` — `createExamRecord`, `updateExamRecord`, `publishExam`, `deleteExamDraft`
 - `packages/application/src/exam/publish.ts` — `publishExamInTransaction`, the one publish transition shared by `publishExam` and create-as-published
-- `packages/application/src/exam/session.ts` — `startSessionWithGate`, `endSession`, `recordEvent`, `autoCloseForExam`, `releaseSessionAsInstructor`, `resetStudentIpBinding`, `listActiveSessions`, `listStudentProctoring`, `getActiveSessionContext`, `getSessionState`, `listSubmittedProblemIds`, `requireActiveSessionForUserExam`
+- `packages/application/src/exam/session.ts` — `startSessionWithGate`, `endSession`, `recordEvent`, `autoCloseForExam`, `releaseSessionAsInstructor`, `resetStudentIpBinding`, `listActiveSessions`, `listStudentProctoring`, `listExamCandidates`, `getActiveSessionContext`, `getSessionState`, `listSubmittedProblemIds`, `requireActiveSessionForUserExam`
 - `packages/application/src/exam/credentials.ts` — temporary exam passwords
-- `packages/application/src/exam/detail.ts` (`getExamDetailPage`), `exam/submissions-matrix.ts` (`buildExamSubmissionsMatrix`), `exam/scoring.ts` (`updateExamScores`), `exam/queries.ts` (`listExamIpViolations`)
+- `packages/application/src/exam/detail.ts` (`getExamDetailPage`), `exam/submissions-matrix.ts` (`buildExamSubmissionsMatrix`), `exam/scoring.ts` (`updateExamScores`), `exam/queries.ts` (`listExamIpViolations`, `toIpViolationView`)
 - `packages/application/src/clarification/` — `ask`, `answer`, `dismiss`, `listForViewer`, `canSeeAuthor`
 - `packages/application/src/feedback/`, `score-override/permissions.ts`, `shared/context-window.ts`, `audit/queries.ts` — post-close grading and audit
 - `packages/core/src/schemas/exam.ts`, `schemas/exam-credential.ts`; `packages/db/prisma/schema/contest.prisma` (`Exam`, `ExamProblem`, `Participation`, `ActiveExamSession`, `ExamSessionEvent`, `IpViolationLog`), `exam-credential.prisma`
 - Worker: `apps/worker/src/workflows/exam-auto-close.ts`, `apps/worker/src/activities/lifecycle.ts` (`closeActiveSessionsForExam`)
+- API: `packages/core/src/api/contract/exams.ts`, `apps/web/src/lib/server/api/router/exams.ts`; CLI: `packages/cli/src/commands/exams.ts`
 - Web: `apps/web/src/hooks.server.ts`, `apps/web/src/lib/server/exam-lock.ts`, `apps/web/src/routes/(app)/exams/[examId]/+page.server.ts` (actions `startExam`, `releaseSession`, `releaseStudentSession`, `resetStudentIpBinding`, `regenerateCredentialPassword`, `updateSettings`, `updateProblems`, `publishExam`, `deleteExam`), `exams/[examId]/problems/[problemId]/`
 - Tests: `tests/unit/application/exam-session.test.ts`, `exam-publish-delete.test.ts`, `exam-auto-close.test.ts`, `exam-submissions-matrix.test.ts`, `proctoring-gate.test.ts`; `tests/integration/api/exam-session.test.ts`; `tests/e2e/advanced-mode-lifecycle.test.ts`
 
@@ -38,6 +39,15 @@ Decision: ASM-22. Security model: [Security](../operations/SECURITY.md).
 - Email goes only to the verified `User.email`. Delivery work carries credential ID and revision, never plaintext; it decrypts just before sending. Suppressed or unverified recipients are shown to staff; suppressed mail is never reported as sent. Transport acceptance is not inbox proof.
 - Password-derived sessions carry an immutable marker and credential-revision link, checked on every request including direct Auth API calls. They cannot change account security, link providers, create permanent tokens or get registry credentials.
 - At the hard end the password is rejected immediately; reconciliation later removes password material and sessions. Students then use their usual sign-in for review.
+
+## CLI
+
+`nojv exams` serves course staff; candidates get only the list.
+
+- `nojv exams list [--course] [--status]` shows id, course, title, status and times for exams in the user's active courses (published only; drafts only with `--course` for its managers). It never shows problems.
+- Every other exam operation from a credential needs an active teacher/TA membership in the exam's course. A course student gets 403 `exam_cli_forbidden` for a published exam and 404 for a draft; anyone outside the course gets 404.
+- Staff commands: `show`, `create`, `update` (title, summary, schedule, `--languages <lang,...>`, cooldown, late penalty), `delete --yes` (drafts), `publish`, `problems <examId>` (lists; a repeated `--problem <problem>:<points>` replaces the list and sends the current grading revision), `network` (`--page-lock on|off`, `--ip-binding on|off`, a repeated `--allow-ip <cidr>` or `--allowlist off`, `--violation-mode block|notify`; `create` takes the same flags), `roster` and `proctor` (one row per course student: state `idle | active | submitted`, session start, hand-in, leave attempts, bound IP, violation count), `violations` (latest 200), `reset-ip <examId> <username>`, `release <examId> <username> --yes` and `results` (scores matrix and class statistics). `create` also takes the initial `--problem` list. `<problem>` is a problem ID or `<assignmentId>/<letter>`.
+- Web-only: temporary passwords (an exam created from the CLI has them off, no CLI command turns them on, and no API output carries password material), and starting, taking or handing in an exam. Exams have no revert-to-draft and no results release, so the CLI has neither.
 
 ## Acceptance criteria
 
@@ -116,7 +126,7 @@ Exams follow the [activity allocation and official score contract](assignments.m
 
 ### Submission cooldown
 
-- A non-sample submission must come at least `max(submitCooldownSec, SUBMIT_COOLDOWN_MIN_SEC)` seconds after the student's previous exam submission to the same problem; otherwise `403 submit_cooldown` with `retryAfterSec` (PRB-22). Other problems are not affected.
+- A non-sample submission must come at least `max(submitCooldownSec, SUBMIT_COOLDOWN_MIN_SEC)` seconds after the student's previous exam submission to the same problem; otherwise `429 submit_cooldown` with `Retry-After` and `retryAfterSec` (PRB-22). Other problems are not affected.
 - The create and settings forms start at and require at least `SUBMIT_COOLDOWN_MIN_SEC` and state the platform minimum; a stored value below it is shown raised.
 - The student rules list states the effective interval and asks students to leave time before the end.
 
@@ -165,3 +175,4 @@ One board for assignments, exams and contests (`ClarificationContext`); decision
 - `answer(id, { isPublic })` stores `Clarification.isPublic` (default false). Public answers broadcast an `updated` SSE event on the public channel; private ones go to the staff channel. The asker gets one `clarification_answered` notification on the first answer; edits and dismissals notify nobody. Canned replies are always public.
 - Non-staff `listForViewer` returns their own questions plus public ones, flagged `isMine`; the author is removed for non-staff.
 - Asking pushes nothing to peers; the question goes live only to staff.
+- `nojv` (a CLI credential) cannot ask in an exam, and only exam staff can list or read its clarifications from it; candidates get `403 exam_cli_forbidden`. Contest rules are in [Contests — CLI](contests.md#cli).

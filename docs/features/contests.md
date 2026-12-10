@@ -4,7 +4,7 @@ Acceptance spec for standalone contests (`Contest`, routes `/contests/[contestId
 
 ## Key code
 
-- `packages/application/src/contest/mutations.ts` — `createContestRecord`, `updateContestRecord`, `publishContest`, `deleteContestDraft`, `joinContest`, `joinContestByCode`, `ensureContestParticipation`, lifecycle steps `activateContest`, `freezeContestBoard`, `finalizeContest`
+- `packages/application/src/contest/mutations.ts` — `createContestRecord`, `updateContestRecord`, `publishContest`, `deleteContestDraft`, `joinContest`, `joinContestByCode`, `withdrawContestRegistration`, `ensureContestParticipation`, lifecycle steps `activateContest`, `freezeContestBoard`, `finalizeContest`
 - `packages/application/src/contest/queries.ts` — `getContestDetail`, `getContestWorkspaceData`, `canAccessContest`, `findViewerContestParticipation`, `unfreezeContest`
 - `packages/application/src/contest/scoring.ts` — `updateContestScores`, `getScoreboard`, `getScoreboardChart`
 - `packages/application/src/scoring/` — pure builders `buildScoreboard`, `buildScoreboardChartSeries`, `computeProblemCountPenalty`
@@ -13,11 +13,13 @@ Acceptance spec for standalone contests (`Contest`, routes `/contests/[contestId
 - `packages/core/src/schemas/contest.ts`; `packages/db/prisma/schema/contest.prisma` (`Contest`, `ContestProblem`, `Participation`)
 - Worker: `apps/worker/src/workflows/contest-lifecycle.ts`
 - Routes: `apps/web/src/routes/(app)/contests/` (list, `joinByCode`), `contests/new/`, `contests/[contestId]/` (detail, `joinContest`, manager tabs), `[contestId]/scoreboard/`, `[contestId]/problems/[problemId]/`, `[contestId]/upsolve/`, `[contestId]/virtual/`
+- API and CLI: `packages/core/src/api/contract/contests.ts`, `contract/clarifications.ts`; handlers `apps/web/src/lib/server/api/router/contests.ts`, `router/clarifications.ts`; participant block `apps/web/src/lib/server/api/participant-block.ts`; commands `packages/cli/src/commands/contests.ts`
+- Tests: `tests/integration/http/cli-contests.test.ts`
 - Tests: `tests/unit/application/contest-permissions.test.ts`, `tests/unit/application/scoring/`, `tests/unit/application/proctoring-gate.test.ts`
 
 ## Model
 
-- `visibility` is `draft | published`; there is no archive state. "Ended" is `endsAt < now`. `createContestRecord` inserts contests as `published`; `publishContest`/`deleteContestDraft` handle `draft` rows.
+- `visibility` is `draft | published`; there is no archive state. "Ended" is `endsAt < now`. `createContestRecord` inserts contests as `published` (the web form) or as a `draft` when asked (`nojv contests create --draft`); `publishContest`/`deleteContestDraft` handle `draft` rows. A draft starts no lifecycle workflow until it is published.
 - A contest is public when `inviteCode` is null and private (invite-only) otherwise. The create form requires an invite code for private contests; none is generated.
 - Settings: time window, `scoringMode`, `scoreboardMode` (`hidden | live | frozen`), `frozenAt`, `submitCooldownSec` (up to 3600; forms start at and require at least `SUBMIT_COOLDOWN_MIN_SEC`), `penaltyMinutesPerWrong` (0–1440, default 20), `allowedLanguages`, 1–32 problems.
 - Participants are `Participation` rows with `type = contest` and status `registered` (joined) or `active` (submitted) (DAT-04).
@@ -34,7 +36,7 @@ Out of scope: proctoring, course membership gating, score overrides and feedback
 - An actor-owned problem is attached directly. Another author's published public problem becomes an independent actor-owned private fork (PRB-10). Another author's private problem, the actor's unpublished private problem, or any later failure rolls back the contest and forks together.
 - Every attached `multi_file` problem must have an editable `main.<ext>` for each allowed language, else `ValidationError`.
 - `ContestProblem.points` is the submitted per-problem weight in `weighted_count` mode and the problem's raw total score otherwise.
-- The problem list is replaced only while the contest is a draft or has not started; later `problems` payloads are ignored.
+- The problem list is replaced only while the contest is a draft or has not started. After the start, a `problems` payload that differs from the attached list (problem IDs in order, plus points for `weighted_count`) fails with `409 window_closed` before anything is written; resending the attached list is accepted.
 
 ### Publish and delete
 
@@ -56,7 +58,8 @@ Out of scope: proctoring, course membership gating, score overrides and feedback
 
 ### Joining
 
-- Public contest: `?/joinContest` → `joinContest` upserts a `registered` participation before or during the contest. A contest with an invite code rejects it (`"This contest requires an invite code to join."`); at or after `endsAt`, `"Contest has ended."`.
+- Public contest: `?/joinContest` → `joinContest` upserts a `registered` participation before or during the contest. A contest with an invite code rejects it unless the matching code is given (`403 invite_code_required`, `"This contest requires an invite code to join."`); at or after `endsAt`, `"Contest has ended."`. Joining again returns the existing participation.
+- `withdrawContestRegistration` deletes a `registered` participation before `startsAt`; withdrawing without one is a no-op, and after the start it fails with `409 window_closed`.
 - Private contest: `joinByCode` with a matching published contest's code registers the user and redirects to `/contests/[contestId]`. An empty code fails 400 (`contestsList_codeErrorEmpty`); an unknown code fails 404 (`contestsList_codeErrorInvalid`).
 - The detail CTA is "Join contest" for non-managers who have not joined an upcoming or running contest, and "Enter contest" otherwise; `hasJoined` is any participation row.
 
@@ -67,7 +70,7 @@ Out of scope: proctoring, course membership gating, score overrides and feedback
 - Contest code drafts need a participation row and a running contest; managers and admins are exempt (WEB-05).
 - Test loads a contest problem's checker or interactor for participants while the published contest runs and for managers while it is published; outside that the problem's practice view rules decide (JDG-15).
 - The contest problem route redirects non-managers before start to `/contests/[id]` for every problem id, so the response does not reveal which problems are in the contest. Otherwise a problem outside the contest is 404, managers and admins included. Non-managers without participation are redirected to `/contests/[id]`; after `endsAt` non-managers are redirected to `/problems/[problemId]`.
-- A non-sample submission must come at least `max(submitCooldownSec, SUBMIT_COOLDOWN_MIN_SEC)` seconds after the user's previous contest submission to the same problem; otherwise `403 submit_cooldown` with `retryAfterSec` (PRB-22). Rejected requests leave no submission and no penalty.
+- A non-sample submission must come at least `max(submitCooldownSec, SUBMIT_COOLDOWN_MIN_SEC)` seconds after the user's previous contest submission to the same problem; otherwise `429 submit_cooldown` with `Retry-After` and `retryAfterSec` (PRB-22). Rejected requests leave no submission and no penalty.
 
 ### Scoring
 
@@ -94,6 +97,15 @@ Out of scope: proctoring, course membership gating, score overrides and feedback
 ### Clarifications
 
 Shared with assignments and exams; see [Exams — Clarifications](exams.md#clarifications).
+
+### CLI
+
+Students: `nojv contests list`, `show`, `register [--code]`, `unregister`, `scoreboard`, and `problems` (after the end it shows the viewer's solve status from `GET /api/contests/[id]/upsolve`). Organisers: `create` (a repeated `--problem <problem>[:<points>]`, points at least 1 and only with `--scoring weighted_count`; `--languages <lang,...>`; `--invite-code`; `--draft`), `update` (settings, `--languages`, `--scoreboard`, `--freeze-at`, `--unfreeze`), `problems <contestId> --problem ...` (replaces the problem list; without `--problem` it lists them), `publish`, `delete --yes`. `<problem>` is a problem ID or `<assignmentId>/<letter>`. Clarifications: `nojv clarifications list | ask | answer | dismiss | delete --yes` for any context. Rejudging a contest is `POST /api/rejudges`.
+
+- A credential request from a non-manager against a running contest gets `403 contest_cli_forbidden` for reading its problems (`GET /api/problems/[id]?contestId=`), submitting to it, registering for it, and listing, reading, asking or deleting its clarifications. Managers and admins are exempt. Detail and the scoreboard stay available, and registering before the start is allowed.
+- After `endsAt`, `GET /api/problems/[id]?contestId=` follows the practice-after-close rule and upsolving is a practice submission (`nojv submit` with no contest context); a contest-context submission is refused with `"Contest has ended."`.
+- `GET /api/contests/[id]/scoreboard` needs a signed-in session or credential (401 otherwise) and the same access as contest detail. Before `startsAt` it returns `403 window_not_open` to non-managers, and contest problems are 404. The chart has no API operation; only the scoreboard page loads it.
+- Web-only: running the contest (problem pages, submitting, asking while it runs), virtual contests, the live submissions table, plagiarism and the audit timeline.
 
 ### Audit timeline
 

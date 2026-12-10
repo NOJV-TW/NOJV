@@ -51,7 +51,7 @@ export const announcementRepo = {
   findById(id: string) {
     return prisma.announcement.findUnique({
       where: { id },
-      include: { translations: true },
+      include: { translations: true, createdBy: { select: { id: true, name: true } } },
     });
   },
 

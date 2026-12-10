@@ -29,6 +29,7 @@ const sharedAliases = {
   "@temporalio/worker": requireFromWorker.resolve("@temporalio/worker"),
   "@temporalio/workflow": requireFromWorker.resolve("@temporalio/workflow"),
   "@nojv/db": path.resolve(__dirname, "packages/db/src/index.ts"),
+  "@nojv/core/api": path.resolve(__dirname, "packages/core/src/api/index.ts"),
   "@nojv/core": path.resolve(__dirname, "packages/core/src/index.ts"),
   "@nojv/application": path.resolve(__dirname, "packages/application/src/index.ts"),
   "@nojv/redis": path.resolve(__dirname, "packages/redis/src/index.ts"),

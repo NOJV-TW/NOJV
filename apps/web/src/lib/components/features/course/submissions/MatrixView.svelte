@@ -57,7 +57,8 @@
 </script>
 
 <script lang="ts">
-  import { csvEscape, downloadBlob } from "#lib/utils/download.js";
+  import { csvEscape } from "@nojv/core";
+  import { downloadBlob } from "#lib/utils/download.js";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import { cn } from "#lib/utils/css.js";
   import { toggleSort, type TableSort } from "#lib/utils/table-sort.js";

@@ -1,5 +1,7 @@
+import { CLIENT_HEADER, parseClientHeader } from "@nojv/core/api";
 import type { Handle } from "@sveltejs/kit/hooks";
-import { apiTokenDomain } from "@nojv/application";
+
+import { problemResponse } from "#lib/server/api/problem.js";
 
 type HandleEvent = Parameters<Handle>[0]["event"];
 
@@ -59,6 +61,10 @@ export function enforceCsrf(event: HandleEvent, cleanPath: string): Response | n
     return null;
   }
 
+  if (cleanPath.startsWith("/api/") && event.locals.apiToken) {
+    return null;
+  }
+
   const origin = event.request.headers.get("origin");
 
   // Framework-parity origin CSRF for every other route: block any cross-origin
@@ -73,29 +79,19 @@ export function enforceCsrf(event: HandleEvent, cleanPath: string): Response | n
     return null;
   }
 
-  if (
-    event.locals.apiToken &&
-    apiTokenDomain.findApiTokenRouteRule(event.request.method, cleanPath)
-  ) {
-    return null;
-  }
-
   if (origin && origin !== event.url.origin) {
     return csrfForbidden(event.locals.requestId);
   }
 
   if (!cleanPath.startsWith("/api/auth")) {
     const xrw = event.request.headers.get("x-requested-with");
-    if (xrw !== "fetch") {
-      return new Response(
-        JSON.stringify({ message: "CSRF token required", code: "csrf_required" }),
-        {
-          status: 403,
-          headers: {
-            "content-type": "application/json",
-            "x-request-id": event.locals.requestId,
-          },
-        },
+    const nojvClient = parseClientHeader(event.request.headers.get(CLIENT_HEADER));
+    if (xrw !== "fetch" && !nojvClient) {
+      return problemResponse(
+        403,
+        "CSRF token required",
+        { code: "csrf_required" },
+        { "x-request-id": event.locals.requestId },
       );
     }
   }

@@ -7,12 +7,14 @@ Security controls as implemented: what must hold and where it is enforced. Attac
 - `apps/web/src/hooks.server.ts` — per-request pipeline: client IP, CSRF, auth rate limits, session load, exam gates, security headers
 - `apps/web/src/lib/server/hooks/request-security.ts` — `enforceCsrf`, `setSecurityHeaders`
 - `apps/web/src/lib/server/shared/client-ip.ts` — `getClientIp`
-- `apps/web/src/lib/server/shared/rate-limiter.ts`, `api-handler.ts` — limiters, `apiHandler`/`writeApiHandler`, `readJsonBody`
+- `apps/web/src/lib/server/shared/rate-limiter.ts`, `api-handler.ts` — limiters, `apiHandler`, `readBodyWithinLimit`
 - `apps/web/src/lib/auth.server.ts` — better-auth config and `hooks.before` gates
 - `apps/web/src/lib/server/auth.ts` — `requireAuth`, `requireApiAuth`, `requirePlatformRole`, `resolveCoursePermission`
 - `apps/web/src/lib/server/step-up.ts` — admin access, super-admin session proof, step-up unlocks
 - `packages/application/src/shared/permissions.ts`, `packages/application/src/problem/permissions.ts` — course and problem authorization
-- `packages/application/src/api-token/acl.ts` — API token route whitelist
+- `packages/core/src/api/` — contract operations and their `credentials` flag (`findApiOperation`), client header and minimum version
+- `apps/web/src/lib/server/api/` — contract handler, procedure middleware, `participant-block.ts`
+- `packages/application/src/api-token/` — CLI credential verification and the device flow
 - `apps/web/src/lib/utils/markdown.ts` — DOMPurify sanitizer and remote-image rewrite
 - `apps/web/vite.config.ts` — CSP
 - `apps/worker/src/sandbox/docker/args.ts`, `apps/worker/src/sandbox/kubernetes/pod-spec.ts` — sandbox hardening
@@ -27,7 +29,8 @@ Security controls as implemented: what must hold and where it is enforced. Attac
 | Temporary exam passwords | `ExamCredential.passwordHash` / `passwordCiphertext`    | scrypt hash + ciphertext keyed by `BETTER_AUTH_SECRET`; staff reveal; hard expiry                                                                                   |
 | OAuth provider tokens    | `Account.accessToken` / `refreshToken`                  | Encrypted with `BETTER_AUTH_SECRET` (`account.encryptOAuthTokens`); never read by NOJV                                                                              |
 | Session tokens           | `Session.token`                                         | httpOnly cookie; checked every request (no cookie cache)                                                                                                            |
-| API tokens               | `ApiToken` prefix + sha256 hash                         | Shown once, mandatory expiry (SEC-07)                                                                                                                               |
+| CLI credentials          | `ApiToken` prefix + sha256 hash                         | Shown or returned once, mandatory expiry (SEC-07); the CLI stores it in `credentials.json` with mode `0600`                                                         |
+| Device codes             | `DeviceAuthorization.deviceCodeHash` (sha256)           | Expire after 15 minutes; exchanged once for a credential                                                                                                            |
 | TOTP enrollment material | Redis, pending until confirmed                          | Encrypted; committed atomically with backup codes on confirmation                                                                                                   |
 | Submission source        | Object storage `submissions/<id>/sources/<path>`        | Read only via domain helpers and the worker                                                                                                                         |
 | Graded testcases         | `TestcaseSet` / `Testcase` + object storage             | Never reach non-staff (SEC-12); only `Problem.samples` is rendered                                                                                                  |
@@ -61,7 +64,8 @@ SvelteKit `csrf.checkOrigin` is disabled so `/api/registry/token` can accept the
 
 - Form content types (`x-www-form-urlencoded`, `multipart/form-data`, `text/plain`, `x-sveltekit-formdata`) require `Origin` equal to the site origin (missing `Origin` fails).
 - `/api/*` rejects a foreign `Origin`, and outside `/api/auth` requires `X-Requested-With: fetch`.
-- Exempt: `/api/registry/token` (Basic/body credentials, no cookies) and API-token requests on whitelisted routes.
+- Exempt: `/api/registry/token` (Basic/body credentials, no cookies) and requests with a bearer CLI credential, which carry no cookies.
+- A valid `X-NOJV-Client` header (`<name>/<version>`) satisfies the custom-header requirement in place of `X-Requested-With: fetch`; the anonymous device-flow endpoints rely on it. The `Origin` checks still apply.
 
 `setSecurityHeaders` sets `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, COOP/COEP/CORP same-origin/`require-corp`/same-origin, a restrictive `Permissions-Policy`, and HSTS in production. CSP (`vite.config.ts`, nonce mode `auto`): `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `form-action 'self'`; `img-src` allows only `self`, `data:`, `blob:`, GitHub/Google avatar hosts and Google Analytics. Google Analytics loads only after the visitor accepts the consent banner (`AnalyticsConsent.svelte`); the choice lives in `localStorage` under `nojv-analytics-consent` and can be reset from the privacy page.
 
@@ -75,22 +79,22 @@ SvelteKit `csrf.checkOrigin` is disabled so `/api/registry/token` can accept the
 
 ### Rate limits
 
-`rate-limiter-flexible` on Redis (`RateLimiterRedis`), shared across web replicas. `apiHandler`-family wrappers key on `u:<userId>` when signed in (session or API token), else client IP; all other limiters key on client IP.
+`rate-limiter-flexible` on Redis (`RateLimiterRedis`), shared across web replicas. `apiHandler`-family wrappers and the contract procedure middleware key on `u:<userId>` when signed in (session or CLI credential), else client IP; all other limiters key on client IP.
 
-| Limiter                       | Quota      | Applies to                                                                  |
-| ----------------------------- | ---------- | --------------------------------------------------------------------------- |
-| `apiRateLimiter`              | 300 / min  | `apiHandler` routes; per-replica memory fallback when Redis is down         |
-| `writeApiRateLimiter`         | 10 / min   | `writeApiHandler` routes (submissions, uploads, plagiarism runs, …)         |
-| `draftApiRateLimiter`         | 60 / min   | `/api/drafts`                                                               |
-| form actions                  | 20 / min   | `withRateLimit` form actions                                                |
-| `apiTokenAuthRateLimiter`     | 300 / min  | Whitelisted bearer requests, by IP before token database lookup             |
-| `authRateLimiter`             | 60 / min   | Every `/api/auth/*` request, including OAuth and exam sign-in               |
-| `signInRateLimiter`           | 5 / 15 min | `POST /api/auth/sign-in/email`, `/sign-in/username`                         |
-| `examSignInRateLimiter`       | 3 / 10 s   | `POST /api/auth/sign-in/exam-password`, keyed by IP + normalized username ¹ |
-| `otpSendRateLimiter`          | 3 / 10 min | Email OTP sends                                                             |
-| `stepUpAttemptRateLimiter`    | 5 / 10 min | Step-up verification attempts                                               |
-| `registryTokenRateLimiter`    | 60 / min   | `/api/registry/token`                                                       |
-| `remoteAssetFetchRateLimiter` | 120 / min  | Authenticated remote-image relay, keyed by user                             |
+| Limiter                       | Quota      | Applies to                                                                                                    |
+| ----------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------- |
+| `apiRateLimiter`              | 300 / min  | `apiHandler` routes, contract reads and device-flow endpoints; per-replica memory fallback when Redis is down |
+| `writeApiRateLimiter`         | 10 / min   | Contract writes (submissions, uploads, plagiarism runs, …)                                                    |
+| `draftApiRateLimiter`         | 60 / min   | `/api/drafts`                                                                                                 |
+| form actions                  | 20 / min   | `withRateLimit` form actions                                                                                  |
+| `apiTokenAuthRateLimiter`     | 300 / min  | Bearer requests to credential-accepting operations, by IP before the database lookup                          |
+| `authRateLimiter`             | 60 / min   | Every `/api/auth/*` request, including OAuth and exam sign-in                                                 |
+| `signInRateLimiter`           | 5 / 15 min | `POST /api/auth/sign-in/email`, `/sign-in/username`                                                           |
+| `examSignInRateLimiter`       | 3 / 10 s   | `POST /api/auth/sign-in/exam-password`, keyed by IP + normalized username ¹                                   |
+| `otpSendRateLimiter`          | 3 / 10 min | Email OTP sends                                                                                               |
+| `stepUpAttemptRateLimiter`    | 5 / 10 min | Step-up verification attempts                                                                                 |
+| `registryTokenRateLimiter`    | 60 / min   | `/api/registry/token`                                                                                         |
+| `remoteAssetFetchRateLimiter` | 120 / min  | Authenticated remote-image relay, keyed by user                                                               |
 
 ¹ Students sharing a classroom IP do not consume each other's quota; invalid usernames share one bucket per IP.
 
@@ -114,8 +118,8 @@ Behavior specs: [Login and security verification](../features/login-security.md)
   - Only a super admin may change, disable or delete another admin; self role change, self-disable and self-delete are rejected; actions go to `AdminAuditLog`.
 - Step-up and factors (SEC-04): verified TOTP/passkey rows are the only configured-state source. Email OTP unlocks only the first setup when no factor exists. Unlocks last ten minutes and bind to session and `securityGeneration`. TOTP codes are single-use with a per-user attempt throttle. Failed better-auth results never create grants. Redis failure on privileged paths fails closed without destroying factors. A super admin's final factor cannot be removed.
 - Recovery (super admin): password first, then a backup code or email OTP; revokes other sessions, deletes old factors, grants setup-only access. Backup codes and recovery OTP never grant admin access.
-- Temporary exam sign-in: sessions carry an immutable `Session.examPassword` marker plus an `ExamCredentialSession` revision association checked on every request and direct Auth API call; missing provenance fails closed. Such sessions cannot change account security, link providers, manage API tokens or obtain registry credentials; accounts with any staff role are ineligible. Mail goes only to verified `User.email`; durable jobs carry IDs, never passwords. Lifecycle: [Exams — Temporary exam sign-in](../features/exams.md#temporary-exam-sign-in).
-- API tokens (SEC-07, SEC-08): a bearer token must pass the method/path whitelist in `acl.ts`, then the strict IP attempt limiter before database verification, then the token scope, then the owner's role; domain checks still apply. Token management requires fresh step-up on page load and on every mutation.
+- Temporary exam sign-in: sessions carry an immutable `Session.examPassword` marker plus an `ExamCredentialSession` revision association checked on every request and direct Auth API call; missing provenance fails closed. Such sessions cannot change account security, link providers, manage CLI sign-ins or obtain registry credentials; accounts with any staff role are ineligible. Mail goes only to verified `User.email`; durable jobs carry IDs, never passwords. Lifecycle: [Exams — Temporary exam sign-in](../features/exams.md#temporary-exam-sign-in).
+- CLI credentials (SEC-07, SEC-08; spec: [nojv CLI](../features/cli.md)): a bearer credential is accepted only by a contract operation marked `credentials`, else 403 `credential_not_accepted`; it must come with a valid `X-NOJV-Client` header (else 400 `client_required`) at or above `MIN_CLIENT_VERSION` (else 426 `upgrade_required`), then passes the strict IP attempt limiter before database verification. Unknown, revoked or expired credentials and disabled owners get 401 with `WWW-Authenticate: Bearer`. While the owner has an active page-locked exam session every credential request gets 403 `exam_cli_forbidden`. An admin's credential acts with effective teacher permissions. There are no scopes; the owner's role and domain checks decide. Managing credentials needs a page proof on load and a fresh step-up on every mutation; approving or denying a device sign-in at `/device` always needs a factor and a fresh step-up, and an account without a factor is sent to enroll one. A password change, removing a passkey or a sign-in method, removing or resetting TOTP, an email change or disabling the account revokes the owner's active credentials and denies approved, unclaimed device requests in the same transaction (database trigger).
 
 ## Authorization
 
@@ -139,13 +143,14 @@ Behavior specs: [Login and security verification](../features/login-security.md)
 - Active testcases, checker, interactor, workspace files and catalogued images share a 50 MiB per-problem budget. Each user's content/discussion images share a 50 MiB budget. Owner locks serialize capacity reservations; pending image writes count until confirmed cleanup. Binary replacements are checked by their net size change under the problem lock; same-size and shrinking replacements remain allowed at or above quota. Staged and retired binary versions are reclaimed through durable cleanup and its reader grace period, outside the active-content budget. Existing objects are inventoried before new writes and existing over-quota content remains readable. Forks copy image ownership references. Avatars are WebP, ≤ 1 MiB, magic-byte checked, with one current version and at most one pending/retired replacement; obsolete versions are reclaimed through durable cleanup.
 - Bundles are ≤ 60 MiB uploaded, ≤ 50 MiB inflated, ≤ 200 entries and reject `..` and absolute paths (PRB-06). ZIP entry inflation is stopped and its upstream inflater destroyed immediately when the remaining byte budget is exceeded.
 - Remote Markdown images and OAuth avatars (SEC-11): the sanitizer rewrites remote `src` to `/api/images/proxy` and strips `srcset`; `avatarSrc` also proxies third-party profile images. The relay requires authentication and writes no permanent storage. It accepts canonical HTTPS on 443 only (URL ≤ 2048 chars, no credentials), requires every DNS answer to be public (mixed answers fail), pins the validated address into the TLS request, revalidates each redirect (max 3), times out at 5 s, stops at 5 MiB, and accepts only magic-byte-verified png/jpeg/gif/webp (upstream MIME ignored). Responses use short private caching; errors never redirect upstream. Authors use explicit image import to preserve an external image permanently; raw remote Markdown URLs remain transient. Anonymous public profiles use initials for external avatars.
-- `/docs?api=full` and `/api/openapi.internal.json` are public by design; they hold no credentials and grant nothing.
+- `/docs/api` and `/api/openapi.json` are public by design; they hold no credentials and grant nothing.
 
 ## Exam and Contest Integrity
 
 Behavior specs: [Exams](../features/exams.md), [Proctoring](../features/proctoring.md), [Contests](../features/contests.md).
 
-- Exam IP whitelist, IP binding and page lock are server-side (ASM-19, ASM-20). During an active exam session `hooks.server.ts` runs the proctoring gate on exam paths and, with page lock enabled, on every page and `/api` request, and exam submissions and draft reads/writes recheck every denial reason independently of page lock; a failed active-exam lookup fails closed with 503. Exam entry begins at `startsAt` with no early-entry grace and runs the gate before creating a session, the first IP pin is a conditional write so concurrent first requests cannot both bind, [entry-attempt violations](../features/proctoring.md#violation-mode-and-logging) are committed before denial while background IP enforcement writes no violation, and every binding reset writes an `ip_reset` session event. Page lock also denies `/api/contests/*`, `/api/posts/*`, `/api/comments/*` and `/api/problems/[id]/posts`. Contests have no IP or page gating.
+- Exam IP whitelist, IP binding and page lock are server-side (ASM-19, ASM-20). During an active exam session `hooks.server.ts` runs the proctoring gate on exam paths and, with page lock enabled, on every page and `/api` request, and exam submissions and draft reads/writes recheck every denial reason independently of page lock; a failed active-exam lookup fails closed with 503. Exam entry begins at `startsAt` with no early-entry grace and runs the gate before creating a session, the first IP pin is a conditional write so concurrent first requests cannot both bind, [entry-attempt violations](../features/proctoring.md#violation-mode-and-logging) are committed before denial while background IP enforcement writes no violation, and every binding reset writes an `ip_reset` session event. Page lock also denies `/api/contests`, `/api/contests/*`, `/api/posts/*`, `/api/comments/*`, `/api/problems/[id]/posts`, `/api/courses/**`, `/api/assignments/**`, `/api/upcoming`, `/api/rejudges/**`, `/api/exams` and `GET /api/problems/[id]`. Contests have no IP or page gating.
+- CLI participant block: a credential request never submits in, or lists submissions for, an exam or virtual-contest context, never reads a problem of a contest between its start and end unless the caller manages it, never registers for a running contest the caller does not manage, never asks an exam clarification, and reaches exam management only as course staff (403 `exam_cli_forbidden` / `contest_cli_forbidden`, `participant-block.ts`). The server cannot tell `nojv` from another program with the same headers; the block applies to every credential request (UI-25).
 - Context-bound submissions and drafts must target a problem in that context (ASM-21).
 - `/api/problems/[id]/judge-program` is `exam-scoped`: it grants the problem page's view access for the requested context, and a page-locked exam session reaches only that exam's problems. Students keep reading a judge program after an exam or contest ends while they can still view the problem.
 - The submission cooldown, `max(activity submitCooldownSec, SUBMIT_COOLDOWN_MIN_SEC)` in every context (PRB-22), is checked in PostgreSQL under a `pg_advisory_xact_lock` keyed by context, user and problem (`packages/application/src/shared/submit-cooldown.ts`); sample runs and reference solutions are exempt.
@@ -230,7 +235,7 @@ Flag for security review when a change:
 
 - Adds or modifies authentication, sessions, step-up or authorization logic
 - Changes sandbox isolation, sandbox RBAC, NetworkPolicy or the registry
-- Adds an API route that handles user input, or adds a route to the API token whitelist
+- Adds an API route that handles user input, or marks a contract operation as accepting CLI credentials
 - Touches exam or contest integrity (IP rules, page lock, cooldown, drafts)
 - Changes upload, storage, Markdown sanitizing or the image proxy
 - Changes edge trust (Cloudflare, Cloud Armor, tunnel, ingress, service type)

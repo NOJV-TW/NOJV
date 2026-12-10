@@ -1,25 +1,33 @@
 import type { RequestEvent } from "@sveltejs/kit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { apiConsume, writeConsume, registryConsume, formConsume } = vi.hoisted(() => ({
-  apiConsume: vi.fn(),
-  writeConsume: vi.fn(),
-  registryConsume: vi.fn(),
-  formConsume: vi.fn(),
-}));
+const { apiConsume, writeConsume, draftConsume, registryConsume, formConsume, claimTour } =
+  vi.hoisted(() => ({
+    apiConsume: vi.fn(),
+    writeConsume: vi.fn(),
+    draftConsume: vi.fn(),
+    registryConsume: vi.fn(),
+    formConsume: vi.fn(),
+    claimTour: vi.fn(),
+  }));
 
 vi.mock("#lib/server/shared/rate-limiter.js", () => ({
   apiRateLimiter: { consume: apiConsume },
   writeApiRateLimiter: { consume: writeConsume },
+  draftApiRateLimiter: { consume: draftConsume },
   registryTokenRateLimiter: { consume: registryConsume },
   consumeFormRateLimitInternal: formConsume,
 }));
+vi.mock("@nojv/application", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@nojv/application")>();
+  return {
+    ...actual,
+    userDomain: { ...actual.userDomain, claimOnboardingTour: claimTour },
+  };
+});
 
-import {
-  apiHandler,
-  registryTokenApiHandler,
-  writeApiHandler,
-} from "#lib/server/shared/api-handler.js";
+import { handleApiRequest } from "#lib/server/api/handler.js";
+import { apiHandler, registryTokenApiHandler } from "#lib/server/shared/api-handler.js";
 import { withRateLimit, withRateLimitActions } from "#lib/server/shared/action-handlers.js";
 
 function makeEvent(): RequestEvent {
@@ -31,7 +39,22 @@ function makeEvent(): RequestEvent {
   } as unknown as RequestEvent;
 }
 
+function writeEvent(): RequestEvent {
+  const url = new URL("http://localhost/api/account/onboarding-tour");
+  return {
+    locals: {
+      sessionUser: { id: "usr_1", platformRole: "student", username: "student1" },
+      apiTokenActor: null,
+    },
+    request: new Request(url, { method: "POST" }),
+    url,
+    getClientAddress: () => "127.0.0.1",
+  } as unknown as RequestEvent;
+}
+
 beforeEach(() => {
+  draftConsume.mockReset().mockResolvedValue("allowed");
+  claimTour.mockReset().mockResolvedValue(true);
   apiConsume.mockReset().mockResolvedValue("allowed");
   writeConsume.mockReset().mockResolvedValue("allowed");
   registryConsume.mockReset().mockResolvedValue("allowed");
@@ -41,18 +64,27 @@ beforeEach(() => {
 describe("API rate-limit wrappers", () => {
   it("keeps quota exhaustion as 429", async () => {
     writeConsume.mockResolvedValue("limited");
-    const handler = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
-    const response = await writeApiHandler(handler)(makeEvent());
+    const response = await handleApiRequest(writeEvent());
     expect(response.status).toBe(429);
-    expect(handler).not.toHaveBeenCalled();
+    expect(response.headers.get("retry-after")).toBe("60");
+    expect(await response.json()).toMatchObject({ code: "rate_limited", retryAfterSec: 60 });
+    expect(writeConsume).toHaveBeenCalledExactlyOnceWith("u:usr_1");
+    expect(apiConsume).not.toHaveBeenCalled();
+    expect(claimTour).not.toHaveBeenCalled();
   });
 
   it("returns 503 for a strict limiter outage", async () => {
     writeConsume.mockResolvedValue("unavailable");
-    const handler = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
-    const response = await writeApiHandler(handler)(makeEvent());
+    const response = await handleApiRequest(writeEvent());
     expect(response.status).toBe(503);
-    expect(handler).not.toHaveBeenCalled();
+    expect(claimTour).not.toHaveBeenCalled();
+  });
+
+  it("runs a contract write once the strict limiter allows it", async () => {
+    const response = await handleApiRequest(writeEvent());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ show: true });
+    expect(claimTour).toHaveBeenCalledExactlyOnceWith("usr_1", "student");
   });
 
   it("does not disguise an unknown limiter error", async () => {

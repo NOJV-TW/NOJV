@@ -120,7 +120,7 @@ A non-staff viewer sees their own questions plus answers staff marked `isPublic`
 - Rule: Non-staff JSON never includes `askedByUserId`/`askedBy`; SSE/pub-sub carrying identity goes only to staff channels or is re-masked per subscriber.
 - Rule: Elimination in very small rooms is an accepted limit.
 - Rule: Answer edits must not create another notification.
-- Code: `packages/application/src/clarification/queries.ts`, `packages/application/src/clarification/permissions.ts`, `apps/web/src/routes/api/clarifications/[id]/replies/+server.ts`
+- Code: `packages/application/src/clarification/queries.ts`, `packages/application/src/clarification/permissions.ts`, `apps/web/src/lib/server/api/router/clarifications.ts`
 
 ### ASM-12 Late policy: activity-level due date, hard close, flat or daily penalty
 

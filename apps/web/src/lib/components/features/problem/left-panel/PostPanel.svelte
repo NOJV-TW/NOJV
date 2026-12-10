@@ -1,8 +1,9 @@
 <script lang="ts">
   import { Lock } from "@lucide/svelte";
-  import { postListResponseSchema, type PostListSort, type ProblemPostType } from "@nojv/core";
+  import type { PostListSort, ProblemPostType } from "@nojv/core";
   import { page } from "$app/state";
   import { m } from "#lib/paraglide/messages.js";
+  import { api, ApiError } from "#lib/services/api.js";
   import EmptyState from "#lib/components/primitives/ui/EmptyState.svelte";
   import PostListView from "#lib/components/features/posts/PostListView.svelte";
   import PostArticleView from "#lib/components/features/posts/PostArticleView.svelte";
@@ -45,35 +46,29 @@
     const seq = ++requestSeq;
     loading = true;
     try {
-      const res = await fetch(
-        `/api/problems/${problemId}/posts?type=${type}&page=${target}&pageSize=${pageSize}&sort=${sort}`,
-      );
+      const list = await api.posts.listForProblem({
+        problemId,
+        type,
+        sort,
+        cursor: String(target),
+        limit: pageSize,
+      });
       if (seq !== requestSeq) return;
-      if (res.ok) {
-        const parsed = postListResponseSchema.safeParse(await res.json());
-        if (seq !== requestSeq) return;
-        if (parsed.success) {
-          const lastPage = Math.max(1, Math.ceil(parsed.data.total / pageSize));
-          if (parsed.data.items.length === 0 && parsed.data.page > lastPage) {
-            void loadList(lastPage);
-            return;
-          }
-          items = parsed.data.items;
-          total = parsed.data.total;
-          pageNum = parsed.data.page;
-          loadFailed = false;
-        } else {
-          loadFailed = true;
-        }
-        forbidden = false;
-      } else {
-        forbidden = res.status === 403;
-        loadFailed = res.status !== 403;
+      const lastPage = Math.max(1, Math.ceil(list.totalCount / pageSize));
+      if (list.items.length === 0 && target > lastPage) {
+        void loadList(lastPage);
+        return;
       }
+      items = list.items;
+      total = list.totalCount;
+      pageNum = target;
+      forbidden = false;
+      loadFailed = false;
       loaded = true;
-    } catch {
+    } catch (error) {
       if (seq !== requestSeq) return;
-      loadFailed = true;
+      forbidden = error instanceof ApiError && error.status === 403;
+      loadFailed = !forbidden;
       loaded = true;
     } finally {
       if (seq === requestSeq) {

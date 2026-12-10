@@ -11,6 +11,7 @@
       "sveltekit-superforms/server": [
         "../apps/web/node_modules/sveltekit-superforms/dist/server/index.d.ts"
       ],
+      "@nojv/core/api": ["../packages/core/src/api/index.ts"],
       "@nojv/core": ["../packages/core/src/index.ts"],
       "@nojv/db": ["../packages/db/src/index.ts"],
       "@nojv/application": ["../packages/application/src/index.ts"],
@@ -27,7 +28,6 @@
     "unit/web/remote-image-route.test.ts",
     "unit/web/remote-image.test.ts",
     "unit/web/avatar-src.test.ts",
-    "unit/web/image-upload-response.test.ts",
     "unit/web/rate-limiter.test.ts",
     "../apps/web/.svelte-kit/ambient.d.ts",
     "../apps/web/.svelte-kit/env.d.ts",

@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RateLimiterMemory, RateLimiterRes } from "rate-limiter-flexible";
 import { examSignInRateLimiter } from "#lib/server/shared/rate-limiter.js";
 
-import { createTestProblem, createTestUser, testPrisma } from "../../fixtures/factories";
+import {
+  createTestProblem,
+  createTestUser,
+  problemStorageUsed,
+  testPrisma,
+} from "../../fixtures/factories";
 import { callRoute } from "./_harness";
 
 const {
@@ -40,11 +45,11 @@ vi.mock("#lib/server/shared/rate-limiter.js", async () => {
 vi.mock("@nojv/application", async () => {
   const actual = await vi.importActual<typeof import("@nojv/application")>("@nojv/application");
   resolveAdminAccessSpy.mockImplementation(actual.resolveAdminAccess);
-  verifyTokenSpy.mockImplementation(actual.apiTokenDomain.verifyApiTokenForRoute);
+  verifyTokenSpy.mockImplementation(actual.apiTokenDomain.verifyApiToken);
   return {
     ...actual,
     resolveAdminAccess: resolveAdminAccessSpy,
-    apiTokenDomain: { ...actual.apiTokenDomain, verifyApiTokenForRoute: verifyTokenSpy },
+    apiTokenDomain: { ...actual.apiTokenDomain, verifyApiToken: verifyTokenSpy },
   };
 });
 
@@ -81,7 +86,7 @@ const NO_RESOLVE = {};
 const inspectAdminMode: RequestHandler = (event) =>
   new Response(JSON.stringify({ active: event.locals.adminAccessActive }));
 
-describe("multipart replacements at the shared problem storage limit", () => {
+describe("judge script replacements at the shared problem storage limit", () => {
   it.each(["checker", "interactor"] as const)(
     "allows same-size and shrinking %s replacements but rejects growth",
     async (kind) => {
@@ -118,34 +123,24 @@ describe("multipart replacements at the shared problem storage limit", () => {
           ready: true,
         },
       });
-      const module =
-        kind === "checker"
-          ? await import("../../../apps/web/src/routes/api/problems/[id]/checker/+server")
-          : await import("../../../apps/web/src/routes/api/problems/[id]/interactor/+server");
+      const module = await import("../../../apps/web/src/routes/api/[...rest]/+server");
       for (const [content, expectedStatus] of [
-        ["abcdef", 200],
-        ["abcd", 200],
+        ["abcdef", 204],
+        ["abcd", 204],
         ["abcdefg", 409],
       ] as const) {
-        const formData = new FormData();
-        formData.set("file", new File([content], "main.py"));
-        formData.set("language", "python");
-        formData.set("path", "main.py");
-        formData.set("visibility", "editable");
         const response = await callRoute({
           path: `/api/problems/${problem.id}/${kind}`,
-          method: "POST",
+          method: "PUT",
           headers: { origin: "http://localhost:5173" },
           module,
-          params: { id: problem.id },
+          params: { rest: `problems/${problem.id}/${kind}` },
           user: author,
-          formData,
+          body: { language: "python", content },
         });
         expect(response.status, await response.text()).toBe(expectedStatus);
       }
-      expect((await problemDomain.getProblemStorageUsage(problem.id)).used).toBe(
-        50 * 1024 * 1024 - 2,
-      );
+      expect(await problemStorageUsed(problem.id)).toBe(50 * 1024 * 1024 - 2);
     },
     30_000,
   );
@@ -179,6 +174,7 @@ describe("hooks.server guard chain (request-layer redirects)", () => {
         module: { GET: handler },
         headers: {
           authorization: "Bearer nojv_live_abcdefgh.abcdefghijklmnopqrstuvwxyz012345",
+          "x-nojv-client": "cli/0.1.0",
         },
       });
       expect(response.status).toBe(status);

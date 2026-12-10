@@ -39,16 +39,12 @@ test.describe("API token step-up", () => {
     }
   });
 
-  test("a user without 2FA is redirected from /account/api-tokens to enroll", async ({
-    browser,
-  }) => {
+  test("a user without 2FA is redirected from /account/cli to enroll", async ({ browser }) => {
     const context = await browser.newContext({ storageState: studentAuth });
     const page = await context.newPage();
 
-    await page.goto("/account/api-tokens");
-    await expect(page).toHaveURL(
-      /\/settings\?setupSecurity=1&returnTo=%2Faccount%2Fapi-tokens/,
-    );
+    await page.goto("/account/cli");
+    await expect(page).toHaveURL(/\/settings\?setupSecurity=1&returnTo=%2Faccount%2Fcli/);
 
     await context.close();
   });
@@ -69,15 +65,15 @@ test.describe("API token step-up", () => {
     const { secret, verificationCode } = await enrollTotp(page);
 
     // Enrollment binds the shared session proof to the new security generation.
-    await page.goto("/account/api-tokens");
-    await expect(page).toHaveURL(/\/account\/api-tokens$/);
+    await page.goto("/account/cli");
+    await expect(page).toHaveURL(/\/account\/cli$/);
     await expect(page.getByRole("button", { name: /Create token/i })).toBeVisible();
     const enrolledSession = await readLiveSession(page);
     steppedUpSessionIds.add(enrolledSession.session.id);
 
     // A different session receives no grant.
-    await otherPage.goto("/account/api-tokens");
-    await expect(otherPage).toHaveURL(/\/account\/api-tokens\/verify/);
+    await otherPage.goto("/account/cli");
+    await expect(otherPage).toHaveURL(/\/account\/cli\/verify/);
 
     const stepUpCode = otherPage.locator('input[name="code"]');
     await stepUpCode.waitFor({ state: "visible" });
@@ -89,7 +85,7 @@ test.describe("API token step-up", () => {
     await stepUpCode.fill(freshCode);
     await otherPage.locator('button[type="submit"]').click();
 
-    await expect(otherPage).toHaveURL(/\/account\/api-tokens$/, { timeout: 10000 });
+    await expect(otherPage).toHaveURL(/\/account\/cli$/, { timeout: 10000 });
     await expect(otherPage.getByRole("button", { name: /Create token/i })).toBeVisible();
     const session = await readLiveSession(otherPage);
     steppedUpSessionIds.add(session.session.id);

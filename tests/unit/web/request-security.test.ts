@@ -111,6 +111,17 @@ describe("setSecurityHeaders", () => {
 });
 
 describe("enforceCsrf — /api routes", () => {
+  it("allows a body-less credential DELETE, which carries no content type or Origin", () => {
+    const event = {
+      url: new URL(`${ORIGIN}/api/exams/e1`),
+      request: new Request(`${ORIGIN}/api/exams/e1`, { method: "DELETE" }),
+      locals: { requestId: "req-test", apiToken: { tokenId: "t1" } },
+    } as unknown as Parameters<typeof enforceCsrf>[0];
+    expect(enforceCsrf(event, "/api/exams/e1")).toBeNull();
+    const cookieOnly = { ...event, locals: { requestId: "req-test", apiToken: null } };
+    expect(enforceCsrf(cookieOnly, "/api/exams/e1")?.status).toBe(403);
+  });
+
   it("blocks a POST without x-requested-with", async () => {
     const res = run({
       path: "/api/submissions",
@@ -124,6 +135,24 @@ describe("enforceCsrf — /api routes", () => {
     const res = run({
       path: "/api/submissions",
       headers: { "content-type": "application/json", "x-requested-with": "fetch" },
+    });
+    expect(res).toBeNull();
+  });
+
+  it("allows a CLI-identified POST without x-requested-with", () => {
+    const res = run({
+      path: "/api/device-authorizations",
+      headers: { "content-type": "application/json", "x-nojv-client": "cli/0.1.0" },
+    });
+    expect(res).toBeNull();
+  });
+
+  it("allows a bearer-authenticated DELETE with no body or content type", () => {
+    const res = run({
+      method: "DELETE",
+      path: "/api/notifications/n1",
+      headers: { "content-type": "text/plain" },
+      apiToken: { userId: "u1" },
     });
     expect(res).toBeNull();
   });
@@ -153,12 +182,48 @@ describe("enforceCsrf — /api routes", () => {
     expect(res?.status).toBe(403);
   });
 
+  it("lets a credential request without Origin or a JSON body through", () => {
+    const bodiless = {
+      method: "DELETE",
+      path: "/api/overrides/o1",
+      headers: { "content-type": "text/plain" },
+    };
+    expect(run({ ...bodiless, apiToken: { tokenId: "t" } })).toBeNull();
+    expect(run(bodiless)?.status).toBe(403);
+  });
+
   it("allows a same-origin form POST to /api/auth", () => {
     const res = run({
       path: "/api/auth/sign-in",
       headers: { "content-type": "application/x-www-form-urlencoded", origin: ORIGIN },
     });
     expect(res).toBeNull();
+  });
+
+  it("lets a verified CLI credential send a bodyless DELETE without Origin", () => {
+    const event = {
+      url: new URL(`${ORIGIN}/api/posts/p1`),
+      request: new Request(`${ORIGIN}/api/posts/p1`, { method: "DELETE" }),
+      locals: { requestId: "req-test", apiToken: { tokenId: "t1" } },
+    } as unknown as Parameters<typeof enforceCsrf>[0];
+    expect(enforceCsrf(event, "/api/posts/p1")).toBeNull();
+    const cookieOnly = {
+      ...event,
+      locals: { requestId: "req-test", apiToken: null },
+    } as unknown as Parameters<typeof enforceCsrf>[0];
+    expect(enforceCsrf(cookieOnly, "/api/posts/p1")?.status).toBe(403);
+  });
+});
+
+describe("enforceCsrf — CLI credentials", () => {
+  it("allows a bodyless credential DELETE without Origin or content type", () => {
+    const event = makeEvent({
+      method: "DELETE",
+      path: "/api/contests/c1/registration",
+      apiToken: { tokenId: "t1" },
+    });
+    event.request.headers.delete("content-type");
+    expect(enforceCsrf(event, "/api/contests/c1/registration")).toBeNull();
   });
 });
 
@@ -180,5 +245,34 @@ describe("enforceCsrf — /api/registry/token exemption", () => {
       },
     });
     expect(res).toBeNull();
+  });
+});
+
+describe("enforceCsrf — CLI credential requests", () => {
+  it("allows a credential multipart POST and a bodiless DELETE without an Origin", () => {
+    const apiToken = { tokenId: "tok", client: "cli/0.1.0" };
+    expect(
+      run({
+        path: "/api/problems/p1/images",
+        headers: { "content-type": "multipart/form-data; boundary=x" },
+        apiToken,
+      }),
+    ).toBeNull();
+    expect(
+      run({
+        method: "DELETE",
+        path: "/api/problems/p1",
+        headers: { "content-type": "" },
+        apiToken,
+      }),
+    ).toBeNull();
+  });
+
+  it("still blocks the same multipart POST when it carries no credential", () => {
+    const res = run({
+      path: "/api/problems/p1/images",
+      headers: { "content-type": "multipart/form-data; boundary=x" },
+    });
+    expect(res?.status).toBe(403);
   });
 });

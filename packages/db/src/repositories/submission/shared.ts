@@ -141,6 +141,7 @@ export interface SubmissionHistoryFilters {
   search?: string;
   userSearch?: string;
   ipSearch?: string;
+  excludeExams?: boolean;
 }
 
 export interface SubmissionHistorySort {

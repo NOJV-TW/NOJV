@@ -8,23 +8,36 @@ interface FakeEvent {
   url: URL;
 }
 
-function fakeEvent(over: Partial<FakeEvent["locals"]>, cookie?: string): FakeEvent {
+function fakeEvent(
+  over: Partial<FakeEvent["locals"]>,
+  cookie?: string,
+  url = "http://localhost/",
+): FakeEvent {
   return {
     locals: { session: null, sessionUser: null, ...over },
     cookies: { get: () => cookie },
-    url: new URL("http://localhost/"),
+    url: new URL(url),
   };
 }
 
 describe("(app) layout auth gate", () => {
-  it("redirects unauthenticated requests to /signin", () => {
+  it("redirects unauthenticated requests to /signin with the page to return to", () => {
     let thrown: unknown;
     try {
-      load(fakeEvent({ session: null }) as never);
+      load(
+        fakeEvent(
+          { session: null },
+          undefined,
+          "http://localhost/device?code=ABCD-EFGH",
+        ) as never,
+      );
     } catch (err) {
       thrown = err;
     }
-    expect(thrown).toMatchObject({ status: 302, location: "/signin" });
+    expect(thrown).toMatchObject({
+      status: 302,
+      location: "/signin?returnTo=%2Fdevice%3Fcode%3DABCD-EFGH",
+    });
   });
 
   it("returns the session user (and editor language) when authenticated", () => {

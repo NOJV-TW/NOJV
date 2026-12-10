@@ -81,6 +81,16 @@ describe("contestCreateSchema", () => {
 
     expect(result.success).toBe(false);
   });
+
+  it.each(["", "   "])("rejects a blank invite code %j", (inviteCode) => {
+    const result = contestCreateSchema.safeParse({
+      ...baseContestInput,
+      inviteCode,
+      problems: [{ problemId: "problem_warmup-sum", points: 100 }],
+    });
+
+    expect(result.success).toBe(false);
+  });
 });
 
 describe("contest settings — short title is a form error, never an unhandled 500", () => {

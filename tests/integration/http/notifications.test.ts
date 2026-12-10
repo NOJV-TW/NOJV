@@ -17,7 +17,7 @@ vi.mock("#lib/auth.server.js", () => ({
   }),
 }));
 
-const notifications = await import("../../../apps/web/src/routes/api/notifications/+server");
+const notifications = await import("../../../apps/web/src/routes/api/[...rest]/+server");
 
 describe("GET /api/notifications (hooks auth gate → handler)", () => {
   it("returns 401 when unauthenticated (requireApiAuth → api-handler status mapping)", async () => {

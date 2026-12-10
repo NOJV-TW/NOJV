@@ -14,7 +14,13 @@ import {
   testcaseRepo,
   testcaseSetRepo,
 } from "@nojv/db";
-import type { JudgeConfig, JudgeScriptLanguage, Language } from "@nojv/core";
+import {
+  problemBundleSubtasksSchema,
+  type JudgeConfig,
+  type JudgeScriptLanguage,
+  type Language,
+  type ProblemBundleSubtasks,
+} from "@nojv/core";
 import { parsePersistedJudgeConfig } from "./judge-config";
 
 import { ConflictError, ValidationError } from "../shared/errors";
@@ -26,6 +32,8 @@ import {
   type ProblemActorContext,
 } from "./permissions";
 import { PROBLEM_STORAGE_BUDGET_BYTES } from "./storage-budget";
+import { assertInUseProblemAwardsPoints } from "./subtask-points";
+import { MAX_TESTCASE_SETS_PER_PROBLEM, subtaskName } from "./testcase";
 import { readZipEntryBounded } from "./zip-utils";
 
 import {
@@ -49,6 +57,7 @@ import {
 
 const MAX_BUNDLE_UNCOMPRESSED_BYTES = 50 * 1024 * 1024;
 const MAX_BUNDLE_ENTRIES = 200;
+const SUBTASKS_ENTRY = "subtasks.json";
 
 const CHECKER_SCRIPT_LANG: Record<string, JudgeScriptLanguage> = {
   cpp: "cpp",
@@ -88,6 +97,7 @@ interface ParsedBundle {
   workspace: BundleWorkspaceFile[];
   checker: BundleValidatorScript | null;
   interactor: BundleValidatorScript | null;
+  subtasks: ProblemBundleSubtasks | null;
   totalBytes: number;
 }
 
@@ -136,6 +146,7 @@ interface BundleAccumulator {
   workspace: BundleWorkspaceFile[];
   checker: BundleValidatorScript | null;
   interactor: BundleValidatorScript | null;
+  subtasks: ProblemBundleSubtasks | null;
 }
 
 function ingestTestcaseEntry(path: string, text: string, acc: BundleAccumulator): boolean {
@@ -179,6 +190,22 @@ function ingestValidatorEntry(path: string, text: string, acc: BundleAccumulator
   return true;
 }
 
+function ingestSubtasksEntry(path: string, text: string, acc: BundleAccumulator): boolean {
+  if (path !== SUBTASKS_ENTRY) return false;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new ValidationError(`${SUBTASKS_ENTRY} is not valid JSON.`);
+  }
+  const parsed = problemBundleSubtasksSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new ValidationError(`Invalid ${SUBTASKS_ENTRY}: ${parsed.error.message}`);
+  }
+  acc.subtasks = parsed.data;
+  return true;
+}
+
 function materializeTestcases(
   testcaseMap: Map<number, { input?: string; answer?: string }>,
 ): BundleTestcase[] {
@@ -186,7 +213,7 @@ function materializeTestcases(
   const sortedIndices = Array.from(testcaseMap.keys()).sort((a, b) => a - b);
   for (const idx of sortedIndices) {
     const bucket = testcaseMap.get(idx);
-    if (!bucket?.input) continue;
+    if (bucket?.input === undefined) continue;
     testcases.push({
       index: idx,
       input: bucket.input,
@@ -204,6 +231,7 @@ async function parseBundle(zipBuffer: Buffer): Promise<ParsedBundle> {
     workspace: [],
     checker: null,
     interactor: null,
+    subtasks: null,
   };
   let runningBytes = 0;
 
@@ -222,6 +250,7 @@ async function parseBundle(zipBuffer: Buffer): Promise<ParsedBundle> {
 
     if (ingestTestcaseEntry(entry.path, text, acc)) continue;
     if (ingestWorkspaceEntry(entry.path, text, acc)) continue;
+    if (ingestSubtasksEntry(entry.path, text, acc)) continue;
     ingestValidatorEntry(entry.path, text, acc);
   }
 
@@ -230,11 +259,13 @@ async function parseBundle(zipBuffer: Buffer): Promise<ParsedBundle> {
     workspace: acc.workspace,
     checker: acc.checker,
     interactor: acc.interactor,
+    subtasks: acc.subtasks,
     totalBytes: runningBytes,
   };
 }
 
 interface PreparedTestcase {
+  index: number;
   id: string;
   inputStorage: StorageObjectPointer;
   outputStorage: StorageObjectPointer | null;
@@ -262,7 +293,7 @@ async function prepareTestcases(
           ? Promise.resolve(null)
           : putGuardedText(client, testcaseOutputKey(problemId, id, version), testcase.answer),
       ]);
-      return { id, inputStorage, outputStorage };
+      return { index: testcase.index, id, inputStorage, outputStorage };
     }),
   );
 }
@@ -302,6 +333,58 @@ function assertNoDuplicateWorkspaceFiles(prepared: PreparedWorkspaceFile[]): voi
   }
 }
 
+interface PlannedSubtask {
+  name: string;
+  description: string;
+  weight: number;
+  testcases: PreparedTestcase[];
+}
+
+function planSubtasks(
+  testcases: PreparedTestcase[],
+  subtasks: ProblemBundleSubtasks | null,
+): PlannedSubtask[] {
+  if (!subtasks) {
+    return testcases.length === 0
+      ? []
+      : [{ name: "Imported", description: "", weight: 1, testcases }];
+  }
+  if (subtasks.length > MAX_TESTCASE_SETS_PER_PROBLEM) {
+    throw new ValidationError(
+      `${SUBTASKS_ENTRY} lists more than ${String(MAX_TESTCASE_SETS_PER_PROBLEM)} subtasks.`,
+    );
+  }
+  const byIndex = new Map(testcases.map((testcase) => [testcase.index, testcase]));
+  const assigned = new Set<number>();
+  const planned = subtasks.map((subtask, ordinal) => ({
+    name: subtaskName(ordinal),
+    description: subtask.description,
+    weight: subtask.weight,
+    testcases: subtask.cases.map((index) => {
+      const testcase = byIndex.get(index);
+      if (!testcase) {
+        throw new ValidationError(
+          `${SUBTASKS_ENTRY} lists case ${String(index)}, but testcases/${String(index)}/input.txt is missing.`,
+        );
+      }
+      if (assigned.has(index)) {
+        throw new ValidationError(
+          `${SUBTASKS_ENTRY} lists case ${String(index)} in more than one subtask.`,
+        );
+      }
+      assigned.add(index);
+      return testcase;
+    }),
+  }));
+  const unassigned = testcases.find((testcase) => !assigned.has(testcase.index));
+  if (unassigned) {
+    throw new ValidationError(
+      `Case ${String(unassigned.index)} is not in any subtask of ${SUBTASKS_ENTRY}.`,
+    );
+  }
+  return planned;
+}
+
 export async function importBundle(
   actor: ProblemActorContext,
   problemId: string,
@@ -339,6 +422,7 @@ export async function importBundle(
     ]);
 
   assertNoDuplicateWorkspaceFiles(preparedWorkspace);
+  const subtasks = planSubtasks(preparedTestcases, parsed.subtasks);
 
   const result = await runTransaction(async (tx) => {
     const problem = await lockProblemForEdit(tx, actor, problemId);
@@ -361,15 +445,15 @@ export async function importBundle(
     await testcaseSetRepo.withTx(tx).deleteByProblemId(problem.id);
     await problemWorkspaceFileRepo.withTx(tx).deleteByProblemId(problem.id);
 
-    let testcaseCount = 0;
-    if (preparedTestcases.length > 0) {
+    for (const [ordinal, subtask] of subtasks.entries()) {
       const set = await testcaseSetRepo.withTx(tx).create({
-        name: "Imported",
+        name: subtask.name,
+        description: subtask.description,
         problemId: problem.id,
-        weight: 1,
-        ordinal: 0,
+        weight: subtask.weight,
+        ordinal,
       });
-      const rows: Prisma.TestcaseCreateManyInput[] = preparedTestcases.map((t, i) => {
+      const rows: Prisma.TestcaseCreateManyInput[] = subtask.testcases.map((t, i) => {
         const row: Prisma.TestcaseCreateManyInput = {
           id: t.id,
           ordinal: i + 1,
@@ -380,8 +464,8 @@ export async function importBundle(
         return row;
       });
       await testcaseRepo.withTx(tx).createMany(rows);
-      testcaseCount = preparedTestcases.length;
     }
+    await assertInUseProblemAwardsPoints(tx, problem);
 
     if (preparedWorkspace.length > 0) {
       const rows: Prisma.ProblemWorkspaceFileCreateManyInput[] = preparedWorkspace.map(
@@ -454,7 +538,7 @@ export async function importBundle(
 
     return {
       id: problem.id,
-      testcaseCount,
+      testcaseCount: preparedTestcases.length,
       workspaceCount: preparedWorkspace.length,
     };
   });
@@ -491,19 +575,15 @@ export async function exportBundle(
     problemWorkspaceFileRepo.findByProblemId(problemId),
   ]);
 
-  interface FlatTestcase {
-    inputStorage: unknown;
-    outputStorage: unknown;
-  }
-  const flatTestcases: FlatTestcase[] = [];
-  for (const set of sets) {
-    for (const tc of set.testcases) {
-      flatTestcases.push({
-        inputStorage: tc.inputStorage,
-        outputStorage: tc.outputStorage,
-      });
-    }
-  }
+  const flatTestcases = sets.flatMap((set) => set.testcases);
+  let nextCase = 0;
+  const subtasks: ProblemBundleSubtasks = sets
+    .filter((set) => set.testcases.length > 0)
+    .map((set) => ({
+      description: set.description,
+      weight: set.weight,
+      cases: set.testcases.map(() => nextCase++),
+    }));
 
   const cfg = parsePersistedJudgeConfig(problem.judgeConfig, problem.id);
 
@@ -527,6 +607,9 @@ export async function exportBundle(
           );
           archive.append(answer, { name: `testcases/${String(i)}/answer.txt` });
         }
+      }
+      if (subtasks.length > 0) {
+        archive.append(`${JSON.stringify(subtasks, null, 2)}\n`, { name: SUBTASKS_ENTRY });
       }
       for (const w of workspaceFiles) {
         const content = await getVerifiedText(

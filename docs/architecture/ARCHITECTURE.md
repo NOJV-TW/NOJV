@@ -15,6 +15,7 @@ flows. Judge internals live in [Judge Pipeline](./JUDGE_PIPELINE.md); schema in
 - `packages/temporal/src/{dispatch,task-queues,orchestration-adapter}.ts` — start/query helpers, queue names, port adapter
 - `packages/application/src/shared/orchestration.ts` — `DomainOrchestrationAdapter` port
 - `packages/application/src/index.ts` — domain namespaces (`problemDomain`, `submissionDomain`, …)
+- `packages/core/src/api/` — oRPC contract of the HTTP API; `apps/web/src/lib/server/api/` — its handlers
 - `tests/unit/infra/package-boundaries.test.ts` — enforces the package import rules below
 
 ## Layers
@@ -27,6 +28,7 @@ flows. Judge internals live in [Judge Pipeline](./JUDGE_PIPELINE.md); schema in
 | Persistence    | `@nojv/db` repositories                                                  | Prisma queries; raw client only for better-auth    |
 | Infrastructure | `@nojv/core`, `redis`, `storage`, `temporal`, `mailer`, `sandbox-docker` | Contracts, connections, key registries, dispatch   |
 | Data           | PostgreSQL 18, Redis 8, S3-compatible storage, Temporal                  | PostgreSQL is the source of truth (DAT-10)         |
+| Client         | `packages/cli` (`nojv` on npm)                                           | CLI commands, local workspace and credentials      |
 
 Layering rationale: ENG-02, DAT-01, DAT-14. Per-package responsibilities and
 public entries are in each package README ([index](../../packages/README.md)).
@@ -37,19 +39,20 @@ No package may import an app. `@nojv/application` reaches Temporal only through
 the `DomainOrchestrationAdapter` port; `apps/web` and `apps/worker` call
 `configureDomainOrchestration(buildDomainOrchestrationAdapter())` at startup.
 
-| Package          | May import (`@nojv/*`)                                                                  | Must not import                                          |
-| ---------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `core`           | none (external libraries such as `zod`)                                                 | any `@nojv/*`                                            |
-| `db`             | `core` from `src/`; `storage` only in `prisma/seeds/` and `prisma/scripts/`             | application, mailer, temporal, redis; storage in `src/`  |
-| `redis`          | `core`                                                                                  | everything else                                          |
-| `storage`        | `core`                                                                                  | everything else                                          |
-| `temporal`       | `core`                                                                                  | everything else (keeps workflows/activities out)         |
-| `mailer`         | none                                                                                    | any `@nojv/*`                                            |
-| `sandbox-docker` | none                                                                                    | any `@nojv/*`                                            |
-| `application`    | `core`, `db`, `redis`, `storage`, `mailer`                                              | `@sveltejs/kit`, `@temporalio/*`, `@nojv/temporal`, apps |
-| `web`            | `core`, `application`, `mailer`; `temporal`/`storage`/`redis`/`db` per exceptions below | worker, workflow code                                    |
-| `worker`         | all packages                                                                            | web                                                      |
-| `sandbox-runner` | `core`                                                                                  | everything else (JDG-18)                                 |
+| Package          | May import (`@nojv/*`)                                                                                                                                 | Must not import                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| `core`           | none (external libraries such as `zod`)                                                                                                                | any `@nojv/*`                                            |
+| `db`             | `core` from `src/`; `storage` only in `prisma/seeds/` and `prisma/scripts/`                                                                            | application, mailer, temporal, redis; storage in `src/`  |
+| `redis`          | `core`                                                                                                                                                 | everything else                                          |
+| `storage`        | `core`                                                                                                                                                 | everything else                                          |
+| `temporal`       | `core`                                                                                                                                                 | everything else (keeps workflows/activities out)         |
+| `mailer`         | none                                                                                                                                                   | any `@nojv/*`                                            |
+| `sandbox-docker` | none                                                                                                                                                   | any `@nojv/*`                                            |
+| `application`    | `core`, `db`, `redis`, `storage`, `mailer`                                                                                                             | `@sveltejs/kit`, `@temporalio/*`, `@nojv/temporal`, apps |
+| `web`            | `core`, `application`, `mailer`; `temporal`/`storage`/`redis`/`db` per exceptions below                                                                | worker, workflow code                                    |
+| `worker`         | all packages                                                                                                                                           | web                                                      |
+| `sandbox-runner` | `core`                                                                                                                                                 | everything else (JDG-18)                                 |
+| `cli`            | `core` (the contract from `@nojv/core/api`; enums, schemas and local-judging helpers from the root entry), bundled into the published package (ENG-10) | everything else; it is the only published package        |
 
 `apps/web` exceptions, enforced by `no-restricted-imports` in
 `apps/web/eslint.config.mjs` (the source of truth for the allow-list):
@@ -71,15 +74,25 @@ abandoned objects (DAT-06, PRB-04).
 
 ## Runtime processes
 
-| Process          | Port                       | Role                                                                                               |
-| ---------------- | -------------------------- | -------------------------------------------------------------------------------------------------- |
-| `apps/web`       | 5173 dev / 3000 prod       | SSR pages, form actions, `/api/**`, SSE, better-auth; OpenAPI docs at `/docs` and `/docs/internal` |
-| `apps/worker`    | 8080 (`PORT`, health only) | Temporal workers; runs sandboxes via Docker or Kubernetes (`EXECUTION_BACKEND`)                    |
-| `sandbox-runner` | none                       | Runs untrusted code inside the hardened sandbox; see [Security](../operations/SECURITY.md)         |
+| Process          | Port                       | Role                                                                                                        |
+| ---------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `apps/web`       | 5173 dev / 3000 prod       | SSR pages, form actions, `/api/**`, SSE, better-auth; `nojv` guide at `/docs`, API reference at `/docs/api` |
+| `apps/worker`    | 8080 (`PORT`, health only) | Temporal workers; runs sandboxes via Docker or Kubernetes (`EXECUTION_BACKEND`)                             |
+| `sandbox-runner` | none                       | Runs untrusted code inside the hardened sandbox; see [Security](../operations/SECURITY.md)                  |
 
-The OpenAPI documents (`/api/openapi.{public,internal}.json`) describe existing
-routes only; they are assembled in `apps/web/src/lib/server/openapi/` and guarded
-against route drift by `tests/unit/openapi-contract.test.ts` (ENG-05).
+Every JSON operation under `/api` is declared with oRPC in `@nojv/core/api` and
+served by `routes/api/[...rest]` (ENG-05). One procedure middleware reads each
+operation's contract `meta` to require a session or CLI credential, pick the
+rate limiter and map domain errors to problem details; each handler calls the
+same `@nojv/application` function as the page that does the same thing. The web
+app and the `nojv` CLI are the supported clients; direct calls are documented
+but promised nothing. Hand-written `+server.ts` files remain only for protocols
+the contract cannot express (better-auth, probes, the registry token exchange,
+the event stream, the streamed submission export, image bytes).
+`/api/openapi.json` is generated from the contract; the committed
+`packages/core/openapi.json` and `tests/unit/openapi-contract.test.ts` guard
+drift. Route table and request pipeline: [Frontend](./FRONTEND.md#api-routes);
+credential rules: [Security](../operations/SECURITY.md#authentication-and-sessions).
 
 ### Worker modes and task queues
 
@@ -198,7 +211,7 @@ sequenceDiagram
     participant Postgres
     participant Storage
 
-    Browser->>Web: GET /api/problems/{id}/judge-program?context=…
+    Browser->>Web: GET /api/problems/{id}/judge-program?context[type]=…
     Web->>Postgres: problem view access in that context; judgeConfig; script pointer
     Web->>Storage: read checker or interactor source (verified pointer)
     Web-->>Browser: { role, language, source, sha256 }

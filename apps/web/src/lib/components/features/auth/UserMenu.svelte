@@ -5,7 +5,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import { authClient } from "#lib/auth.client.js";
   import StepUpDialog from "#lib/components/features/account/StepUpDialog.svelte";
-  import { fetchWithCsrf } from "#lib/services/http.js";
+  import { api } from "#lib/services/api.js";
   import { avatarSrc } from "#lib/utils/avatar-src.js";
   import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
   import SettingsIcon from "@lucide/svelte/icons/settings";
@@ -21,7 +21,7 @@
   let adminBusy = $state(false);
   let apiTokenBusy = $state(false);
   let stepUpOpen = $state(false);
-  let stepUpPurpose = $state<"admin-mode" | "api-tokens">("api-tokens");
+  let stepUpPurpose = $state<"admin-mode" | "cli">("cli");
   let hasPasskey = $state(false);
   let hydrated = $state(false);
 
@@ -29,13 +29,13 @@
     hydrated = true;
   });
 
-  function verificationPath(purpose: "admin-mode" | "api-tokens"): string {
+  function verificationPath(purpose: "admin-mode" | "cli"): string {
     return purpose === "admin-mode"
-      ? "/account/api-tokens/verify?purpose=admin-mode"
-      : "/account/api-tokens/verify";
+      ? "/account/cli/verify?purpose=admin-mode"
+      : "/account/cli/verify";
   }
 
-  async function openStepUp(purpose: "admin-mode" | "api-tokens") {
+  async function openStepUp(purpose: "admin-mode" | "cli") {
     const passkeys = await authClient.passkey.listUserPasskeys();
     if (passkeys.error) {
       await goto(verificationPath(purpose));
@@ -55,20 +55,12 @@
     open = false;
     apiTokenBusy = true;
     try {
-      const response = await fetchWithCsrf("/api/api-token-access");
-      if (!response.ok) {
-        await goto("/account/api-tokens");
+      const result = await api.account.cliAccess().catch(() => null);
+      if (!result || result.setupRequired || !result.verificationRequired) {
+        await goto("/account/cli");
         return;
       }
-      const result = (await response.json()) as {
-        setupRequired: boolean;
-        verificationRequired: boolean;
-      };
-      if (result.setupRequired || !result.verificationRequired) {
-        await goto("/account/api-tokens");
-        return;
-      }
-      await openStepUp("api-tokens");
+      await openStepUp("cli");
     } finally {
       apiTokenBusy = false;
     }
@@ -79,19 +71,9 @@
     adminBusy = true;
     const active = !adminAccessActive;
     try {
-      const r = await fetchWithCsrf("/api/admin-mode", {
-        method: "POST",
-        body: JSON.stringify({ active }),
-      });
-      if (!r.ok) {
-        open = false;
-        return;
-      }
-      const result = (await r.json()) as {
-        active: boolean;
-        verificationRequired?: boolean;
-      };
+      const result = await api.account.setAdminMode({ active }).catch(() => null);
       open = false;
+      if (!result) return;
       if (result.verificationRequired) {
         await openStepUp("admin-mode");
         return;
@@ -201,7 +183,7 @@
             onSelect={() => void openApiTokens()}
           >
             <KeyRoundIcon aria-hidden="true" size={16} />
-            {m.userMenu_apiTokens()}
+            {m.userMenu_cliSignIns()}
           </DropdownMenu.Item>
         {/if}
 

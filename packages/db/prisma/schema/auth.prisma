@@ -77,6 +77,7 @@ model User {
   triggeredPlagiarismLogs        PlagiarismTriggerLog[]       @relation("PlagiarismTriggerLogTriggerer")
   problemBookmarks               ProblemBookmark[]
   apiTokens                      ApiToken[]
+  deviceAuthorizations           DeviceAuthorization[]
   registryCredential             RegistryCredential?
   revokedApiTokens               ApiToken[]                   @relation("ApiTokenRevoker")
   twoFactors                     TwoFactor[]
@@ -182,14 +183,14 @@ model ApiToken {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   name      String
-  prefix    String   @unique
-  tokenHash String   @unique
-  scopes    String[] @default([])
+  prefix    String @unique
+  tokenHash String @unique
 
-  status     ApiTokenStatus @default(active)
-  expiresAt  DateTime
-  lastUsedAt DateTime?
-  lastUsedIp String?
+  status         ApiTokenStatus @default(active)
+  expiresAt      DateTime
+  lastUsedAt     DateTime?
+  lastUsedIp     String?
+  lastUsedClient String?
 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -213,4 +214,26 @@ model RegistryCredential {
   lastUsedAt DateTime?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
+}
+
+enum DeviceAuthorizationStatus {
+  pending
+  approved
+  denied
+  consumed
+}
+
+model DeviceAuthorization {
+  id             String                    @id @default(cuid())
+  deviceCodeHash String                    @unique
+  userCode       String                    @unique
+  clientName     String
+  status         DeviceAuthorizationStatus @default(pending)
+  userId         String?
+  user           User?                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt      DateTime
+  lastPolledAt   DateTime?
+  createdAt      DateTime                  @default(now())
+
+  @@index([expiresAt])
 }

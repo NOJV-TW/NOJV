@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { apiOperations } from "@nojv/core/api";
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const routesRoot = path.resolve(__dirname, "../../../apps/web/src/routes");
 const frontendDoc = path.resolve(__dirname, "../../../docs/architecture/FRONTEND.md");
@@ -31,6 +33,10 @@ function filesystemRoutes(): Set<string> {
     }
   };
   walk(routesRoot);
+  for (const op of apiOperations) {
+    const segments = op.path.replace(/\{([^}]+)\}/g, "[$1]").split("/");
+    for (let i = 2; i <= segments.length; i++) urls.add(segments.slice(0, i).join("/"));
+  }
   return urls;
 }
 

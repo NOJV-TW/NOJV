@@ -38,7 +38,10 @@ vi.mock("../../../packages/application/src/plagiarism/queries", () => ({
 vi.mock("../../../packages/application/src/plagiarism/flags", () => ({
   listFlagsForContext: m.flags,
 }));
-vi.mock("../../../packages/application/src/exam/queries", () => ({
+vi.mock("../../../packages/application/src/exam/queries", async (importOriginal) => ({
+  toIpViolationView: (
+    await importOriginal<typeof import("../../../packages/application/src/exam/queries")>()
+  ).toIpViolationView,
   listExamIpViolations: m.ipViolations,
 }));
 vi.mock("../../../packages/application/src/exam/session", () => ({

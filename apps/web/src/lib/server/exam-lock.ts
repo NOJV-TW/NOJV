@@ -41,6 +41,14 @@ export async function getActiveExamContext(userId: string): Promise<ActiveExamCo
 }
 
 const EXAM_FORBIDDEN_API_PREFIXES = ["/api/contests/", "/api/posts/", "/api/comments/"];
+const EXAM_FORBIDDEN_API_ROOTS = [
+  "/api/contests",
+  "/api/courses",
+  "/api/assignments",
+  "/api/upcoming",
+  "/api/rejudges",
+];
+const PROBLEM_POINT_PATTERN = /^\/api\/problems\/[^/]+$/;
 const EXAM_FORBIDDEN_PROBLEM_POSTS_PATTERN = /^\/api\/problems\/[^/]+\/posts(?:\/|$)/;
 const SUBMISSION_POINT_PATTERN = /^\/api\/submissions\/[^/]+$/;
 const SUBMISSION_SOURCE_PATTERN = /^\/api\/submissions\/[^/]+\/source$/;
@@ -49,11 +57,21 @@ export function isExamForbiddenApiRequest(cleanPath: string, method: string): bo
   if (EXAM_FORBIDDEN_API_PREFIXES.some((prefix) => cleanPath.startsWith(prefix))) {
     return true;
   }
+  if (
+    EXAM_FORBIDDEN_API_ROOTS.some(
+      (root) => cleanPath === root || cleanPath.startsWith(`${root}/`),
+    )
+  ) {
+    return true;
+  }
+  if (cleanPath === "/api/exams") return true;
   if (EXAM_FORBIDDEN_PROBLEM_POSTS_PATTERN.test(cleanPath)) return true;
+  if (method === "GET" && PROBLEM_POINT_PATTERN.test(cleanPath)) return true;
 
   if (cleanPath === "/api/submissions/export") return true;
   if (!cleanPath.startsWith("/api/submissions")) return false;
   if (cleanPath === "/api/submissions") return method !== "GET" && method !== "POST";
+  if (cleanPath === "/api/submissions/history") return method !== "GET";
   if (SUBMISSION_POINT_PATTERN.test(cleanPath)) return method !== "GET";
   if (SUBMISSION_SOURCE_PATTERN.test(cleanPath)) return method !== "GET";
   return true;

@@ -5,19 +5,19 @@ import { adminAuth, apiWriteHeaders, studentAuth, teacherAuth } from "./_shared"
 const CONTEST_ID = "spring-qualifier-2026";
 
 test.describe("Scoreboard API + freeze/unfreeze", () => {
-  test("public GET scoreboard returns a JSON shape", async ({ page }) => {
+  test("anonymous GET scoreboard requires sign-in", async ({ page }) => {
+    const res = await page.request.get(`/api/contests/${CONTEST_ID}/scoreboard`);
+    expect(res.status()).toBe(401);
+  });
+
+  test("signed-in student GET scoreboard returns a JSON shape", async ({ browser }) => {
+    const context = await browser.newContext({ storageState: studentAuth });
+    const page = await context.newPage();
     const res = await page.request.get(`/api/contests/${CONTEST_ID}/scoreboard`);
     expect(res.ok()).toBe(true);
     const body = await res.json();
     expect(typeof body).toBe("object");
     expect(body).not.toBeNull();
-  });
-
-  test("scoreboard chart endpoint is reachable", async ({ browser }) => {
-    const context = await browser.newContext({ storageState: studentAuth });
-    const page = await context.newPage();
-    const res = await page.request.get(`/api/contests/${CONTEST_ID}/scoreboard/chart`);
-    expect(res.status()).toBeLessThan(500);
     await context.close();
   });
 
@@ -68,20 +68,10 @@ test.describe("Scoreboard API + freeze/unfreeze", () => {
     await context.close();
   });
 
-  test("admin can request the unfrozen view via querystring", async ({ browser }) => {
+  test("admin can read the scoreboard", async ({ browser }) => {
     const context = await browser.newContext({ storageState: adminAuth });
     const page = await context.newPage();
-    const res = await page.request.get(`/api/contests/${CONTEST_ID}/scoreboard?unfrozen=true`);
-    expect(res.ok()).toBe(true);
-    await context.close();
-  });
-
-  test("student request for unfrozen view is silently downgraded to public", async ({
-    browser,
-  }) => {
-    const context = await browser.newContext({ storageState: studentAuth });
-    const page = await context.newPage();
-    const res = await page.request.get(`/api/contests/${CONTEST_ID}/scoreboard?unfrozen=true`);
+    const res = await page.request.get(`/api/contests/${CONTEST_ID}/scoreboard`);
     expect(res.ok()).toBe(true);
     await context.close();
   });

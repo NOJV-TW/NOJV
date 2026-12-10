@@ -1,6 +1,6 @@
 import type { Language, SubmissionContext } from "@nojv/core";
 
-import { fetchWithCsrf } from "#lib/services/http.js";
+import { api, ApiError } from "#lib/services/api.js";
 
 export interface DraftSourceFile {
   path: string;
@@ -41,13 +41,11 @@ export function createServerDraftSync(
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   function load() {
-    loaded ??= fetch(
-      `/api/drafts?${new URLSearchParams({ context: JSON.stringify(context), problemId })}`,
-    )
-      .then(async (response) => {
-        if (!response.ok) return null;
+    loaded ??= api.drafts
+      .list({ context, problemId })
+      .then(({ items }) => {
         available = true;
-        return ((await response.json()) as { drafts: ServerDraft[] }).drafts;
+        return items;
       })
       .catch(() => null);
     return loaded;
@@ -61,20 +59,18 @@ export function createServerDraftSync(
   }
 
   async function send(language: string, save: PendingSave, keepalive: boolean) {
-    const body = JSON.stringify({ context, problemId, language, ...save.source });
+    const draft = { context, problemId, language: language as Language, ...save.source };
     try {
-      const response = await fetchWithCsrf("/api/drafts", {
-        method: "PUT",
-        body,
-        keepalive: keepalive && body.length <= KEEPALIVE_BODY_LIMIT,
+      await api.drafts.save(draft, {
+        context: {
+          keepalive: keepalive && JSON.stringify(draft).length <= KEEPALIVE_BODY_LIMIT,
+        },
       });
-      if (response.ok) {
-        save.onSaved();
+      save.onSaved();
+      return;
+    } catch (error) {
+      if (error instanceof ApiError ? error.status < 500 && error.status !== 429 : keepalive)
         return;
-      }
-      if (response.status < 500 && response.status !== 429) return;
-    } catch {
-      if (keepalive) return;
     }
     if (!pending.has(language)) pending.set(language, save);
     arm();

@@ -1,5 +1,7 @@
 import type { RequestEvent } from "@sveltejs/kit";
 
+import { configureDomainOrchestration } from "@nojv/application";
+
 const ORIGIN = "http://localhost:5173";
 
 function isRedirectThrow(e: unknown): e is { status: number; location: string } {
@@ -20,6 +22,7 @@ export interface CallRouteOptions {
   ip?: string;
   body?: unknown;
   formData?: FormData;
+  rawBody?: Uint8Array<ArrayBuffer>;
   headers?: Record<string, string>;
   cookies?: Record<string, string>;
 }
@@ -52,7 +55,8 @@ export async function callRoute(opts: CallRouteOptions): Promise<Response> {
   if (
     !["GET", "HEAD", "OPTIONS"].includes(method) &&
     !url.pathname.startsWith("/api/auth") &&
-    !headers.has("x-requested-with")
+    !headers.has("x-requested-with") &&
+    !headers.has("x-nojv-client")
   ) {
     headers.set("x-requested-with", "fetch");
   }
@@ -60,6 +64,8 @@ export async function callRoute(opts: CallRouteOptions): Promise<Response> {
   const init: RequestInit = { method, headers };
   if (opts.formData !== undefined) {
     init.body = opts.formData;
+  } else if (opts.rawBody !== undefined) {
+    init.body = opts.rawBody;
   } else if (opts.body !== undefined) {
     headers.set("content-type", "application/json");
     init.body = JSON.stringify(opts.body);
@@ -82,7 +88,7 @@ export async function callRoute(opts: CallRouteOptions): Promise<Response> {
   } as unknown as RequestEvent;
 
   const resolve = async (ev: RequestEvent): Promise<Response> => {
-    const handler = opts.module[ev.request.method];
+    const handler = opts.module[ev.request.method] ?? opts.module.fallback;
     if (typeof handler !== "function") {
       return new Response("Method Not Allowed", { status: 405 });
     }
@@ -103,4 +109,13 @@ export async function callRoute(opts: CallRouteOptions): Promise<Response> {
     }
     throw err;
   }
+}
+
+export async function stubDomainOrchestration(): Promise<void> {
+  await import("../../../apps/web/src/hooks.server");
+  configureDomainOrchestration(
+    new Proxy({}, { get: () => async () => undefined }) as Parameters<
+      typeof configureDomainOrchestration
+    >[0],
+  );
 }

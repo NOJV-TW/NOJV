@@ -202,7 +202,7 @@ test.describe("Admin panel — gating + pages", () => {
       (url) =>
         url.pathname === "/settings" &&
         url.searchParams.get("setupSecurity") === "1" &&
-        url.searchParams.get("returnTo") === "/account/api-tokens/verify?purpose=admin-mode",
+        url.searchParams.get("returnTo") === "/account/cli/verify?purpose=admin-mode",
     );
     await expect(
       page.getByRole("dialog", { name: "Verify to edit security settings" }),

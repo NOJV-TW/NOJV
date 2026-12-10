@@ -540,7 +540,11 @@
         canRemove={data.canRemoveLastFactor || passkeyEnabled}
         returnTo={data.returnTo}
       />
-      <PasskeyDialog bind:open={passkeyOpen} passkeys={data.passkeys} />
+      <PasskeyDialog
+        bind:open={passkeyOpen}
+        passkeys={data.passkeys}
+        returnTo={data.returnTo}
+      />
       <Dialog.Root bind:open={deleteOpen}>
         <Dialog.Content showCloseButton>
           <Dialog.Header>

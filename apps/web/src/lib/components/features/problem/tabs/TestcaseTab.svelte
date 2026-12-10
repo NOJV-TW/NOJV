@@ -64,7 +64,7 @@
         <Button
           variant="outline"
           size="sm"
-          href="/api/problems/{problemId}/testcases/download"
+          href="/api/problems/{problemId}/testcase-archive"
           download
         >
           <Download aria-hidden="true" />

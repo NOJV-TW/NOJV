@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
+  import { api, apiErrorMessage } from "#lib/services/api.js";
   import {
-    submissionRead,
+    readSignal,
     watchRejudge,
     requestSubmissionRefresh,
   } from "#lib/services/submission-tracker.js";
@@ -73,22 +74,11 @@
     submitting = false;
     if (!open) return;
     const controller = new AbortController();
-    const filter =
-      currentScope.type === "assignment"
-        ? { assessmentId: currentScope.id }
-        : currentScope.type === "exam"
-          ? { examId: currentScope.id }
-          : currentScope.type === "contest"
-            ? { contestId: currentScope.id }
-            : {};
-    const query = new URLSearchParams({
-      problemId: currentProblem,
-      scope: JSON.stringify(filter),
-    });
-    void submissionRead<{ items: ({ workflowId: string } & RejudgeProgress)[] }>(
-      `/api/rejudges?${query}`,
-      controller.signal,
-    )
+    void api.rejudges
+      .list(
+        { problemId: currentProblem, ...scopeFields(currentScope) },
+        { signal: readSignal(controller.signal) },
+      )
       .then(({ items }) => {
         if (controller.signal.aborted || disposed || workflowId) return;
         const latest = items[0];
@@ -108,11 +98,7 @@
     if (!id || cancelling || cancellationRequested) return;
     cancelling = true;
     try {
-      const res = await fetch(`/api/rejudges/${id}/cancel`, {
-        method: "POST",
-        headers: { "X-Requested-With": "fetch" },
-      });
-      if (!res.ok) throw new Error(m.rejudge_toast_error());
+      await api.rejudges.cancel({ workflowId: id });
       if (workflowId !== id || disposed) return;
       cancellationRequested = true;
       toasts.success(m.rejudge_cancel_requested());
@@ -150,10 +136,8 @@
     return m.rejudge_dialog_contestScope();
   }
 
-  function applyScope(payload: Record<string, unknown>) {
-    if (scope.type === "assignment") payload.assessmentId = scope.id;
-    if (scope.type === "exam") payload.examId = scope.id;
-    if (scope.type === "contest") payload.contestId = scope.id;
+  function scopeFields(target: RejudgeScope) {
+    return target.type === "practice" ? {} : { [`${target.type}Id`]: target.id };
   }
 
   async function handleSubmit(e: Event) {
@@ -162,42 +146,23 @@
 
     error = null;
 
-    const payload: Record<string, unknown> = {
-      problemId,
-    };
-    applyScope(payload);
-
     submitting = true;
     const requestEpoch = contextEpoch;
     try {
-      const res = await fetch("/api/rejudges", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
-        body: JSON.stringify(payload),
-      });
-      if (res.ok) {
-        const body = (await res.json()) as { workflowId: string };
-        if (disposed || requestEpoch !== contextEpoch) {
-          watchRejudge(body.workflowId, [], () => {})();
-          requestSubmissionRefresh();
-          return;
-        }
-        workflowId = body.workflowId;
-        progress = { status: "queued", completed: 0, total: 0 };
+      const { body } = await api.rejudges.start({ problemId, ...scopeFields(scope) });
+      if (disposed || requestEpoch !== contextEpoch) {
+        watchRejudge(body.workflowId, [], () => {})();
         requestSubmissionRefresh();
-        startPolling();
-      } else {
-        if (disposed || requestEpoch !== contextEpoch) return;
-        let msg: string = m.rejudge_toast_error();
-        const body = (await res.json().catch(() => null)) as { message?: string } | null;
-        if (body?.message) msg = body.message;
-        error = msg;
-        toasts.error(msg);
+        return;
       }
-    } catch {
+      workflowId = body.workflowId;
+      progress = { status: "queued", completed: 0, total: 0 };
+      requestSubmissionRefresh();
+      startPolling();
+    } catch (err) {
       if (disposed || requestEpoch !== contextEpoch) return;
-      error = m.rejudge_toast_error();
-      toasts.error(m.rejudge_toast_error());
+      error = apiErrorMessage(err, m.rejudge_toast_error());
+      toasts.error(error);
     } finally {
       if (requestEpoch === contextEpoch) submitting = false;
     }

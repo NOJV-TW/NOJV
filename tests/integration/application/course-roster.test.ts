@@ -727,6 +727,10 @@ describe.each(["teacher", "ta"] as const)("%s grading during identity changes", 
         data: { courseId: room.course.id, pendingUsername: "graded_student", role: "student" },
       });
       const problem = await createTestProblem({ authorId: room.teacher.id });
+      await testPrisma.testcaseSet.updateMany({
+        where: { problemId: problem.id },
+        data: { weight: 100 },
+      });
       const assignment = await testPrisma.assessment.create({
         data: {
           courseId: room.course.id,
