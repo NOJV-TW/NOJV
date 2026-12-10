@@ -82,7 +82,7 @@
         onclick={() => onSelect(tab.key)}
         onkeydown={(event) => onKeydown(event, index)}
         class={cn(
-          "relative -mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 border-transparent font-medium transition-colors duration-fast ease-out-soft",
+          "relative -mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 border-transparent font-medium transition-colors focus-visible:-outline-offset-2 duration-fast ease-out-soft",
           size === "dense" ? "px-3 py-2 text-caption" : "px-5 py-3.5 text-body-sm",
           isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground",
         )}
