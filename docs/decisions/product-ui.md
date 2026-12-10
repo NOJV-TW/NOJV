@@ -147,6 +147,7 @@ Routes ending in `/problems/[problemId]` render immersive: `h-dvh`, no footer, n
 - Rejected: an output diff view (see SEC-12 in security.md). Draft storage is WEB-05 in web.md.
 - Rule: no magic-number `calc(100dvh-…)` heights.
 - Rule: hover lift is for clickable cards and list rows only; buttons, tabs and chips change background. No staggered list entrances.
+- Rule: workspace feedback animates only on a state change and once: a new submission row, a verdict turning final, a toast leaving the stack. Nothing replays on first render.
 - Code: `apps/web/src/routes/(app)/+layout.svelte`, `apps/web/src/app.css`
 
 ### UI-15 The problem editor follows the author's mental model

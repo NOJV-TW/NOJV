@@ -17,6 +17,11 @@
     requestSubmissionRefresh,
   } from "#lib/services/submission-tracker.js";
   import { onDestroy, untrack } from "svelte";
+  import { flip } from "svelte/animate";
+  import { cubicOut } from "svelte/easing";
+  import { prefersReducedMotion } from "svelte/motion";
+  import { fly } from "svelte/transition";
+  import { SvelteSet } from "svelte/reactivity";
   import { formatSmartTimestamp } from "#lib/utils/datetime.js";
   import { formatMemoryKb } from "#lib/utils/judge-output.js";
   import { formatVerdictLabel, verdictTone } from "#lib/utils/verdict-style.js";
@@ -65,6 +70,21 @@
     canRejudge = false,
     total = 100,
   }: Props = $props();
+
+  const ROW_MOTION_MS = 240;
+  const rowMotionMs = $derived(prefersReducedMotion.current ? 0 : ROW_MOTION_MS);
+  const pendingIds = new Set<string>();
+  const finishedIds = new SvelteSet<string>();
+  $effect.pre(() => {
+    for (const entry of submissions) {
+      if (!entry.id) continue;
+      if (isSubmissionPending(entry.status)) {
+        pendingIds.add(entry.id);
+      } else if (pendingIds.delete(entry.id)) {
+        finishedIds.add(entry.id);
+      }
+    }
+  });
 
   let hasMore = $state(untrack(() => submissions.length >= 50));
   let loadingMore = $state(false);
@@ -394,22 +414,29 @@
           class="rounded-md border border-border-subtle px-4 py-3 text-left transition-[transform,box-shadow,background-color,border-color] duration-fast ease-out-soft hover:border-primary/30 hover:bg-accent hover:shadow-rest"
           onclick={() => (viewingId = entry.id ?? null)}
           type="button"
+          in:fly={{
+            y: -8,
+            duration: isSubmissionPending(entry.status) ? rowMotionMs : 0,
+            easing: cubicOut,
+          }}
+          animate:flip={{ duration: rowMotionMs, easing: cubicOut }}
         >
           <div class="flex items-baseline justify-between gap-3">
             {#if !isSubmissionPending(entry.status)}
-              <span class="text-body-sm font-semibold {verdictTone(entry.status)}">
+              <span
+                class="inline-block text-body-sm font-semibold {verdictTone(
+                  entry.status,
+                )} {entry.id && finishedIds.has(entry.id)
+                  ? 'motion-safe:animate-[verdict-pop_320ms_var(--ease-spring)_both]'
+                  : ''}"
+                onanimationend={() => {
+                  if (entry.id) finishedIds.delete(entry.id);
+                }}
+              >
                 {formatVerdictLabel(entry.status)}
               </span>
             {:else}
-              <span
-                class="flex items-center gap-2 text-body-sm font-semibold text-muted-foreground"
-              >
-                <span
-                  class="size-3.5 animate-spin rounded-full border-2 border-border border-t-foreground"
-                  aria-hidden="true"
-                ></span>
-                {m.submission_pending()}
-              </span>
+              <Badge variant="verdict-pending" size="sm">{m.submission_pending()}</Badge>
             {/if}
             <span class="text-caption text-muted-foreground tabular-nums">
               {formatSmartTimestamp(entry.submittedAt)}

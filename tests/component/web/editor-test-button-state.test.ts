@@ -115,13 +115,13 @@ const checkerReady: Prepared = {
 
 function visibleReason(button: HTMLButtonElement): string | undefined {
   const id = button.getAttribute("aria-describedby");
-  const caption = id ? document.getElementById(id) : null;
-  if (!caption || caption.closest(".sr-only") || caption.hidden) return undefined;
-  expect(caption.tagName).toBe("P");
-  expect(caption.getAttribute("role")).toBe("status");
-  expect(caption.className).not.toContain("sr-only");
-  expect(button.parentElement?.contains(caption)).toBe(true);
-  return caption.textContent.trim();
+  const reason = id ? document.getElementById(id) : null;
+  if (!reason || reason.closest(".sr-only") || reason.hidden) return undefined;
+  const caption = reason.closest('[role="status"]');
+  expect(caption?.tagName).toBe("P");
+  expect(caption?.className).not.toContain("sr-only");
+  expect(button.parentElement?.contains(reason)).toBe(true);
+  return reason.textContent.trim();
 }
 
 const interactiveSamples = [{ input: "", output: "", interactorInput: "1 100\n42\n" }];

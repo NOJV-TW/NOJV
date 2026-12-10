@@ -30,6 +30,25 @@
   const Icon = $derived(icons[toast.type]);
   const isError = $derived(toast.type === "error");
 
+  let hovered = false;
+  let focused = false;
+
+  function syncTimer() {
+    if (hovered || focused) toasts.pause(toast.id);
+    else toasts.resume(toast.id);
+  }
+
+  function setHovered(value: boolean) {
+    hovered = value;
+    syncTimer();
+  }
+
+  function handleFocusOut(event: FocusEvent) {
+    const next = event.relatedTarget;
+    focused = next instanceof Node && (event.currentTarget as HTMLElement).contains(next);
+    syncTimer();
+  }
+
   async function handleUndo() {
     if (!toast.undo) return;
     try {
@@ -47,6 +66,13 @@
     )}
     role={isError ? "alert" : "status"}
     aria-live={isError ? "assertive" : "polite"}
+    onmouseenter={() => setHovered(true)}
+    onmouseleave={() => setHovered(false)}
+    onfocusin={() => {
+      focused = true;
+      syncTimer();
+    }}
+    onfocusout={handleFocusOut}
     in:fade|global={{ duration: duration.fast }}
     out:fade|global={{ duration: duration.instant }}
   >
@@ -59,6 +85,13 @@
     )}
     role={isError ? "alert" : "status"}
     aria-live={isError ? "assertive" : "polite"}
+    onmouseenter={() => setHovered(true)}
+    onmouseleave={() => setHovered(false)}
+    onfocusin={() => {
+      focused = true;
+      syncTimer();
+    }}
+    onfocusout={handleFocusOut}
     in:fly|global={{ x: 24, duration: duration.normal, easing: easeOutSoft }}
     out:fly|global={{ x: 24, duration: duration.fast, easing: easeOutSoft }}
   >

@@ -25,6 +25,7 @@ interface DraftControllerArgs {
 export interface DraftController {
   readonly enabled: boolean;
   readonly isDirty: boolean;
+  readonly saveFailed: boolean;
   readonly currentLastSavedAt: number | null;
   hydrate: () => Promise<void>;
   save: () => void;
@@ -38,6 +39,7 @@ export function createDraftController(args: DraftControllerArgs): DraftControlle
   const lastSavedCode = $state<Record<string, string>>({});
   const lastSavedAt = $state<Record<string, number | null>>({});
   const hydratedLanguages = $state<Record<string, boolean>>({});
+  const failedSaves = $state<Record<string, boolean>>({});
 
   const currentDraftKey = $derived(
     buildDraftKey({
@@ -52,6 +54,7 @@ export function createDraftController(args: DraftControllerArgs): DraftControlle
       hydratedLanguages[currentDraftKey] === true &&
       args.currentCode() !== lastSavedCode[currentDraftKey],
   );
+  const saveFailed = $derived(isDirty && failedSaves[currentDraftKey] === true);
   const currentLastSavedAt = $derived(enabled ? (lastSavedAt[currentDraftKey] ?? null) : null);
 
   const hydrating = new Set<string>();
@@ -101,14 +104,16 @@ export function createDraftController(args: DraftControllerArgs): DraftControlle
   }
 
   async function persist(snapshot: DraftSnapshot, notify: boolean) {
+    const draftKey = buildDraftKey(snapshot);
     try {
       const record = await saveDraft(snapshot, snapshot.code);
-      const draftKey = buildDraftKey(snapshot);
       lastSavedCode[draftKey] = snapshot.code;
       lastSavedAt[draftKey] = record.savedAt;
+      failedSaves[draftKey] = false;
       syncToServer(snapshot);
       if (notify) toasts.success(m.draft_saved());
     } catch {
+      failedSaves[draftKey] = true;
       if (notify) toasts.error(m.draft_saveFailed());
     }
   }
@@ -143,6 +148,9 @@ export function createDraftController(args: DraftControllerArgs): DraftControlle
     },
     get isDirty() {
       return isDirty;
+    },
+    get saveFailed() {
+      return saveFailed;
     },
     get currentLastSavedAt() {
       return currentLastSavedAt;

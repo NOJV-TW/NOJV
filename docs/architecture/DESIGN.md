@@ -127,14 +127,16 @@ Keyframes: `fade-up`, `fade-in`, `pulse-soft`, `shimmer`, `pulse-dot`, `marquee`
 - Header (`features/layout/Header.svelte`): full-width always-dark `.app-nav` bar on `--nav-*` tokens, icon + label nav items, active item on `--nav-active-bg`; pill locale switcher (active `bg-primary text-primary-foreground`), `ThemeToggle`, avatar `UserMenu`; `MobileNavDrawer` below `lg`.
 - Tooltips: one look for every tooltip (`Tooltip`, `HelpTooltip`): `bg-popover`, `border-border`, `rounded-md`, `text-caption`, `shadow-hover`, arrow, at `--z-tooltip`, opening after 200ms. Icon-only buttons and links carry an `aria-label` and show it in a `Tooltip`, never a native `title`; `title` is for the full text of truncated content. `HelpTooltip` is a `CircleHelp` icon beside a field label for concept explanations; what stays as visible help text follows UI-26.
 - Dialog overlays use `bg-background/50` with a 1px backdrop blur at `--z-modal`. New overlays take their z-index from a `--z-*` token; menus and popovers that still use `z-50` predate this rule.
-- Toasts: bottom-right stack (full width on mobile) at `--z-toast`; types `success`, `error`, `warning`, `info`, each with an icon on a `/15` token tint and a dismiss button.
+- Toasts: bottom-right stack (full width on mobile) at `--z-toast`; types `success`, `error`, `warning`, `info`, each with an icon on a `/15` token tint and a dismiss button. Each toast is its own `status` (or `alert` for errors) live region; the stack is not. Errors stay 8s, others 4s; hover or focus pauses the timer. Remaining toasts slide into place (`animate:flip`) when one leaves.
 - Loading: `Skeleton` / `SkeletonTable`; buttons show an inline spinner; disabled controls `opacity-50`–`60` and `cursor-not-allowed`.
 - `EmptyState`: centered icon tile on `primary/10`, title, optional description and CTA.
 
 ### Problem workspace
 
 - Split pane per [Frontend Surface](FRONTEND.md#shared-ui-contracts); solve pages fill the viewport and motion stays restrained (UI-14).
-- Action bar: Run is a bordered `rounded-full` pill; Submit is a `rounded-full` `bg-success` pill.
+- Action bar: Run is a bordered `rounded-full` pill; Submit is a `rounded-full` `bg-success` pill with `text-primary-foreground`; both are `h-8 text-body-sm`. Why either button is disabled is written in the one `role="status"` line beside them (never only a `title`). Autosave reads neutral "Saving…" while dirty and a green check once saved; only a failed save uses `warning`.
+- Test results: each case tab is a lucide `Check` / `X` / `Circle` in its `verdictTone`, and failing cases add the short code (`Case 2 TLE`); the tabs follow the tablist pattern (roving focus, arrow keys).
+- Submission history: a new submission row slides in and the list reflows with `animate:flip`; pending rows use the `verdict-pending` badge; a row's verdict plays `verdict-pop` once when it turns final, never on first render (UI-14).
 - Problem editor: sticky `EditRail` section nav (Basic, Workspace for multi-file, Testcase, Judge, Reference solution) with the publish checklist and actions in the rail (UI-15).
 
 ### Assessment surfaces
