@@ -15,6 +15,7 @@
   import { formatVerdictLabel, verdictTone } from "#lib/utils/verdict-style.js";
   import { Badge } from "#lib/components/primitives/ui/badge/index.js";
   import MarkdownRenderer from "#lib/components/primitives/layout/MarkdownRenderer.svelte";
+  import FilterTabs from "#lib/components/primitives/visual/FilterTabs.svelte";
 
   interface Props {
     runCases: SubmissionRunCase[];
@@ -47,21 +48,6 @@
   }: Props = $props();
 
   const uid = $props.id();
-
-  function onBottomTabKeydown(e: KeyboardEvent) {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
-    e.preventDefault();
-    const target: "testcase" | "result" =
-      e.key === "Home"
-        ? "testcase"
-        : e.key === "End"
-          ? "result"
-          : tab === "testcase"
-            ? "result"
-            : "testcase";
-    ontabchange(target);
-    document.getElementById(`${uid}-btab-${target}`)?.focus();
-  }
 
   let selectedCase = $state(0);
   let selectedResultCase = $state(0);
@@ -96,42 +82,19 @@
 </script>
 
 <div class="flex h-full flex-col">
-  <div class="flex items-center border-b border-border-subtle px-2">
-    <div role="tablist" aria-label={m.editor_bottomTabsLabel()} class="flex items-center">
-      <button
-        id={`${uid}-btab-testcase`}
-        role="tab"
-        aria-selected={tab === "testcase"}
-        aria-controls={`${uid}-bpanel`}
-        tabindex={tab === "testcase" ? 0 : -1}
-        class="px-3 py-2 text-caption font-medium transition-[color,border-color] duration-fast ease-out-soft {tab ===
-        'testcase'
-          ? 'border-b-2 border-foreground text-foreground'
-          : 'text-muted-foreground hover:text-foreground'}"
-        onclick={() => ontabchange("testcase")}
-        onkeydown={onBottomTabKeydown}
-        type="button"
-      >
-        {m.editor_testcase()}
-      </button>
-      <button
-        id={`${uid}-btab-result`}
-        role="tab"
-        aria-selected={tab === "result"}
-        aria-controls={`${uid}-bpanel`}
-        tabindex={tab === "result" ? 0 : -1}
-        class="px-3 py-2 text-caption font-medium transition-[color,border-color] duration-fast ease-out-soft {tab ===
-        'result'
-          ? 'border-b-2 border-foreground text-foreground'
-          : 'text-muted-foreground hover:text-foreground'}"
-        onclick={() => ontabchange("result")}
-        onkeydown={onBottomTabKeydown}
-        type="button"
-      >
-        {m.editor_testResult()}
-      </button>
-    </div>
-  </div>
+  <FilterTabs
+    class="px-2"
+    size="dense"
+    tabs={[
+      { key: "testcase", label: m.editor_testcase() },
+      { key: "result", label: m.editor_testResult() },
+    ]}
+    value={tab}
+    label={m.editor_bottomTabsLabel()}
+    idPrefix={`${uid}-btab`}
+    panelId={`${uid}-bpanel`}
+    onSelect={ontabchange}
+  />
 
   <div
     id={`${uid}-bpanel`}
