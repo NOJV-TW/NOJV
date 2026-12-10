@@ -129,12 +129,13 @@
       </div>
       <div class="flex shrink-0 gap-1">
         <Tooltip
+          tabindex={tooLarge ? 0 : -1}
           content={tooLarge
             ? m.testcases_tooLargeToEdit({ max: inlineLimitMib })
             : m.testcases_editTestcase()}
         >
           {#snippet child({ props })}
-            <span {...props} class="inline-flex">
+            <span {...props} class="focus-ring inline-flex rounded">
               <button
                 aria-label={tooLarge
                   ? m.testcases_tooLargeToEdit({ max: inlineLimitMib })

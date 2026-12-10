@@ -253,12 +253,13 @@
               >
                 <input type="hidden" name="problemId" value={problem.id} />
                 <Tooltip
+                  tabindex={problem.canRemove ? -1 : 0}
                   content={problem.canRemove
                     ? m.course_problemLibraryRemove()
                     : m.course_problemLibraryInUse()}
                 >
                   {#snippet child({ props })}
-                    <span {...props} class="inline-flex">
+                    <span {...props} class="focus-ring inline-flex rounded-md">
                       <Button
                         type="submit"
                         variant="ghost"
