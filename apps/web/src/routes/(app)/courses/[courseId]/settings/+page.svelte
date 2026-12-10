@@ -116,7 +116,7 @@
             bind:value={$updateForm.description}
             aria-invalid={Boolean($errors.description)}
             aria-describedby={$errors.description ? "description-error" : undefined}
-            class="min-h-24 w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-body-sm shadow-rest focus-ring focus-visible:border-ring aria-invalid:border-destructive"
+            class="min-h-24 w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-body-sm shadow-rest focus-ring focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive dark:bg-input/30"
           ></textarea>
         </FormField>
 
@@ -154,7 +154,7 @@
                 bind:value={$updateForm.semester}
                 aria-invalid={Boolean($errors.semester)}
                 aria-describedby={$errors.semester ? "semester-error" : undefined}
-                class="h-10 w-full rounded-md border border-border bg-background px-3 text-body-sm shadow-rest focus-ring focus-visible:border-ring aria-invalid:border-destructive"
+                class="h-10 w-full rounded-md border border-input bg-background px-3 text-body-sm shadow-rest focus-ring focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive dark:bg-input/30"
               >
                 <option value={undefined}>{m.coursesNew_semesterPlaceholder()}</option>
                 <option value={1}>{m.coursesNew_semesterOption1()}</option>

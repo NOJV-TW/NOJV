@@ -276,7 +276,10 @@
                 type="datetime-local"
                 bind:value={$form.startsAt}
                 disabled={!editableBasics}
-                aria-describedby="contest-settings-starts-tz"
+                aria-invalid={$errors.startsAt ? "true" : undefined}
+                aria-describedby={$errors.startsAt
+                  ? "contest-settings-starts-error contest-settings-starts-tz"
+                  : "contest-settings-starts-tz"}
               />
               <span
                 id="contest-settings-starts-tz"
@@ -298,7 +301,10 @@
                 type="datetime-local"
                 bind:value={$form.endsAt}
                 disabled={!editableBasics && !isRunning}
-                aria-describedby="contest-settings-ends-tz"
+                aria-invalid={$errors.endsAt ? "true" : undefined}
+                aria-describedby={$errors.endsAt
+                  ? "contest-settings-ends-error contest-settings-ends-tz"
+                  : "contest-settings-ends-tz"}
               />
               <span
                 id="contest-settings-ends-tz"
@@ -481,6 +487,7 @@
             max="3600"
             bind:value={$form.submitCooldownSec}
             disabled={!editableScoring}
+            aria-invalid={$errors.submitCooldownSec ? "true" : undefined}
             aria-describedby={$errors.submitCooldownSec
               ? "contest-settings-cooldown-error"
               : cooldownFloorSec > 0
@@ -503,6 +510,10 @@
             max="1440"
             bind:value={$form.penaltyMinutesPerWrong}
             disabled={!editableScoring}
+            aria-invalid={$errors.penaltyMinutesPerWrong ? "true" : undefined}
+            aria-describedby={$errors.penaltyMinutesPerWrong
+              ? "contest-settings-penalty-error"
+              : undefined}
           />
         </FormField>
 
@@ -519,7 +530,10 @@
               type="datetime-local"
               bind:value={$form.frozenAt}
               disabled={!editableScoring}
-              aria-describedby="contest-settings-freeze-tz"
+              aria-invalid={$errors.frozenAt ? "true" : undefined}
+              aria-describedby={$errors.frozenAt
+                ? "contest-settings-freeze-error contest-settings-freeze-tz"
+                : "contest-settings-freeze-tz"}
             />
             <span
               id="contest-settings-freeze-tz"

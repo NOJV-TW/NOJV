@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { cn } from "#lib/utils/css.js";
+  import { m } from "#lib/paraglide/messages.js";
   import HelpTooltip from "./HelpTooltip.svelte";
 
   interface Props {
@@ -40,7 +41,7 @@
       {label}
       {#if required}
         <span class="ml-0.5 text-destructive" aria-hidden="true">*</span>
-        <span class="sr-only">required</span>
+        <span class="sr-only">{m.common_required()}</span>
       {/if}
     </svelte:element>
     {#if help}

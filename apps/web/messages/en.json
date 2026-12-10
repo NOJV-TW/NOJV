@@ -748,6 +748,7 @@
   "common_resizeFilesPanel": "Resize files panel",
   "common_resizePanels": "Resize panels",
   "common_resizePanelsHint": "Drag to resize · double-click to reset",
+  "common_required": "required",
   "common_roleAdmin": "Admin",
   "common_roleStudent": "Student",
   "common_roleTa": "TA",

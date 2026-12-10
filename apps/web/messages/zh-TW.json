@@ -748,6 +748,7 @@
   "common_resizeFilesPanel": "調整檔案面板大小",
   "common_resizePanels": "調整面板大小",
   "common_resizePanelsHint": "拖曳調整大小 · 雙擊還原",
+  "common_required": "必填",
   "common_roleAdmin": "管理員",
   "common_roleStudent": "學生",
   "common_roleTa": "助教",
