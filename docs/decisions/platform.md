@@ -288,7 +288,7 @@ MinIO community edition stopped publishing images in 2025-10, so the pinned MinI
 
 ### OPS-26 CNPG `max_connections` is set from a written connection budget
 
-**Decided:** 2026-12 · **Source:** this PR (codebase audit INFRA-01)
+**Decided:** 2026-12 · **Source:** [#702](https://github.com/NOJV-TW/NOJV/pull/702) (codebase audit INFRA-01)
 
 The chart rendered no `postgresql.parameters`, so CNPG ran with PostgreSQL's default `max_connections` of 100, while single-machine clients can open about 158 when every pool is full: Temporal 80 (4 roles × 2 stores × `maxConns` 10), web 40 (HPA max 3 plus one surge pod × `DB_POOL_MAX` 10), workers 30, Jobs and the superuser reserve about 8. A full server refuses new connections, which during an exam surge would fail page loads and judge bookkeeping at the same time. `postgres.cnpg.maxConnections` (default `200`) now renders into the Cluster; the per-connection memory is small next to the 2 GiB Postgres limit.
 
@@ -300,7 +300,7 @@ The chart rendered no `postgresql.parameters`, so CNPG ran with PostgreSQL's def
 
 ### OPS-27 The worker image ships production dependencies and no Docker CLI
 
-**Decided:** 2026-12 · **Source:** this PR (codebase audit INFRA-04)
+**Decided:** 2026-12 · **Source:** [#702](https://github.com/NOJV-TW/NOJV/pull/702) (codebase audit INFRA-04)
 
 Production pulls images over a slow uplink (OPS-20). The worker runtime stage installed `docker.io` (232 MB uncompressed) and copied the build stage's full `node_modules`, dev dependencies included, although every deployed worker runs `EXECUTION_BACKEND=kubernetes`, which talks to the Kubernetes API through `@kubernetes/client-node`; only the Docker backend spawns the `docker` CLI, and that backend runs from the host with `pnpm dev`, never from the image. The runtime stage now copies `node_modules` from a `prod-deps` stage (`pnpm install --prod`) and installs only `ca-certificates`. The image went from 455.6 MB to 319.2 MB compressed (`docker save | gzip`) and from 1.92 GB to 1.53 GB on disk; the slim image booted a platform worker that bundled its workflows and polled `platform` against a temporary Postgres, Redis and Temporal, and every Dolos parser loaded.
 
@@ -311,7 +311,7 @@ Production pulls images over a slow uplink (OPS-20). The worker runtime stage in
 
 ### OPS-28 Single-machine web keeps at least two replicas
 
-**Decided:** 2026-12 · **Source:** this PR (codebase audit INFRA-05)
+**Decided:** 2026-12 · **Source:** [#702](https://github.com/NOJV-TW/NOJV/pull/702) (codebase audit INFRA-05)
 
 Single-machine web ran one replica (HPA min 1), so one OOMKill, liveness restart or event-loop stall left cloudflared with no endpoint and took the whole site down, as in the 2026-09-29 web OOM incident. The HPA minimum is now 2. Measured on production on 2026-12-11, node requests were 3.2 of 10 CPU and 7.2 of 24 GiB; a second pod adds 250m CPU and 384Mi of requests, and with the judge sandbox at eight 300m/64Mi stages the node still sits near 59% CPU and 35% memory requests, so it does not take judge slots. The Postgres budget in OPS-26 already counts the HPA maximum of 3.
 
