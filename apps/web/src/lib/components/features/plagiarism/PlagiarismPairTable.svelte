@@ -87,7 +87,7 @@
           </div>
           {#if flagged}
             <span
-              class="ml-2 inline-flex items-center rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-micro font-semibold uppercase tracking-wide text-warning"
+              class="ml-2 inline-flex items-center rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-micro font-semibold text-warning"
             >
               {m.plagiarism_flaggedBadge()}
             </span>

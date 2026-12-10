@@ -56,7 +56,7 @@
 
 <div>
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <label class="text-sm font-medium" for={id}>
+    <label class="text-body-sm font-medium" for={id}>
       {label}
     </label>
     <input
@@ -86,6 +86,6 @@
     {disabled}
     aria-invalid={ariaInvalid}></textarea>
   {#if importError}
-    <p class="mt-1 text-xs text-destructive">{importError}</p>
+    <p class="mt-1 text-caption text-destructive">{importError}</p>
   {/if}
 </div>

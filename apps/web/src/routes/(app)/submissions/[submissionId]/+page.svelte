@@ -154,7 +154,7 @@
 
       {#if subtaskResults.length > 0}
         <div class="flex flex-col gap-2">
-          <h2 class="text-caption uppercase tracking-wide text-muted-foreground">
+          <h2 class="eyebrow text-muted-foreground">
             {m.submissionDetail_subtasks()}
           </h2>
           <SubtaskResultTree {subtaskResults} />
@@ -163,7 +163,7 @@
 
       <dl class="grid grid-cols-2 gap-3 rounded-lg border border-border-subtle bg-muted/20 p-4">
         <div class="flex flex-col gap-0.5">
-          <dt class="text-caption uppercase tracking-wide text-muted-foreground">
+          <dt class="eyebrow text-muted-foreground">
             {m.submissionDetail_runtime()}
           </dt>
           <dd class="text-body font-medium tabular-nums">
@@ -176,7 +176,7 @@
         </div>
 
         <div class="flex flex-col gap-0.5">
-          <dt class="text-caption uppercase tracking-wide text-muted-foreground">
+          <dt class="eyebrow text-muted-foreground">
             {m.submissionDetail_memory()}
           </dt>
           <dd class="text-body font-medium tabular-nums">
@@ -188,19 +188,19 @@
           </dd>
         </div>
         <div class="flex flex-col gap-0.5">
-          <dt class="text-caption uppercase tracking-wide text-muted-foreground">
+          <dt class="eyebrow text-muted-foreground">
             {m.submissionDetail_language()}
           </dt>
           <dd class="text-body font-medium">{languageLabel(submission.language)}</dd>
         </div>
         <div class="flex flex-col gap-0.5">
-          <dt class="text-caption uppercase tracking-wide text-muted-foreground">
+          <dt class="eyebrow text-muted-foreground">
             {m.submissionDetail_submittedAt()}
           </dt>
           <dd class="text-body-sm tabular-nums">{submittedAt}</dd>
         </div>
         <div class="col-span-2 min-w-0 border-t border-border-subtle pt-3">
-          <dt class="text-caption uppercase tracking-wide text-muted-foreground">
+          <dt class="eyebrow text-muted-foreground">
             {m.submissionDetail_problem()}
           </dt>
           <dd class="mt-1 break-words text-body-sm font-medium">
@@ -210,7 +210,7 @@
           </dd>
         </div>
         <div class="col-span-2 min-w-0 border-t border-border-subtle pt-3">
-          <dt class="text-caption uppercase tracking-wide text-muted-foreground">
+          <dt class="eyebrow text-muted-foreground">
             {m.submission_id()}
           </dt>
           <dd class="mt-1"><SubmissionId id={submission.id} /></dd>
@@ -269,7 +269,7 @@
 
       {#if submission.viewerIsStaff && submission.submitter}
         <div class="rounded-md border border-border-subtle bg-muted/30 px-3 py-2 text-body-sm">
-          <p class="text-caption uppercase tracking-wide text-muted-foreground">
+          <p class="eyebrow text-muted-foreground">
             {m.submissionDetail_submitter()}
           </p>
           <p class="mt-0.5 font-medium text-foreground">
@@ -288,7 +288,7 @@
         </p>
       {:else if result?.feedback}
         <div class="flex flex-col gap-1.5">
-          <h2 class="text-caption uppercase tracking-wide text-muted-foreground">
+          <h2 class="eyebrow text-muted-foreground">
             {m.submissionDetail_feedback()}
           </h2>
           <pre
@@ -300,7 +300,7 @@
 
       {#if data.feedback}
         <div class="flex flex-col gap-1.5">
-          <h2 class="text-caption uppercase tracking-wide text-info">
+          <h2 class="eyebrow text-info">
             {m.feedback_student_label()}
           </h2>
           <p

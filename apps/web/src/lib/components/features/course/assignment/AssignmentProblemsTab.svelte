@@ -214,12 +214,7 @@
               <div
                 class="mt-1 flex flex-wrap items-center gap-3 text-caption text-muted-foreground"
               >
-                <span
-                  class={cn(
-                    "font-semibold uppercase tracking-[0.08em]",
-                    difficultyTextClass(problem.difficulty),
-                  )}
-                >
+                <span class={cn("font-semibold", difficultyTextClass(problem.difficulty))}>
                   {problem.difficulty}
                 </span>
                 <span>{problem.points} pts</span>

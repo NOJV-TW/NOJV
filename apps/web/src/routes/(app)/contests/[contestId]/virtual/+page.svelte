@@ -28,9 +28,7 @@
 
   <div class="glass rounded-xl shadow-rest p-5 flex flex-wrap items-center gap-6">
     <div class="flex-1 min-w-0">
-      <div
-        class="flex items-center gap-2 text-micro font-mono uppercase tracking-[0.2em] text-muted-foreground"
-      >
+      <div class="flex items-center gap-2 eyebrow text-muted-foreground">
         <Timer aria-hidden="true" class="size-3.5" />
         <span>{m.virtualContest_eyebrow()}</span>
       </div>
@@ -47,9 +45,7 @@
         class="rounded-lg border p-3 min-w-[220px]"
         style="border-color: var(--border); background: var(--panel);"
       >
-        <div
-          class="flex items-center gap-2 text-micro font-mono uppercase tracking-[0.18em] text-muted-foreground"
-        >
+        <div class="flex items-center gap-2 eyebrow text-muted-foreground">
           {#if virtual.status === "active"}
             <span class="size-1.5 rounded-full live-dot" style="background: var(--primary);"
             ></span>
@@ -101,10 +97,7 @@
     </GlassPanel>
   {:else}
     <GlassPanel class="overflow-hidden">
-      <div
-        class="flex items-center justify-between px-6 py-4 border-b"
-        style="border-color: var(--border-subtle);"
-      >
+      <div class="flex items-center justify-between px-6 py-4 border-b border-border-subtle">
         <h2 class="text-title font-semibold">{m.virtualContest_problemsHeading()}</h2>
         <div class="text-caption text-muted-foreground">
           {m.virtualContest_problemsMeta({ count: virtual.problems.length })}
@@ -118,7 +111,7 @@
           description={m.virtualContest_emptyDescription()}
         />
       {:else}
-        <div class="divide-y" style="border-color: var(--border-subtle);">
+        <div class="divide-y divide-border-subtle">
           {#each virtual.problems as p (p.problemId)}
             {@const solvableHref =
               virtual.status === "active"
@@ -133,14 +126,12 @@
               </div>
               <div class="min-w-0">
                 <div class="font-medium truncate">{p.title}</div>
-                <div
-                  class="mt-1 text-micro font-mono uppercase tracking-wider text-muted-foreground tabular-nums"
-                >
+                <div class="mt-1 eyebrow text-muted-foreground tabular-nums">
                   {m.virtualContest_pointsLabel({ count: p.points })}
                 </div>
               </div>
               <span
-                class="text-micro font-mono uppercase tracking-wider px-2.5 py-1 rounded-sm"
+                class="text-micro px-2.5 py-1 rounded-sm"
                 style={p.solved
                   ? "background: color-mix(in oklab, var(--success) 16%, transparent); color: var(--success);"
                   : "background: var(--muted); color: var(--muted-foreground);"}
@@ -158,17 +149,14 @@
 
     {#if scoreboard}
       <GlassPanel class="overflow-hidden">
-        <div
-          class="flex items-center gap-2 px-6 py-4 border-b"
-          style="border-color: var(--border-subtle);"
-        >
+        <div class="flex items-center gap-2 px-6 py-4 border-b border-border-subtle">
           <Trophy aria-hidden="true" class="size-4" style="color: var(--primary);" />
           <h2 class="text-title font-semibold">{m.virtualContest_scoreboardHeading()}</h2>
         </div>
         <table class="w-full text-body-sm">
           <thead>
             <tr
-              class="text-micro font-mono uppercase tracking-wider text-muted-foreground"
+              class="eyebrow text-muted-foreground"
               style="border-bottom: 1px solid var(--border-subtle);"
             >
               <th class="px-6 py-2 text-left w-16">{m.virtualContest_colRank()}</th>
@@ -180,10 +168,10 @@
           <tbody>
             {#each scoreboard.rows as row, i (i)}
               <tr
-                class="border-b last:border-0"
-                style="border-color: var(--border-subtle); {row.isMe
-                  ? 'background: color-mix(in oklab, var(--primary) 8%, transparent);'
-                  : ''}"
+                class="border-b border-border-subtle last:border-0"
+                style={row.isMe
+                  ? "background: color-mix(in oklab, var(--primary) 8%, transparent);"
+                  : ""}
               >
                 <td class="px-6 py-2 font-mono tabular-nums">{row.rank}</td>
                 <td class="px-3 py-2">
@@ -191,9 +179,7 @@
                     {row.isMe ? m.virtualContest_youLabel() : row.username}
                   </span>
                   {#if row.isGhost}
-                    <span
-                      class="ml-2 text-micro font-mono uppercase tracking-wider text-muted-foreground"
-                    >
+                    <span class="ml-2 text-micro text-muted-foreground">
                       {m.virtualContest_ghostTag()}
                     </span>
                   {/if}

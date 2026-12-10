@@ -49,7 +49,7 @@
     <SelectPrimitive.Trigger
       bind:ref={trigger}
       type="button"
-      class="-ml-1 inline-flex h-8 min-w-0 items-center gap-1.5 rounded-sm px-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring {value
+      class="-ml-1 inline-flex h-8 min-w-0 items-center gap-1.5 rounded-sm px-1 font-medium transition-colors focus-ring {value
         ? 'bg-primary/10 text-primary hover:bg-primary/15'
         : 'hover:bg-muted hover:text-foreground'}"
       aria-label={filterLabel}
@@ -69,7 +69,7 @@
   {#if value}
     <button
       type="button"
-      class="shrink-0 rounded-sm p-1 text-primary hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      class="shrink-0 rounded-sm p-1 text-primary hover:bg-primary/15 focus-ring"
       aria-label={m.common_clearFilter({ label })}
       onclick={clearFilter}
     >

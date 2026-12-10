@@ -32,7 +32,7 @@
   <div class="space-y-4">
     <div class="grid gap-4 md:grid-cols-2">
       <div>
-        <label class="text-sm font-medium" for="settings-scoringMode">
+        <label class="text-body-sm font-medium" for="settings-scoringMode">
           {m.examDetail_settingsScoringModeLabel()}
         </label>
         <select
@@ -45,7 +45,7 @@
         </select>
       </div>
       <div>
-        <label class="text-sm font-medium" for="settings-scoreboardMode">
+        <label class="text-body-sm font-medium" for="settings-scoreboardMode">
           {m.examDetail_settingsScoreboardModeLabel()}
         </label>
         <select
@@ -62,7 +62,7 @@
     </div>
 
     <div>
-      <div class="text-sm font-medium">
+      <div class="text-body-sm font-medium">
         {m.examDetail_settingsLanguagesLabel()}
       </div>
       <div class="mt-2 flex flex-wrap gap-2">
@@ -84,7 +84,7 @@
     </div>
 
     <div>
-      <label class="text-sm font-medium" for="settings-cooldown">
+      <label class="text-body-sm font-medium" for="settings-cooldown">
         {m.examDetail_settingsCooldownLabel()}
       </label>
       <input
@@ -102,7 +102,7 @@
         </p>
       {/if}
       {#if $errors.submitCooldownSec}
-        <p class="mt-1 text-xs text-destructive">{$errors.submitCooldownSec}</p>
+        <p class="mt-1 text-caption text-destructive">{$errors.submitCooldownSec}</p>
       {/if}
     </div>
   </div>

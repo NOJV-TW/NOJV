@@ -183,7 +183,7 @@
       <span class="sr-only"><StatusPill {status} type="assignment" /></span>
       {#if data.mode === "teacher"}
         <span
-          class="inline-flex items-center rounded-full px-2.5 py-1 text-micro font-mono uppercase tracking-wider"
+          class="inline-flex items-center rounded-full px-2.5 py-1 text-micro"
           style="background: color-mix(in oklab, var(--info) 12%, transparent); color: var(--info);"
         >
           {m.assignmentDetail_managerViewBadge()}
@@ -214,10 +214,7 @@
 
   {#if data.mode === "student"}
     <GlassPanel class="overflow-hidden">
-      <div
-        class="flex items-center justify-between px-6 py-4 border-b"
-        style="border-color: var(--border-subtle);"
-      >
+      <div class="flex items-center justify-between px-6 py-4 border-b border-border-subtle">
         <h2 class="text-title font-semibold">{m.assignmentDetail_problemsHeading()}</h2>
         <div class="text-caption text-muted-foreground font-mono">
           {m.assignmentDetail_problemsProgressMeta({ solved, total: detail.problemCount, pct })}
@@ -240,7 +237,7 @@
           {m.assignmentDetail_problemsNotConfigured()}
         </div>
       {:else}
-        <div class="divide-y" style="border-color: var(--border-subtle);">
+        <div class="divide-y divide-border-subtle">
           {#each detail.problems as problem (problem.problemId)}
             {@const state = problem.myStatus?.state ?? "none"}
             {@const isSolved = state === "ac"}
@@ -255,9 +252,7 @@
                 <div class="font-medium truncate">{problem.title}</div>
                 <div class="mt-1 flex items-center gap-3">
                   <DifficultyTick level={problem.difficulty} />
-                  <span
-                    class="text-micro font-mono uppercase tracking-wider text-muted-foreground"
-                  >
+                  <span class="eyebrow text-muted-foreground">
                     {m.assignmentDetail_problemAttempts({ count: tries })}
                   </span>
                   {#if problem.myStatus?.overridden}
@@ -279,8 +274,7 @@
               </div>
               {#if data.course.archived}
                 <span
-                  class="text-caption font-medium px-3 py-1.5 rounded-md border text-muted-foreground"
-                  style="border-color: var(--border-subtle);"
+                  class="text-caption font-medium px-3 py-1.5 rounded-md border text-muted-foreground border-border-subtle"
                   aria-disabled="true"
                 >
                   {m.assignmentDetail_problemArchived()}
@@ -319,7 +313,7 @@
             {#if feedbackComment}
               <div class="px-6 pb-3.5 pt-1">
                 <div class="rounded-md border border-info/30 bg-info/5 px-3 py-2">
-                  <div class="text-micro font-mono uppercase tracking-wider text-info">
+                  <div class="eyebrow text-info">
                     {m.feedback_student_label()}
                   </div>
                   <p class="mt-1 whitespace-pre-wrap break-words text-body-sm text-foreground">
@@ -334,10 +328,7 @@
     </GlassPanel>
 
     <GlassPanel class="overflow-hidden">
-      <div
-        class="flex items-center justify-between px-6 py-4 border-b"
-        style="border-color: var(--border-subtle);"
-      >
+      <div class="flex items-center justify-between px-6 py-4 border-b border-border-subtle">
         <h2 class="text-title font-semibold">
           {m.assignmentDetail_studentSubmissionLogHeading()}
         </h2>
@@ -351,7 +342,7 @@
           {m.assignmentDetail_studentNoSubmissions()}
         </div>
       {:else}
-        <div class="divide-y" style="border-color: var(--border-subtle);">
+        <div class="divide-y divide-border-subtle">
           {#each detail.myRecentSubmissions as entry (entry.id)}
             <a
               href={`/submissions/${entry.id}`}
@@ -366,7 +357,7 @@
               </span>
               <span
                 class={cn(
-                  "inline-flex min-w-14 items-center justify-center rounded-full px-2.5 py-1 text-micro uppercase tracking-wider font-mono",
+                  "inline-flex min-w-14 items-center justify-center rounded-full px-2.5 py-1 eyebrow-mono",
                   verdictClass(entry.status),
                 )}
               >

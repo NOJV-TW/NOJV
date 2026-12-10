@@ -2,7 +2,7 @@
   import { type VariantProps, tv } from "tailwind-variants";
 
   export const badgeVariants = tv({
-    base: "focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border font-medium whitespace-nowrap tabular-nums transition-[color,box-shadow] duration-fast ease-out-soft focus-visible:ring-[3px] [&>svg]:pointer-events-none [&>svg]:size-3",
+    base: "focus-ring focus-visible:border-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border font-medium whitespace-nowrap tabular-nums transition-[color,box-shadow] duration-fast ease-out-soft [&>svg]:pointer-events-none [&>svg]:size-3",
     variants: {
       variant: {
         default:
@@ -28,9 +28,9 @@
         "verdict-partial": "bg-warning/15 text-warning border-warning/25",
       },
       size: {
-        xs: "px-1.5 py-0 text-[10px] h-4",
-        sm: "px-2 py-0.5 text-xs h-5",
-        md: "px-2.5 py-1 text-[length:var(--text-caption)] h-6",
+        xs: "px-1.5 py-0 text-micro h-4",
+        sm: "px-2 py-0.5 text-caption h-5",
+        md: "px-2.5 py-1 text-caption h-6",
       },
     },
     defaultVariants: {

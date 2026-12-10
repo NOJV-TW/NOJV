@@ -55,9 +55,7 @@
     class="shrink-0 overflow-y-auto bg-[color:var(--color-panel)] p-2"
     style="width: {filesWidth}px"
   >
-    <p
-      class="mb-2 px-2 pt-1 text-caption font-semibold uppercase tracking-wide text-muted-foreground"
-    >
+    <p class="mb-2 px-2 pt-1 eyebrow text-muted-foreground">
       {m.workspace_filesHeading()}
     </p>
     <ul class="space-y-0.5">
@@ -73,8 +71,7 @@
           >
             <span class="truncate font-mono text-caption">{file.path}</span>
             <span
-              class="ml-2 px-1.5 py-0.5 text-micro font-medium uppercase tracking-wide {file.visibility ===
-              'editable'
+              class="ml-2 px-1.5 py-0.5 text-micro font-medium {file.visibility === 'editable'
                 ? 'bg-success/15 text-success'
                 : 'bg-muted text-muted-foreground'}"
             >

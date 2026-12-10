@@ -91,7 +91,7 @@
 {:else}
   <div class="overflow-hidden rounded-md border border-border">
     <table class="w-full text-body-sm">
-      <thead class="bg-muted/40 text-caption uppercase tracking-wide text-muted-foreground">
+      <thead class="bg-muted/40 eyebrow text-muted-foreground">
         <tr>
           <th class="px-3 py-2 text-left font-medium">
             <TableTextColumnFilter

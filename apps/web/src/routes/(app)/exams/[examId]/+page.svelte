@@ -262,9 +262,7 @@
     {#if past}
       <GlassPanel class="p-5">
         <div class="mb-2 flex items-center justify-between">
-          <div
-            class="flex items-center gap-2 font-mono text-micro uppercase tracking-wider text-muted-foreground"
-          >
+          <div class="flex items-center gap-2 eyebrow text-muted-foreground">
             <span class="size-1.5 rounded-full bg-primary"></span>
             <span>{m.examDetail_rulesNoteLabel()}</span>
           </div>
@@ -283,7 +281,7 @@
         <div class="flex items-center justify-between border-b border-border-subtle px-6 py-4">
           <h2 class="text-title font-semibold">{m.examDetail_studentProblemsHeading()}</h2>
           <span
-            class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-micro uppercase tracking-wider"
+            class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-micro"
             style="background: var(--muted); color: var(--muted-foreground);"
           >
             <span class="size-1.5 rounded-full" style="background: var(--muted-foreground);"
@@ -291,7 +289,7 @@
             {m.examDetail_endedPill()}
           </span>
         </div>
-        <div class="divide-y" style="border-color: var(--border-subtle);">
+        <div class="divide-y divide-border-subtle">
           {#each detail.problems as p (p.id)}
             {@const verdict = p.viewerState ?? "empty"}
             {@const feedbackComment = feedbackByProblem.get(p.id)}
@@ -314,29 +312,23 @@
               <div class="hidden sm:block">
                 {#if verdict === "ac"}
                   <span
-                    class="verdict-ac inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-caption uppercase tracking-wider"
+                    class="verdict-ac inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-caption"
                   >
                     AC
                   </span>
                 {:else if verdict === "partial"}
                   <span
-                    class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-caption uppercase tracking-wider"
+                    class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption"
                     style="background: color-mix(in oklab, var(--chart-4) 22%, transparent); color: var(--warning-strong);"
                   >
                     {m.examDetail_verdictPartial()}
                   </span>
                 {:else if verdict === "zero"}
-                  <span
-                    class="font-mono text-caption uppercase tracking-wider text-muted-foreground"
-                  >
+                  <span class="font-mono text-caption text-muted-foreground">
                     0 / {p.points}
                   </span>
                 {:else}
-                  <span
-                    class="font-mono text-caption uppercase tracking-wider text-muted-foreground"
-                  >
-                    —
-                  </span>
+                  <span class="font-mono text-caption text-muted-foreground"> — </span>
                 {/if}
               </div>
               <div class="w-20 text-right font-mono text-body-sm tabular-nums">
@@ -344,9 +336,7 @@
                   {p.points}
                 </span>
               </div>
-              <span
-                class="inline-flex items-center gap-1 font-mono text-caption uppercase tracking-wider text-muted-foreground"
-              >
+              <span class="inline-flex items-center gap-1 text-caption text-muted-foreground">
                 {m.examDetail_problemPreview()}
                 <ChevronRight aria-hidden="true" class="size-3.5" />
               </span>
@@ -354,7 +344,7 @@
             {#if feedbackComment}
               <div class="px-6 pb-3.5 pt-1">
                 <div class="rounded-md border border-info/30 bg-info/5 px-3 py-2">
-                  <div class="font-mono text-micro uppercase tracking-wider text-info">
+                  <div class="eyebrow text-info">
                     {m.feedback_student_label()}
                   </div>
                   <p class="mt-1 whitespace-pre-wrap break-words text-body-sm text-foreground">
@@ -397,7 +387,7 @@
             <h2 class="text-title font-semibold">{m.examDetail_studentProblemsHeading()}</h2>
             <Countdown iso={detail.endsAt} isCompact />
           </div>
-          <div class="divide-y" style="border-color: var(--border-subtle);">
+          <div class="divide-y divide-border-subtle">
             {#each detail.problems as p (p.id)}
               <a
                 href={`/exams/${detail.id}/problems/${p.id}`}
@@ -413,7 +403,7 @@
                   </div>
                 </div>
                 <span
-                  class="inline-flex items-center gap-1 font-mono text-caption uppercase tracking-wider"
+                  class="inline-flex items-center gap-1 text-caption"
                   style="color: var(--primary);"
                 >
                   {m.examDetail_problemSolve()}
@@ -448,9 +438,7 @@
             </ol>
 
             <div class="mt-6 border-t border-border-subtle pt-5">
-              <div
-                class="mb-2 font-mono text-micro uppercase tracking-wider text-muted-foreground"
-              >
+              <div class="mb-2 eyebrow text-muted-foreground">
                 {m.examDetail_studentAllowedLanguagesHeading()}
               </div>
               <div class="flex flex-wrap gap-2">
@@ -467,7 +455,7 @@
 
           <GlassPanel class="flex flex-col gap-4 p-6">
             <div>
-              <div class="font-mono text-micro uppercase tracking-wider text-muted-foreground">
+              <div class="eyebrow text-muted-foreground">
                 {m.examDetail_studentPrepEyebrow()}
               </div>
               <h3 class="mt-1 text-title font-semibold">{m.examDetail_studentPrepHeading()}</h3>
@@ -550,9 +538,7 @@
   {:else}
     <GlassPanel class="p-5">
       <div class="mb-2 flex items-center justify-between">
-        <div
-          class="flex items-center gap-2 font-mono text-micro uppercase tracking-wider text-muted-foreground"
-        >
+        <div class="flex items-center gap-2 eyebrow text-muted-foreground">
           <span class="size-1.5 rounded-full bg-primary"></span>
           <span>{m.examDetail_rulesNoteLabel()}</span>
         </div>

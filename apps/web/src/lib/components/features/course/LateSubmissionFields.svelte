@@ -43,7 +43,7 @@
   <div class="grid gap-5 @xl:grid-cols-2">
     {@render startField?.()}
     <div class="min-w-0">
-      <label class="text-sm font-medium" for="dueAt">{m.lateSubmission_dueLabel()}</label>
+      <label class="text-body-sm font-medium" for="dueAt">{m.lateSubmission_dueLabel()}</label>
       <input
         id="dueAt"
         name="dueAt"
@@ -74,14 +74,14 @@
           if (!event.currentTarget.checked) latePenalty = null;
         }}
       />
-      <label class="cursor-pointer text-sm font-medium" for="allow-late-submissions">
+      <label class="cursor-pointer text-body-sm font-medium" for="allow-late-submissions">
         {m.lateSubmission_allowLabel()}
       </label>
     </div>
     {#if allowLateSubmissions}
       <div class="grid items-start gap-5 @xl:grid-cols-2">
         <div class="min-w-0">
-          <label class="text-sm font-medium" for={finalName}>
+          <label class="text-body-sm font-medium" for={finalName}>
             {m.lateSubmission_finalLabel()}
           </label>
           <input
@@ -104,7 +104,7 @@
             </p>{/if}
         </div>
         <div class="min-w-0">
-          <label class="text-sm font-medium" for="late-penalty-rule">
+          <label class="text-body-sm font-medium" for="late-penalty-rule">
             {m.assignmentCreate_latePenaltyLabel()}
           </label>
           <LatePenaltyRuleBuilder

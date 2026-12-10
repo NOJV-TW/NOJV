@@ -314,7 +314,7 @@
         type="text"
         bind:value={typedConfirmation}
         placeholder={courseTitle}
-        class="w-full rounded-sm border border-border bg-transparent px-3 py-2 font-mono text-body-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+        class="w-full rounded-sm border border-border bg-transparent px-3 py-2 font-mono text-body-sm focus-ring focus-visible:border-ring"
         autocomplete="off"
       />
       <Dialog.Footer>

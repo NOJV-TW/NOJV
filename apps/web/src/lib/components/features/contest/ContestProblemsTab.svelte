@@ -39,10 +39,7 @@
 </script>
 
 <GlassPanel class="overflow-hidden">
-  <div
-    class="flex items-center justify-between px-6 py-4 border-b"
-    style="border-color: var(--border-subtle);"
-  >
+  <div class="flex items-center justify-between px-6 py-4 border-b border-border-subtle">
     <h2 class="text-title font-semibold">{m.contestDetail_problemsHeading()}</h2>
     <div class="text-caption text-muted-foreground">
       {#if problemsHidden || problems === null}
@@ -58,7 +55,7 @@
     </div>
   </div>
 
-  <div class="divide-y" style="border-color: var(--border-subtle);">
+  <div class="divide-y divide-border-subtle">
     {#if problemsHidden || problems === null}
       <EmptyState
         icon={Lock}
@@ -98,16 +95,15 @@
             <div class="min-w-0">
               <div class="font-medium truncate">{p.title}</div>
               {#if showPoints}
-                <div
-                  class="mt-1 text-micro font-mono uppercase tracking-wider text-muted-foreground tabular-nums"
-                >
+                <div class="mt-1 eyebrow-mono text-muted-foreground tabular-nums">
                   {p.points} pts
                 </div>
               {/if}
             </div>
             <span
-              class="text-caption font-medium px-3 py-1.5 rounded-md border text-muted-foreground"
-              style="border-color: var(--border-subtle); {enterHref ? '' : 'opacity: 0.5;'}"
+              class="text-caption font-medium px-3 py-1.5 rounded-md border border-border-subtle text-muted-foreground {enterHref
+                ? ''
+                : 'opacity-50'}"
             >
               {enterHref ? m.contestDetail_problemSolveCta() : "🔒"}
             </span>

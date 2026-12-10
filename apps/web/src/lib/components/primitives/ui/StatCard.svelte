@@ -31,7 +31,7 @@
   {...restProps}
 >
   <div class="flex items-start justify-between gap-3">
-    <span class="text-caption font-medium tracking-wide uppercase text-muted-foreground">
+    <span class="eyebrow text-muted-foreground">
       {label}
     </span>
     {#if Icon}

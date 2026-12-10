@@ -34,7 +34,7 @@
   <div class="mt-4 flex flex-wrap items-start justify-between gap-4">
     <div class="min-w-0 flex-1">
       {#if eyebrow}
-        <p class="text-caption font-semibold uppercase tracking-[0.12em] text-primary">
+        <p class="eyebrow text-primary">
           {eyebrow}
         </p>
       {/if}

@@ -60,7 +60,7 @@
   }
 
   const inputClass =
-    "w-full rounded-md border border-border bg-background px-3 py-2 text-body-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30";
+    "w-full rounded-md border border-border bg-background px-3 py-2 text-body-sm focus-ring focus-visible:border-ring";
   const primaryButton =
     "inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-body-sm font-medium text-primary-foreground transition-colors duration-fast ease-out-soft hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50";
   const secondaryButton =
@@ -109,7 +109,7 @@
             }}
           >
             <label class="flex flex-col gap-1.5">
-              <span class="text-caption uppercase tracking-wide text-muted-foreground">
+              <span class="eyebrow text-muted-foreground">
                 {m.account_securityUnlock_currentTotp()}
               </span>
               <input
@@ -179,7 +179,7 @@
           }}
         >
           <label class="flex flex-col gap-1.5">
-            <span class="text-caption uppercase tracking-wide text-muted-foreground">
+            <span class="eyebrow text-muted-foreground">
               {m.account_emailVerification_codeLabel()}
             </span>
             <input

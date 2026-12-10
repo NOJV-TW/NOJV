@@ -11,7 +11,7 @@ Visual system and UI conventions for `apps/web`, plus the domain error-handling 
 - `apps/web/src/lib/components/features/coursework/` — assessment surfaces, `StatusPill`, `type-accent.ts`
 - `apps/web/src/lib/utils/verdict-style.ts`, `theme-colors.ts`, `css.ts` (`cn()`), `monaco-themes.ts`
 - `apps/web/src/lib/stores/theme.ts`
-- `scripts/check-retired-colors.mjs`, `scripts/check-query-returns.mjs`
+- `scripts/check-retired-colors.mjs`, `scripts/check-design-tokens.mjs`, `scripts/check-query-returns.mjs`
 
 ## Styling stack
 
@@ -53,6 +53,10 @@ All colors are CSS custom properties in `app.css`, redefined under `.dark`. Comp
 | `--font-mono` | JetBrains Mono 400, 500, 700                | Code, sample I/O, tabular ids |
 
 Monaco uses JetBrains Mono at 12px with no minimap (`monaco-themes.ts`); read-only source views share the theme. `code`, `time`, `kbd` and `.font-mono` use tabular numerals.
+
+- Font sizes come only from the type scale (`text-micro` … `text-display-lg`). Tailwind's `text-xs` / `text-sm` / `text-base` and arbitrary `text-[Npx]` sizes are not used; anything below 12px is `text-micro`.
+- Small labels use one of two eyebrows. `.eyebrow` (caption size, weight 500, 0.025em tracking, no case change) is for every translated label, including table headers whose cells are words. `.eyebrow-mono` (mono, `text-micro`, uppercase, 0.08em tracking) is only for Latin or numeric codes such as month abbreviations, points (`100 pts`) and verdict codes. Chinese text is never `uppercase` or widely tracked (UI-19). Pills and badges keep their own size and drop `uppercase` and tracking when they show translated text.
+- `scripts/check-design-tokens.mjs` (`pnpm lint:design-tokens`, part of `pnpm lint:repo`) fails on `text-xs` / `text-sm` / `text-base`, arbitrary `text-[Npx]` / `text-[Nrem]` sizes, and inline `border-color: var(--border-subtle)` in `apps/web/src`.
 
 ## Semantic color map
 
@@ -105,7 +109,8 @@ Table column controls (UI-12):
 | `.fade-up`                      | `fade-up` keyframe (8px rise), `--duration-slow` `ease-out-soft`; first load only |
 | `.live-dot`                     | Pulsing primary dot                                                               |
 | `.verdict-ac/-wa/-tle/-pending` | Token-tinted verdict chips                                                        |
-| `.eyebrow`                      | Caption size, weight 500, letter-spaced                                           |
+| `.eyebrow`                      | Caption size, weight 500, 0.025em tracking; translated labels                     |
+| `.eyebrow-mono`                 | Mono `text-micro`, uppercase, 0.08em tracking; Latin and numeric codes only       |
 | `.focus-ring`                   | 3px `ring` at 50% with offset                                                     |
 
 Keyframes: `fade-up`, `fade-in`, `pulse-soft`, `shimmer`, `pulse-dot`, `marquee`, `verdict-pop`.
@@ -125,7 +130,7 @@ Keyframes: `fade-up`, `fade-in`, `pulse-soft`, `shimmer`, `pulse-dot`, `marquee`
 
 - Page archetypes Index / Hub / Workspace with `PageHeader` / `PageHero`; horizontal padding comes only from the `(app)` layout `<main>` (UI-09).
 - Top-level surfaces are glass panels (`GlassPanel`, `Card`, `.glass`), not opaque fills.
-- Border weight follows elevation: panels with `shadow-rest` / `shadow-hover` use `border-border-subtle`; flat shadowless surfaces use `border-border`; internal dividers always `border-border-subtle`; floating overlays on unknown backgrounds (toasts, tooltips, popovers) keep `border-border`; `border-border-strong` only for deliberate outline-only treatments.
+- Border weight follows elevation: panels with `shadow-rest` / `shadow-hover` use `border-border-subtle`; flat shadowless surfaces use `border-border`; internal dividers always `border-border-subtle` (`divide-border-subtle` on `divide-y` lists; a parent's inline `border-color` does not reach the children because the base layer sets every element's border color); floating overlays on unknown backgrounds (toasts, tooltips, popovers) keep `border-border`; `border-border-strong` only for deliberate outline-only treatments.
 - Header (`features/layout/Header.svelte`): full-width always-dark `.app-nav` bar on `--nav-*` tokens, icon + label nav items, active item on `--nav-active-bg`; pill locale switcher (active `bg-primary text-primary-foreground`), `ThemeToggle`, avatar `UserMenu`; `MobileNavDrawer` below `lg`.
 - Tooltips: one look for every tooltip (`Tooltip`, `HelpTooltip`): `bg-popover`, `border-border`, `rounded-md`, `text-caption`, `shadow-hover`, arrow, at `--z-tooltip`, opening after 200ms. Icon-only buttons and links carry an `aria-label` and show it in a `Tooltip`, never a native `title`; `title` is for the full text of truncated content. `HelpTooltip` is a `CircleHelp` icon beside a field label for concept explanations; what stays as visible help text follows UI-26.
 - Form fields: `FormField` owns label, required `*`, help, hint and error. `layout="stacked"` (default) puts the label above the control; `layout="inline"` puts it in a 220px column at `md+` for settings pages. `help` renders a `HelpTooltip` beside the label; `hint` stays on screen and is only for limits and consequences (UI-26). The hint and error get the ids `<for>-hint` and `<for>-error` for the control's `aria-describedby`. Contest schedule inputs show `UTC+8` beside the field instead of a separate time-zone line; `LateSubmissionFields` (assignment and exam schedules) still shows one time-zone line above its fields.
@@ -169,7 +174,7 @@ Assignment, exam and contest pages share one grammar:
 5. Share a component only when content converges, not just shape (UI-11).
 6. Fonts are fixed: Manrope (+ Noto Sans TC) for UI, JetBrains Mono for code.
 7. Prefer Tailwind utilities; custom CSS lives only in `app.css`.
-8. Interactive elements set `type="button"` unless they submit; custom widgets carry `role` / `aria-*`; focus styles use the `ring` token.
+8. Interactive elements set `type="button"` unless they submit; custom widgets carry `role` / `aria-*`. Focus styles: text inputs, textareas and selects use the `Input` primitive's `focus-ring focus-visible:border-ring`, every other control uses `.focus-ring`, and peer-styled controls (`ToggleSwitch`) copy its 3px `ring-ring/50` with offset. Table rows and full-cell links, where a ring cannot render, use an inset `outline-primary`.
 9. Motion is subtle: entrance ≤ 700ms `ease-out-soft`, hover lift 1–2px on clickable cards only, respect reduced motion; JS transitions follow [Motion](#motion).
 
 ## Domain error handling

@@ -123,7 +123,7 @@
             <tr>
               <th
                 rowspan="2"
-                class="sticky left-0 z-[3] border-b border-r border-border-subtle bg-muted px-5 py-3 text-left text-caption font-medium uppercase tracking-[0.06em] text-muted-foreground"
+                class="sticky left-0 z-[3] border-b border-r border-border-subtle bg-muted px-5 py-3 text-left eyebrow text-muted-foreground"
                 style="min-width: 200px"
               >
                 {#if isManager}

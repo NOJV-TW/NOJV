@@ -105,7 +105,7 @@
 </script>
 
 {#snippet heading(text: string)}
-  <p class="mb-2 text-micro font-semibold uppercase tracking-wide text-muted-foreground">
+  <p class="mb-2 eyebrow text-muted-foreground">
     {text}
   </p>
 {/snippet}

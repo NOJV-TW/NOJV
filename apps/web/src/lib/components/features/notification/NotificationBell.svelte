@@ -25,7 +25,7 @@
     {#if notifications.unreadCount > 0}
       <span
         class={cn(
-          "absolute -right-1 -top-1 inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-none text-destructive-foreground",
+          "absolute -right-1 -top-1 inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-destructive px-1 text-micro font-semibold leading-none text-destructive-foreground",
           notifications.isAnimating && "dot-pulse",
         )}
         aria-label={m.notification_bell_unreadCount({ count: notifications.unreadCount })}

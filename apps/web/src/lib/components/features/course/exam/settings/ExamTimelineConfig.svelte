@@ -35,7 +35,7 @@
 >
   {#snippet startField()}
     <div>
-      <label class="text-sm font-medium" for="settings-starts">
+      <label class="text-body-sm font-medium" for="settings-starts">
         {m.examDetail_settingsStartsLabel()}
       </label>
       <input
@@ -46,7 +46,7 @@
         disabled={!editableStart}
       />
       {#if $errors.startsAt}
-        <p class="mt-1 text-xs text-destructive">{$errors.startsAt}</p>
+        <p class="mt-1 text-caption text-destructive">{$errors.startsAt}</p>
       {/if}
     </div>
   {/snippet}

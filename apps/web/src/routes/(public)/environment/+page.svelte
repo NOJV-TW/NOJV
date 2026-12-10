@@ -21,7 +21,7 @@
 
   <div class="border-y border-border-subtle py-4">
     <dl class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <dt class="text-caption font-semibold uppercase tracking-wide text-muted-foreground">
+      <dt class="eyebrow text-muted-foreground">
         {m.environment_platformLabel()}
       </dt>
       <dd class="text-body font-semibold text-foreground">

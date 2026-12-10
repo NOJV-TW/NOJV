@@ -125,7 +125,7 @@
                 required
                 maxlength="80"
                 placeholder={m.cliSignIns_namePlaceholder()}
-                class="rounded-md border border-border bg-background px-3 py-2 text-body-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+                class="rounded-md border border-border bg-background px-3 py-2 text-body-sm focus-ring focus-visible:border-ring"
               />
             </label>
 
@@ -133,7 +133,7 @@
               <span class="text-body-sm font-medium">{m.cliSignIns_expiryLabel()}</span>
               <select
                 name="expiresInDays"
-                class="rounded-md border border-border bg-background px-3 py-2 text-body-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+                class="rounded-md border border-border bg-background px-3 py-2 text-body-sm focus-ring focus-visible:border-ring"
               >
                 {#each data.expiryPresets as days}
                   <option value={days} selected={days === 30}>

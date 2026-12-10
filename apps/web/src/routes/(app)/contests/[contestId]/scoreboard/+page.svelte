@@ -167,13 +167,12 @@
 
   <GlassPanel class="overflow-hidden">
     <div
-      class="flex items-center justify-between px-6 py-4 border-b gap-4 flex-wrap"
-      style="border-color: var(--border-subtle);"
+      class="flex items-center justify-between px-6 py-4 border-b gap-4 flex-wrap border-border-subtle"
     >
       <div class="flex items-baseline gap-2.5">
         <h2 class="text-title font-semibold">{m.contestScoreboard_panelHeading()}</h2>
         <span
-          class="font-mono text-micro uppercase tracking-wider px-2 py-0.5 rounded-sm"
+          class="text-micro px-2 py-0.5 rounded-sm"
           style="background: {isSolveCount
             ? 'color-mix(in oklab, var(--primary) 14%, transparent)'
             : 'color-mix(in oklab, var(--info) 18%, transparent)'}; color: {isSolveCount
@@ -271,7 +270,7 @@
             {/each}
           </colgroup>
           <thead>
-            <tr class="text-micro font-mono uppercase tracking-wider text-muted-foreground">
+            <tr class="eyebrow text-muted-foreground">
               <th class="sticky left-0 top-0 z-30 bg-muted text-left px-2 py-3 w-16">#</th>
               <th class="sticky left-16 top-0 z-30 bg-muted text-left px-4 py-3">
                 {m.contestScoreboard_colParticipant()}
@@ -291,7 +290,7 @@
               {/each}
             </tr>
           </thead>
-          <tbody class="divide-y" style="border-color: var(--border-subtle);">
+          <tbody class="divide-y divide-border-subtle">
             {#each displayEntries as r (r.username)}
               <tr
                 animate:flip={{
@@ -324,7 +323,7 @@
                     ></div>
                     <button
                       type="button"
-                      class="truncate text-left transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      class="truncate text-left transition-colors hover:text-primary focus-ring"
                       class:font-semibold={r.userId === myRow?.userId}
                       style={r.userId === myRow?.userId ? "color: var(--primary);" : ""}
                       onclick={() => (selectedChartUserId = r.userId)}
@@ -332,10 +331,7 @@
                       {r.username}
                     </button>
                     {#if r.userId === myRow?.userId}
-                      <span
-                        class="text-micro font-mono uppercase tracking-wider"
-                        style="color: var(--primary);"
-                      >
+                      <span class="text-micro" style="color: var(--primary);">
                         {m.results_youBadge()}
                       </span>
                     {/if}
@@ -379,7 +375,7 @@
             <col style="width: {SUMMARY_COLUMN_WIDTH}px;" />
           </colgroup>
           <thead>
-            <tr class="text-micro font-mono uppercase tracking-wider text-muted-foreground">
+            <tr class="eyebrow text-muted-foreground">
               <th class="sticky left-0 top-0 z-30 bg-muted text-left px-2 py-3 w-16">#</th>
               <th class="sticky left-16 top-0 z-30 bg-muted text-left px-4 py-3">
                 {m.contestScoreboard_colParticipant()}
@@ -401,7 +397,7 @@
               </th>
             </tr>
           </thead>
-          <tbody class="divide-y" style="border-color: var(--border-subtle);">
+          <tbody class="divide-y divide-border-subtle">
             {#each displayEntries as r (r.username)}
               <tr
                 animate:flip={{
@@ -434,7 +430,7 @@
                     ></div>
                     <button
                       type="button"
-                      class="truncate text-left transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      class="truncate text-left transition-colors hover:text-primary focus-ring"
                       class:font-semibold={r.userId === myRow?.userId}
                       style={r.userId === myRow?.userId ? "color: var(--primary);" : ""}
                       onclick={() => (selectedChartUserId = r.userId)}
@@ -442,10 +438,7 @@
                       {r.username}
                     </button>
                     {#if r.userId === myRow?.userId}
-                      <span
-                        class="text-micro font-mono uppercase tracking-wider"
-                        style="color: var(--primary);"
-                      >
+                      <span class="text-micro" style="color: var(--primary);">
                         {m.results_youBadge()}
                       </span>
                     {/if}
@@ -476,8 +469,7 @@
 
     {#if scoreboard.entries.length > 0}
       <div
-        class="px-6 py-3 border-t flex flex-wrap items-center gap-x-5 gap-y-2 text-micro font-mono uppercase tracking-wider text-muted-foreground"
-        style="border-color: var(--border-subtle);"
+        class="px-6 py-3 border-t flex flex-wrap items-center gap-x-5 gap-y-2 eyebrow text-muted-foreground border-border-subtle"
       >
         {#if isSolveCount}
           <span class="flex items-center gap-1.5">

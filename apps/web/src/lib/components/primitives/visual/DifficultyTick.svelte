@@ -32,7 +32,7 @@
         : 'var(--border-strong)'}; opacity: {i <= n ? 1 : 0.35};"
     ></span>
   {/each}
-  <span class="ml-1.5 text-micro font-mono uppercase tracking-wider text-muted-foreground">
+  <span class="ml-1.5 text-micro text-muted-foreground">
     {LABELS[level]?.() ?? level}
   </span>
 </span>

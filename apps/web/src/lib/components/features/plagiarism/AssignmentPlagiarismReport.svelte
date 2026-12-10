@@ -325,9 +325,7 @@
       </div>
 
       {#if highPairs.length > 0}
-        <p
-          class="mt-6 font-mono text-micro font-semibold uppercase tracking-[0.1em] text-muted-foreground"
-        >
+        <p class="mt-6 eyebrow text-muted-foreground">
           {m.assignmentDetail_plagPairsHighHeading()}
         </p>
         <PlagiarismPairTable
@@ -347,9 +345,7 @@
       {/if}
 
       {#if mediumPairs.length > 0}
-        <p
-          class="mt-6 font-mono text-micro font-semibold uppercase tracking-[0.1em] text-muted-foreground"
-        >
+        <p class="mt-6 eyebrow text-muted-foreground">
           {m.assignmentDetail_plagPairsMediumHeading()}
         </p>
         <PlagiarismPairTable

@@ -124,7 +124,7 @@
   {:else}
     <div class="overflow-x-auto">
       <table class="w-full text-body-sm">
-        <thead class="font-mono text-micro uppercase tracking-wider text-muted-foreground">
+        <thead class="eyebrow text-muted-foreground">
           <tr class="whitespace-nowrap border-b border-border-subtle text-left">
             <th class="py-3 pr-4 align-middle font-medium">
               <TableTextColumnFilter

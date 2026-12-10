@@ -90,7 +90,7 @@
 
         <div class="space-y-4">
           <div>
-            <label class="text-sm font-medium" for="title">
+            <label class="text-body-sm font-medium" for="title">
               {m.examCreate_titleLabel()} <span class="text-destructive">*</span>
             </label>
             <input
@@ -102,12 +102,12 @@
               aria-invalid={$errors.title ? "true" : undefined}
             />
             {#if $errors.title}
-              <p class="mt-1 text-xs text-destructive">{$errors.title}</p>
+              <p class="mt-1 text-caption text-destructive">{$errors.title}</p>
             {/if}
           </div>
 
           <div>
-            <label class="text-sm font-medium" for="summary">
+            <label class="text-body-sm font-medium" for="summary">
               {m.examCreate_summaryLabel()}
             </label>
             <textarea
@@ -116,7 +116,7 @@
               placeholder={m.examCreate_summaryPlaceholder()}
               bind:value={$form.summary}></textarea>
             {#if $errors.summary}
-              <p class="mt-1 text-xs text-destructive">{$errors.summary}</p>
+              <p class="mt-1 text-caption text-destructive">{$errors.summary}</p>
             {/if}
           </div>
         </div>
@@ -203,7 +203,7 @@
         >
           {#snippet startField()}
             <div>
-              <label class="text-sm font-medium" for="startsAt">
+              <label class="text-body-sm font-medium" for="startsAt">
                 {m.examCreate_startsLabel()}
                 <HelpTooltip text={m.assignmentCreate_opensHint()} />
                 <span class="text-destructive">*</span>
@@ -216,7 +216,7 @@
                 aria-invalid={$errors.startsAt ? "true" : undefined}
               />
               {#if scheduleError($errors.startsAt, "startsAt")}
-                <p class="mt-1 text-xs text-destructive">
+                <p class="mt-1 text-caption text-destructive">
                   {scheduleError($errors.startsAt, "startsAt")}
                 </p>
               {/if}
@@ -246,7 +246,7 @@
         {#if advancedOpen}
           <div class="mt-6 border-t border-border-subtle pt-6">
             <div>
-              <span class="text-sm font-medium">{m.examCreate_languagesLabel()}</span>
+              <span class="text-body-sm font-medium">{m.examCreate_languagesLabel()}</span>
               <p class="mt-1 text-caption text-muted-foreground">
                 {m.examCreate_languagesHint()}
               </p>
@@ -393,7 +393,7 @@
                   ariaInvalid={$errors.ipWhitelistText ? "true" : undefined}
                 />
                 {#if $errors.ipWhitelistText}
-                  <p class="mt-1 text-xs text-destructive">{$errors.ipWhitelistText}</p>
+                  <p class="mt-1 text-caption text-destructive">{$errors.ipWhitelistText}</p>
                 {/if}
               </div>
             {/if}
@@ -402,7 +402,7 @@
             <div
               class="rounded-r-md border-l-[3px] border-primary bg-[color:var(--color-primary)]/4 px-4 py-3.5"
             >
-              <div class="text-sm font-medium">
+              <div class="text-body-sm font-medium">
                 {m.examCreate_violationModeLabel()}
               </div>
               <div class="mt-2 flex gap-4">
@@ -444,7 +444,7 @@
         <div class="space-y-5">
           <div class="grid gap-5 md:grid-cols-2">
             <div>
-              <label class="text-sm font-medium" for="scoringMode">
+              <label class="text-body-sm font-medium" for="scoringMode">
                 {m.examCreate_scoringModeLabel()} <span class="text-destructive">*</span>
               </label>
               <select id="scoringMode" class={inputClassName} bind:value={$form.scoringMode}>
@@ -452,7 +452,7 @@
               </select>
             </div>
             <div>
-              <label class="text-sm font-medium" for="scoreboardMode">
+              <label class="text-body-sm font-medium" for="scoreboardMode">
                 {m.examCreate_scoreboardModeLabel()}
               </label>
               <select
@@ -468,7 +468,7 @@
           </div>
 
           <div>
-            <label class="text-sm font-medium" for="submitCooldownSec">
+            <label class="text-body-sm font-medium" for="submitCooldownSec">
               {m.examCreate_cooldownLabel()}
             </label>
             <div class="mt-2 flex items-center gap-2">
@@ -490,7 +490,7 @@
                 : m.examCreate_cooldownDesc()}
             </p>
             {#if $errors.submitCooldownSec}
-              <p class="mt-1 text-xs text-destructive">{$errors.submitCooldownSec}</p>
+              <p class="mt-1 text-caption text-destructive">{$errors.submitCooldownSec}</p>
             {/if}
           </div>
         </div>

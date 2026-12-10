@@ -98,7 +98,7 @@
           href={sibling.href}
           title="{sibling.letter} · {sibling.title}"
           aria-current={sibling.isActive ? "page" : undefined}
-          class="grid size-5 shrink-0 place-items-center rounded-sm text-[length:0.625rem] font-semibold leading-none transition-colors duration-fast ease-out-soft {miniChipClass(
+          class="grid size-5 shrink-0 place-items-center rounded-sm text-micro font-semibold leading-none transition-colors duration-fast ease-out-soft {miniChipClass(
             sibling,
           )}"
         >
@@ -136,9 +136,7 @@
             <header
               class="flex shrink-0 items-center justify-between border-b border-border-subtle px-4 py-3"
             >
-              <span
-                class="text-caption font-semibold uppercase tracking-wider text-muted-foreground"
-              >
+              <span class="eyebrow text-muted-foreground">
                 {m.problemSwitcher_drawerHeading()}
               </span>
               <span class="font-mono text-caption tabular-nums text-muted-foreground">

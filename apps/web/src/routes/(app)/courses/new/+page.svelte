@@ -80,7 +80,7 @@
             bind:value={$form.title}
             aria-invalid={Boolean($errors.title)}
             aria-describedby={$errors.title ? "title-error" : undefined}
-            class="mt-2 w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-body-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 aria-invalid:border-destructive"
+            class="mt-2 w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-body-sm focus-ring focus-visible:border-ring aria-invalid:border-destructive"
           />
           {#if $errors.title}
             <p id="title-error" class="mt-1 text-caption text-destructive">{$errors.title}</p>
@@ -99,7 +99,7 @@
             bind:value={$form.description}
             aria-invalid={Boolean($errors.description)}
             aria-describedby={$errors.description ? "description-error" : undefined}
-            class="mt-2 min-h-24 w-full resize-y rounded-md border border-border bg-background px-3.5 py-2.5 text-body-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 aria-invalid:border-destructive"
+            class="mt-2 min-h-24 w-full resize-y rounded-md border border-border bg-background px-3.5 py-2.5 text-body-sm focus-ring focus-visible:border-ring aria-invalid:border-destructive"
           ></textarea>
           {#if $errors.description}
             <p id="description-error" class="mt-1 text-caption text-destructive">
@@ -127,7 +127,7 @@
               bind:value={$form.academicYear}
               aria-invalid={Boolean($errors.academicYear)}
               aria-describedby={$errors.academicYear ? "academicYear-error" : undefined}
-              class="mt-2 w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-body-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 aria-invalid:border-destructive"
+              class="mt-2 w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-body-sm focus-ring focus-visible:border-ring aria-invalid:border-destructive"
             />
             {#if $errors.academicYear}
               <p id="academicYear-error" class="mt-1 text-caption text-destructive">
@@ -145,7 +145,7 @@
               bind:value={$form.semester}
               aria-invalid={Boolean($errors.semester)}
               aria-describedby={$errors.semester ? "semester-error" : undefined}
-              class="mt-2 w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-body-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 aria-invalid:border-destructive"
+              class="mt-2 w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-body-sm focus-ring focus-visible:border-ring aria-invalid:border-destructive"
             >
               <option value={undefined}>{m.coursesNew_semesterPlaceholder()}</option>
               <option value={1}>{m.coursesNew_semesterOption1()}</option>

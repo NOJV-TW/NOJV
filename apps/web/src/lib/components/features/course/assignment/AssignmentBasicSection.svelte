@@ -23,7 +23,7 @@
   </h3>
   <div class="space-y-4">
     <div>
-      <label class="text-sm font-medium" for="settings-title">
+      <label class="text-body-sm font-medium" for="settings-title">
         {m.assignmentDetail_settingsTitleLabel()}
       </label>
       <input
@@ -34,12 +34,12 @@
         aria-invalid={$errors.title ? "true" : undefined}
       />
       {#if $errors.title}
-        <p class="mt-1 text-xs text-destructive">{$errors.title}</p>
+        <p class="mt-1 text-caption text-destructive">{$errors.title}</p>
       {/if}
     </div>
 
     <div>
-      <label class="text-sm font-medium" for="settings-summary">
+      <label class="text-body-sm font-medium" for="settings-summary">
         {m.assignmentDetail_settingsSummaryLabel()}
       </label>
       <textarea
@@ -71,7 +71,7 @@
     >
       {#snippet startField()}
         <div>
-          <label class="text-sm font-medium" for="settings-opens">
+          <label class="text-body-sm font-medium" for="settings-opens">
             {m.assignmentDetail_settingsOpensLabel()}
           </label>
           <input
@@ -82,7 +82,7 @@
             disabled={!editableOpensAt}
           />
           {#if $errors.opensAt}
-            <p class="mt-1 text-xs text-destructive">{$errors.opensAt}</p>
+            <p class="mt-1 text-caption text-destructive">{$errors.opensAt}</p>
           {/if}
         </div>
       {/snippet}
