@@ -170,13 +170,6 @@ export const problems = {
   delete: p.delete.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
     await problemDomain.assertProblemEditAccess(actor, input.id);
-    const problem = await problemDomain.getProblemRowById(input.id);
-    if (!problem) throw new NotFoundError("Problem not found.");
-    if (problem.status !== "draft") {
-      throw new ForbiddenError("Only draft problems can be deleted.", {
-        code: "problem_not_draft",
-      });
-    }
     await problemDomain.deleteProblemRecord(actor, input.id);
   }),
   bookmark: p.bookmark.handler(async ({ context, input }) => {

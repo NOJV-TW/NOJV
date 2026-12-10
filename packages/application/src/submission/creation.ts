@@ -258,6 +258,11 @@ async function assertDailyAttemptLimit(
         "Daily submission limit reached. Please try again tomorrow.",
         {
           code: "daily_limit",
+          data: {
+            retryAfterSec: Math.ceil(
+              (windowStart.getTime() + 24 * 60 * 60 * 1000 - receivedAt.getTime()) / 1000,
+            ),
+          },
         },
       );
     }

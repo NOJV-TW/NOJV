@@ -199,6 +199,7 @@ async function authenticateApiToken(
     const denied = blockedAuthRateLimitResponse(
       await apiTokenAuthRateLimiter.consume(ip),
       requestId,
+      apiTokenAuthRateLimiter.duration,
       "Too many API authentication requests. Try again later.",
     );
     if (denied) return denied;
@@ -232,6 +233,7 @@ async function handleApiAuthRoute(
   const authRateLimitResponse = blockedAuthRateLimitResponse(
     authRateLimit,
     event.locals.requestId,
+    authRateLimiter.duration,
   );
   if (authRateLimitResponse) return authRateLimitResponse;
 
@@ -279,6 +281,7 @@ async function handleApiAuthRoute(
     const signInRateLimitResponse = blockedAuthRateLimitResponse(
       rateLimit,
       event.locals.requestId,
+      isExamPasswordSignIn ? examSignInRateLimiter.duration : signInRateLimiter.duration,
       "Too many sign-in attempts. Try again later.",
     );
     if (signInRateLimitResponse) return signInRateLimitResponse;
@@ -291,6 +294,7 @@ async function handleApiAuthRoute(
 function blockedAuthRateLimitResponse(
   result: RateLimitResult,
   requestId: string,
+  retryAfterSec: number,
   limitedMessage = "Too many authentication requests. Try again later.",
 ): Response | null {
   if (result === "allowed") return null;
@@ -299,6 +303,7 @@ function blockedAuthRateLimitResponse(
     message: unavailable ? "Authentication rate limiter unavailable." : limitedMessage,
     requestId,
     status: unavailable ? 503 : 429,
+    ...(unavailable ? {} : { extra: { retryAfterSec } }),
   });
 }
 

@@ -5,7 +5,7 @@ import { examRepo, runTransaction, type Prisma, type TransactionClient } from "@
 import { adjustmentRulesSchema, type ExamCreate, type ExamUpdate } from "@nojv/core";
 
 import type { ActorContext } from "../shared/actor-context";
-import { NotFoundError, ValidationError } from "../shared/errors";
+import { ConflictError, NotFoundError, ValidationError } from "../shared/errors";
 import { lockCourseForStaffMutation } from "../course/problem-library";
 import { requireUser } from "../shared/require";
 import { stripUndefined } from "../shared/strip-undefined";
@@ -265,7 +265,7 @@ export async function deleteExamDraft(actor: ActorContext, examId: string): Prom
     const exam = await requireManagedExam(tx, actor, examId);
 
     if (exam.status !== "draft") {
-      throw new ValidationError("Only draft exams can be deleted.");
+      throw new ConflictError("Only draft exams can be deleted.");
     }
 
     await enqueueLifecycleCancellation(tx, {

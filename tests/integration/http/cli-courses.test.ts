@@ -236,6 +236,28 @@ describe("nojv courses: course management", () => {
     expect(pinned.json).toMatchObject({ pinned: true, title: "Welcome" });
     const listed = await call(student, "GET", `/api/courses/${courseId}/announcements`);
     expect(listed.json?.items).toEqual([expect.objectContaining({ id: announcementId })]);
+    const second = await call(teacher, "POST", `/api/courses/${courseId}/announcements`, {
+      title: "Second",
+      content: "Office hours moved.",
+    });
+    const firstPage = await call(
+      student,
+      "GET",
+      `/api/courses/${courseId}/announcements?limit=1`,
+    );
+    expect(firstPage.json).toMatchObject({
+      items: [expect.objectContaining({ id: announcementId })],
+      nextCursor: announcementId,
+    });
+    const secondPage = await call(
+      student,
+      "GET",
+      `/api/courses/${courseId}/announcements?limit=1&cursor=${announcementId}`,
+    );
+    expect(secondPage.json).toMatchObject({
+      items: [expect.objectContaining({ id: String(second.json?.id) })],
+      nextCursor: null,
+    });
     expect(
       (
         await call(student, "POST", `/api/courses/${courseId}/announcements`, {
@@ -399,7 +421,7 @@ describe("nojv assignments: staff operations", () => {
       Date.now() + 90 * 3.6e6,
     );
     expect((await call(teacher, "DELETE", `/api/assignments/${assignmentId}`)).status).toBe(
-      400,
+      409,
     );
 
     const matrix = await call(teacher, "GET", `/api/assignments/${assignmentId}/matrix`);

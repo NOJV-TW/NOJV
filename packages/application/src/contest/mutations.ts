@@ -509,7 +509,7 @@ export async function deleteContestDraft(
     const contest = await assertContestManageable(tx, actor, contestId);
 
     if (contest.visibility !== "draft") {
-      throw new ValidationError("Only draft contests can be deleted.");
+      throw new ConflictError("Only draft contests can be deleted.");
     }
 
     await enqueueLifecycleCancellation(tx, {

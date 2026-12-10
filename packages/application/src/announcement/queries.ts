@@ -41,6 +41,12 @@ export function listPublicAnnouncementsForCourse(
   courseId: string,
   actor: ActorRoleHint | null | undefined,
   take: number,
+  cursor?: string,
 ) {
-  return announcementRepo.listRecentForCourse(courseId, take, audiencesVisibleTo(actor));
+  return announcementRepo.listRecentForCourse(
+    courseId,
+    take,
+    audiencesVisibleTo(actor),
+    cursor,
+  );
 }

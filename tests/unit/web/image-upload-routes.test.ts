@@ -64,7 +64,8 @@ beforeEach(() => {
 describe("owned image upload routes", () => {
   it("uploads generic images under the authenticated author", async () => {
     const response = await userUpload(userEvent(fileForm()));
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(201);
+    expect(response.headers.get("location")).toBe(STORED);
     expect(await response.json()).toEqual({ url: STORED });
     expect(mocks.uploadUserContentImage).toHaveBeenCalledWith("author", PNG, "image/png");
     expect(mocks.fetchRemoteImage).not.toHaveBeenCalled();

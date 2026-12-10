@@ -47,3 +47,9 @@ export function findApiOperation(method: string, path: string): ApiOperation | u
   );
   return candidates.find((op) => !op.path.includes("{")) ?? candidates[0];
 }
+
+export function allowedMethods(path: string): string[] {
+  return [
+    ...new Set(apiOperations.filter((op) => matches(op.path, path)).map((op) => op.method)),
+  ];
+}

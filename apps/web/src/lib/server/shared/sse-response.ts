@@ -1,3 +1,4 @@
+import { problemResponse } from "#lib/server/api/problem.js";
 import { getWebEnv } from "#lib/server/env.js";
 import { subscribeSse } from "#lib/server/shared/sse-hub.js";
 import {
@@ -25,7 +26,7 @@ export function createSseResponse(options: CreateSseResponseOptions): Response {
   const { channels, slotType, userId, request } = options;
 
   if (!acquireSseSlot(slotType, userId)) {
-    return new Response("Too many concurrent connections", { status: 429 });
+    return problemResponse(429, "Too many concurrent connections.", { retryAfterSec: 30 });
   }
 
   let released = false;
