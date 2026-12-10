@@ -16,9 +16,7 @@ import {
   submissionOperationStatusSchema,
   type SubmissionContext,
 } from "@nojv/core";
-import { applyQueuedRejudges } from "./operations";
 import { submissionSummaryResult, type SubmissionStateRow } from "./operation-state";
-import { queuedRejudges } from "./rejudge-control";
 import { attemptWindowStart } from "./attempt-window";
 import { computeProblemTotalScore } from "../problem/total-score";
 import { canManageContest } from "../contest/permissions";
@@ -90,12 +88,7 @@ async function historyPage(opts: HistoryOptions, context?: SubmissionContextRef)
       throw new ValidationError("Invalid submission snapshot.");
     }
   }
-  const queued = await queuedRejudges({
-    ...(!context && opts.actor.platformRole !== "admin" ? { userId: opts.actor.userId } : {}),
-    ...(context ? { context } : {}),
-  });
   const result = await submissionRepo.listHistoryPage({
-    queuedRejudgeIds: [...queued].filter(([, work]) => work.pending).map(([id]) => id),
     ...(!context && opts.actor.platformRole !== "admin" ? { userId: opts.actor.userId } : {}),
     ...(context ? { context } : {}),
     filters,
@@ -105,9 +98,8 @@ async function historyPage(opts: HistoryOptions, context?: SubmissionContextRef)
     ...(snapshot ? { snapshot } : {}),
   });
   if (!result) throw new ValidationError("Invalid submission snapshot.");
-  const rows = await applyQueuedRejudges(result.rows, queued);
   return {
-    rows,
+    rows: result.rows,
     page,
     pageSize: 50,
     nextCursor: null,
@@ -274,7 +266,7 @@ export async function listProblemSubmissions(
     ...(contestId ? { contestId } : {}),
   });
 
-  return (await applyQueuedRejudges(submissions)).map(toProblemSubmissionEntry);
+  return submissions.map(toProblemSubmissionEntry);
 }
 
 export async function listWorkspaceSubmissions(opts: {
@@ -300,7 +292,7 @@ export async function listWorkspaceSubmissions(opts: {
   if (rows === null) throw new ValidationError("Invalid submission cursor.");
   const items = rows.slice(0, limit);
   return {
-    items: (await applyQueuedRejudges(items)).map(toProblemSubmissionEntry),
+    items: items.map(toProblemSubmissionEntry),
     nextCursor: rows.length > limit ? (items.at(-1)?.id ?? null) : null,
   };
 }

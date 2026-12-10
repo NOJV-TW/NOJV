@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { isSubmissionOperationActive } from "@nojv/core";
 
 const mocks = vi.hoisted(() => ({
   executions: vi.fn(),
   read: vi.fn(),
   detail: vi.fn(),
-  queued: vi.fn(),
   find: vi.fn(),
   pending: vi.fn(),
   readIds: vi.fn(),
@@ -27,9 +27,6 @@ vi.mock("@nojv/db", () => ({
 vi.mock("../../../packages/application/src/submission/details", () => ({
   getSubmissionForActor: mocks.read,
   readVerdictDetail: mocks.detail,
-}));
-vi.mock("../../../packages/application/src/submission/rejudge-control", () => ({
-  queuedRejudges: mocks.queued,
 }));
 vi.mock("../../../packages/application/src/submission/permissions", () => ({
   canOperateOnSubmission: mocks.permission,
@@ -76,7 +73,6 @@ const accepted = {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.queued.mockResolvedValue(new Map());
   mocks.executions.mockResolvedValue(new Map());
   mocks.read.mockResolvedValue(row);
   mocks.problem.mockResolvedValue({ title: "Problem A" });
@@ -97,15 +93,19 @@ describe("authoritative submission operations", () => {
     expect(mocks.detail).not.toHaveBeenCalled();
   });
 
-  it("hides an old verdict while single rejudge dispatch is queued", async () => {
-    const queuedAt = new Date(time.getTime() + 1000);
-    mocks.queued.mockResolvedValue(new Map([[row.id, { pending: true, updatedAt: queuedAt }]]));
-    expect(await getSubmissionOperation(actor, row.id, true)).toMatchObject({
-      status: "queued",
-      result: null,
-      updatedAt: queuedAt.toISOString(),
-    });
-    expect(mocks.detail).not.toHaveBeenCalled();
+  it("reports a prepared rejudge as active through its queued judge execution", async () => {
+    const execution = {
+      state: "queued",
+      generation: 2,
+      problemGeneration: 4,
+      reasonCode: null,
+      lastProgressAt: time.toISOString(),
+      nextRetryAt: null,
+    };
+    mocks.executions.mockResolvedValue(new Map([[row.id, execution]]));
+    const operation = await getSubmissionOperation(actor, row.id);
+    expect(operation).toMatchObject({ status: "accepted", execution });
+    expect(isSubmissionOperationActive(operation)).toBe(true);
   });
 
   it("returns a terminal error summary when no result object exists", async () => {
@@ -167,7 +167,7 @@ describe("authoritative submission operations", () => {
     mocks.pending.mockResolvedValue(rows);
     mocks.read.mockImplementation(async (_actor, id) => ({ ...row, id, status: "queued" }));
     const result = await listPendingSubmissionOperations({ ...actor, platformRole: "admin" });
-    expect(mocks.pending).toHaveBeenCalledWith({ userId: actor.userId, queuedIds: [] });
+    expect(mocks.pending).toHaveBeenCalledWith({ userId: actor.userId });
     expect(result.items).toHaveLength(50);
     expect(result.nextCursor).toBe("s49");
     expect(mocks.readIds).not.toHaveBeenCalled();
@@ -208,7 +208,6 @@ describe("authoritative submission operations", () => {
     expect(mocks.candidateIds).not.toHaveBeenCalled();
     expect(mocks.read).not.toHaveBeenCalled();
     expect(mocks.problem).not.toHaveBeenCalled();
-    expect(mocks.queued).toHaveBeenCalledOnce();
   });
 
   it("checks staff permission once for multiple submissions in the same exam", async () => {

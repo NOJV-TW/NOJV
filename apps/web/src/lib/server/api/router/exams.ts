@@ -30,9 +30,10 @@ async function requireExamManager(event: RequestEvent, actor: ActorContext, exam
   const course = await courseDomain.getCourseHeaderById(exam.courseId, actor.userId);
   if (!course) throw new NotFoundError("Exam not found.");
   if (isCourseManager(actor, course)) return exam;
-  if (exam.status !== "published" || !isCourseMember(actor, course)) {
-    throw new NotFoundError("Exam not found.");
+  if (!isCourseMember(actor, course)) {
+    throw new ForbiddenError("You are not a member of this course.");
   }
+  if (exam.status !== "published") throw new NotFoundError("Exam not found.");
   if (isCredentialRequest(event)) throw examCliForbidden();
   throw new ForbiddenError("Only course staff can manage this exam.");
 }

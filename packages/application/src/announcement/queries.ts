@@ -1,5 +1,5 @@
 import { announcementRepo } from "@nojv/db";
-import { announcementAudiences } from "@nojv/core";
+import { announcementAudiences, DEFAULT_LOCALE } from "@nojv/core";
 import type { AnnouncementAudience, PlatformRole } from "@nojv/core";
 
 export function listAllAnnouncements() {
@@ -34,7 +34,7 @@ function audiencesVisibleTo(actor: ActorRoleHint | null | undefined): Announceme
 }
 
 export function listPublicAnnouncements(actor: ActorRoleHint | null | undefined) {
-  return announcementRepo.listPublished(audiencesVisibleTo(actor));
+  return announcementRepo.listPublished(audiencesVisibleTo(actor), DEFAULT_LOCALE);
 }
 
 export function listPublicAnnouncementsForCourse(

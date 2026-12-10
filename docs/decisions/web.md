@@ -106,3 +106,13 @@ and unlink requests resolve the current user's account row before calling its AP
 - Rejected: retaining SvelteKit v2 security advisories; an alias compatibility layer; baking a production origin into the image.
 - Rule: the ingress must overwrite forwarded protocol and preserve Host; never trust arbitrary public proxy headers without this boundary.
 - Code: `apps/web/vite.config.ts`, `apps/web/src/env.ts`, `apps/web/src/hooks.server.ts`, `infra/charts/nojv/templates/web.deployment.yaml`
+
+### WEB-10 Courses, assignments and exams answer 403 to non-members and 404 to members who cannot see them
+
+**Decided:** 2026-12 · **Source:** [#703](https://github.com/NOJV-TW/NOJV/pull/703) (codebase audit API-08)
+
+An authenticated user who is not an active member of the owning course gets 403 ("You are not a member of this course.") for the course and for its assignments and exams, in the API and in page loads. A course member gets 404 for a resource that is missing or not visible to them, such as a draft assignment or exam. One person may legitimately hold several accounts (accounts are never merged, SEC-02 in security.md), so a user signed in with the wrong account must be told they are not a member rather than that the link is broken. Resource IDs are unguessable cuids, so the 403 discloses nothing useful.
+
+- Rejected: 404 for non-members everywhere, which hid the wrong-account case from multi-account users. WEB-07's "missing and hidden share one 404" stays limited to public profiles.
+- Rule: check course membership before resource visibility; only a member can reach the 404 branch.
+- Code: `apps/web/src/lib/server/course-access.ts`, `packages/application/src/assignment/queries.ts` (`getAssignmentAccess`), `apps/web/src/lib/server/api/router/exams.ts`, `apps/web/src/routes/(app)/exams/[examId]/+layout.server.ts`

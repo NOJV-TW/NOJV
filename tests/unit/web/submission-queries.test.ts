@@ -1,23 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const {
-  findByIdForUserRead,
-  listByUser,
-  countAll,
-  countByUser,
-  listHistoryPage,
-  queuedRejudges,
-} = vi.hoisted(() => ({
-  listHistoryPage: vi.fn(),
-  queuedRejudges: vi.fn<() => Promise<unknown[]>>(async () => []),
-  findByIdForUserRead: vi.fn(),
-  listByUser: vi.fn(),
-  countAll: vi.fn(),
-  countByUser: vi.fn(),
-}));
+const { findByIdForUserRead, listByUser, countAll, countByUser, listHistoryPage } = vi.hoisted(
+  () => ({
+    listHistoryPage: vi.fn(),
+    findByIdForUserRead: vi.fn(),
+    listByUser: vi.fn(),
+    countAll: vi.fn(),
+    countByUser: vi.fn(),
+  }),
+);
 
 vi.mock("@nojv/db", () => ({
-  durableWorkRepo: { listQueuedRejudges: queuedRejudges },
   submissionRepo: {
     findById: vi.fn().mockResolvedValue(null),
     findByIdForUserRead,
@@ -243,7 +236,6 @@ describe("numbered submission history snapshots", () => {
     expect(listHistoryPage).toHaveBeenLastCalledWith({
       userId: actor.userId,
       filters: {},
-      queuedRejudgeIds: [],
       page: 4,
       limit: 50,
       snapshot: { id: "anchor", createdAt: new Date("2026-09-07T00:00:00Z") },
@@ -312,69 +304,6 @@ describe("numbered submission history snapshots", () => {
       submissionDomain.listUserSubmissions({ actor, limit: 50, snapshot: first.snapshot }),
     ).rejects.toThrow("Invalid submission snapshot");
   });
-  it("passes authoritative queued rejudges into filtering and hides retained results", async () => {
-    queuedRejudges.mockResolvedValueOnce([
-      {
-        status: "pending",
-        submissionId: "accepted-before",
-        submissionGeneration: 1,
-        submissionUpdatedAt: new Date("2026-09-07T00:00:00Z"),
-        attempt: 0,
-        updatedAt: new Date("2026-09-08T00:00:00Z"),
-        payload: {
-          workflowId: "rejudge-one",
-          input: {
-            mode: "single",
-            submissionId: "accepted-before",
-            triggeredByUserId: "staff",
-          },
-        },
-      },
-    ]);
-    listHistoryPage.mockResolvedValueOnce({
-      rows: [
-        {
-          id: "accepted-before",
-          status: "accepted",
-          updatedAt: new Date("2026-09-07T00:00:00Z"),
-          judgeGeneration: 1,
-          score: 100,
-          runtimeMs: 10,
-          memoryKb: 5,
-          createdAt: new Date("2026-09-07T00:00:00Z"),
-          language: "python",
-          problem: {
-            id: "p",
-            title: "A",
-            type: "standard",
-            testcaseSets: [{ weight: 100 }],
-            advancedConfig: null,
-          },
-        },
-      ],
-      totalCount: 1,
-      newCount: 0,
-      snapshot: { id: "accepted-before", createdAt: new Date("2026-09-07T00:00:00Z") },
-    });
-    const result = await submissionDomain.listUserSubmissions({
-      actor,
-      limit: 50,
-      filters: { status: "queued" },
-    });
-    expect(listHistoryPage).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        queuedRejudgeIds: ["accepted-before"],
-        filters: { status: "queued" },
-      }),
-    );
-    expect(result.items[0]).toMatchObject({
-      status: "queued",
-      score: null,
-      runtimeMs: null,
-      memoryKb: null,
-    });
-  });
-
   it("does not show retained accepted scores or resources after rejudge system error", async () => {
     listHistoryPage.mockResolvedValueOnce({
       rows: [

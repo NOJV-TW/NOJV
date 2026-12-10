@@ -1,5 +1,4 @@
 import { toProblemSubmissionEntry } from "../submission/history";
-import { applyQueuedRejudges } from "../submission/operations";
 import { activityScore } from "../scoring/activity-points";
 import { examRepo, scoreOverrideRepo, submissionRepo } from "@nojv/db";
 import {
@@ -107,9 +106,10 @@ export async function getExamProblemViewByProblemId(options: {
     scoreOverrideRepo.findForExamUser(options.examId, options.actorUserId),
   ]);
 
-  const submissions: ExamProblemViewSubmission[] = (
-    await applyQueuedRejudges(submissionRows)
-  ).map((row) => ({ ...toProblemSubmissionEntry(row), context: "exam" }));
+  const submissions: ExamProblemViewSubmission[] = submissionRows.map((row) => ({
+    ...toProblemSubmissionEntry(row),
+    context: "exam",
+  }));
 
   const bestByProblemId = new Map<string, number>();
   for (const row of bestRows) {

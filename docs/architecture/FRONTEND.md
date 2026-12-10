@@ -40,8 +40,8 @@ Each context root enforces its gate in its layout so child routes cannot skip it
 | `(app)/+layout.server.ts`                  | Session required, else 302 `/signin`; returns user, `adminAccessActive`, draft cipher key, editor-language cookie  |
 | `(app)/admin/+layout.server.ts`            | Effective role `admin` (admin mode active), else 403                                                               |
 | `(app)/courses/[courseId]/+layout`         | Course staff or active member, else 403                                                                            |
-| `(app)/assignments/[assignmentId]/+layout` | Course staff or active member of the owning course, else 404                                                       |
-| `(app)/exams/[examId]/+layout`             | Course staff, or a student passing the exam proctoring gate                                                        |
+| `(app)/assignments/[assignmentId]/+layout` | Course staff or active member of the owning course, else 403; drafts 404 to members (WEB-10)                       |
+| `(app)/exams/[examId]/+layout`             | Course staff, or a member passing the exam proctoring gate; non-members 403 (WEB-10)                               |
 | `(app)/contests/[contestId]/+layout`       | Proctoring gate; unpublished contests 404 unless the actor can manage them                                         |
 | `(auth)`, `(public)`                       | No session required; `(public)` pages that need a user check it in their own loader                                |
 | `api/**`                                   | Each handler calls `requireApiAuth` (401 no session, 403 no username) unless it is a public system or storage path |
@@ -211,7 +211,7 @@ Security headers, CSP and exam rules are specified in [Security Requirements](..
 
 - Paraglide JS, locales `en` (base) and `zh-TW`; messages in `apps/web/messages/*.json`, compiled to `src/lib/paraglide/` (`pnpm -F @nojv/web paraglide:compile`). All UI text ships in both (UI-07).
 - Locale strategy: `PARAGLIDE_LOCALE` cookie, then base locale. One site-level switcher in the header (UI-08).
-- Problem statements are not localized (one `ProblemStatement` per problem). System announcements store per-locale translations.
+- Problem statements are not localized (one `ProblemStatement` per problem). System announcements store per-locale translations; the home page loads only the `DEFAULT_LOCALE` (`zh-TW`) translation, or one other translation when an announcement lacks it.
 
 ## Accessibility
 

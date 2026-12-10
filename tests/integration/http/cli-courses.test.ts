@@ -353,7 +353,7 @@ describe("nojv courses: course management", () => {
 
 describe("nojv assignments: staff operations", () => {
   it("creates, edits, publishes, extends and deletes assignments", async () => {
-    const { teacher, student, courseId } = await courseWithRoster();
+    const { teacher, student, outsider, courseId } = await courseWithRoster();
     const problem = await createTestProblem({ authorId: teacher.user.id });
 
     const draft = await call(teacher, "POST", "/api/assignments", {
@@ -376,6 +376,7 @@ describe("nojv assignments: staff operations", () => {
       latePenalty: { type: "flat_late_penalty", penaltyPct: 20 },
     });
     expect((await call(student, "GET", `/api/assignments/${draftId}`)).status).toBe(404);
+    expect((await call(outsider, "GET", `/api/assignments/${draftId}`)).status).toBe(403);
     expect(
       (
         await call(student, "POST", "/api/assignments", {
@@ -396,6 +397,7 @@ describe("nojv assignments: staff operations", () => {
     expect(edited.status).toBe(200);
     expect(edited.json).toMatchObject({ title: "HW0", status: "upcoming", totalPoints: 80 });
     expect((await call(student, "GET", `/api/assignments/${draftId}`)).status).toBe(200);
+    expect((await call(outsider, "GET", `/api/assignments/${draftId}`)).status).toBe(403);
     expect(
       (await call(student, "PATCH", `/api/assignments/${draftId}`, { title: "x" })).status,
     ).toBe(403);

@@ -169,9 +169,9 @@ describe("removed course staff access (real DB)", () => {
       await expect(gradesFor(staff, course.id)).rejects.toMatchObject({ status: 403 });
       await expect(analyticsFor(staff, course.id)).rejects.toMatchObject({ status: 403 });
       await expect(loadAssignmentLayout(assignmentEvent)).rejects.toMatchObject({
-        status: 404,
+        status: 403,
       });
-      await expect(loadExamLayout(examEvent)).rejects.toMatchObject({ status: 404 });
+      await expect(loadExamLayout(examEvent)).rejects.toMatchObject({ status: 403 });
     },
   );
 

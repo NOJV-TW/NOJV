@@ -3,9 +3,9 @@ import type { Prisma, AnnouncementAudience } from "../../generated/prisma/client
 import type { TransactionClient } from "../transaction";
 
 export const announcementRepo = {
-  listPublished(audiences?: AnnouncementAudience[]) {
+  async listPublished(audiences: AnnouncementAudience[] | undefined, locale: string) {
     const now = new Date();
-    return prisma.announcement.findMany({
+    const rows = await prisma.announcement.findMany({
       where: {
         status: "published",
         courseId: null,
@@ -14,9 +14,23 @@ export const announcementRepo = {
       },
       orderBy: [{ pinned: "desc" }, { publishedAt: "desc" }, { createdAt: "desc" }],
       include: {
-        translations: true,
+        translations: { where: { locale } },
         createdBy: { select: { id: true, name: true } },
       },
+    });
+    const missing = rows.filter((row) => row.translations.length === 0).map((row) => row.id);
+    if (missing.length === 0) return rows;
+    const fallbacks = await prisma.announcementTranslation.findMany({
+      where: { announcementId: { in: missing } },
+      distinct: ["announcementId"],
+      orderBy: [{ announcementId: "asc" }, { locale: "asc" }],
+    });
+    const fallbackById = new Map(fallbacks.map((row) => [row.announcementId, row]));
+    return rows.map((row) => {
+      const fallback = fallbackById.get(row.id);
+      return row.translations.length === 0 && fallback
+        ? { ...row, translations: [fallback] }
+        : row;
     });
   },
 

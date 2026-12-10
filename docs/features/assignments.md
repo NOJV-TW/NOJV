@@ -20,6 +20,7 @@ Acceptance spec for course homework (`Assessment`, routes `/assignments/[assignm
 ## Model
 
 - Persistent `status` is `draft | published`. Live status derives from `(status, opensAt, closesAt, now)`: `draft`, `upcoming` (`opensAt > now`), `open`, `closed` (`closesAt < now`). There is no assignment archive state; an archived parent course is read-only (ASM-26): students get 403 on its closed assignments and on every assignment solve page, and submissions and every write are rejected.
+- Access (`getAssignmentAccess`): a signed-in user who is not an active member of the owning course gets 403 `"You are not a member of this course."` for any assignment, draft or published; a course student gets 404 for a draft (WEB-10).
 - Settings: `allowedLanguages`, `maxAttemptsPerDay`, `attemptResetMinuteOfDay` (minutes after Taipei midnight, default 300 = 05:00), `dueAt`, `closesAt`, `adjustmentRules` (late penalty; see [Judge Pipeline](../architecture/JUDGE_PIPELINE.md#adjustment-rules)).
 - Publishing ensures the due-soon reminder workflow; changing `opensAt`/`closesAt` on a published assignment replaces it; revert and delete cancel it.
 
