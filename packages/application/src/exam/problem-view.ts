@@ -49,25 +49,6 @@ export interface ExamProblemView {
   courseLabel: string;
 }
 
-// intentional-nullable: An invalid problem index is treated as an absent exam problem.
-export async function getExamProblemView(options: {
-  examId: string;
-  problemIdx: number;
-  actorUserId: string;
-}): Promise<ExamProblemView | null> {
-  const exam = await examRepo.findDetailById(options.examId);
-  if (exam?.status !== "published") {
-    throw new NotFoundError(`Exam not found: ${options.examId}`);
-  }
-  const problemId = exam.problems[options.problemIdx]?.problem.id;
-  if (problemId === undefined) return null;
-  return getExamProblemViewByProblemId({
-    examId: options.examId,
-    problemId,
-    actorUserId: options.actorUserId,
-  });
-}
-
 // intentional-nullable: A problem outside the published exam is treated as not-found.
 export async function getExamProblemViewByProblemId(options: {
   examId: string;

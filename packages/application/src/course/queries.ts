@@ -201,17 +201,3 @@ export async function getDashboardStats() {
 export async function listAnnouncements(actor?: ActorRoleHint | null) {
   return announcementDomain.listPublicAnnouncements(actor);
 }
-
-export async function listUpcomingAssignments(userId: string) {
-  const assignments = await assessmentRepo.listUpcoming(userId, new Date(), 10);
-
-  return assignments.map((a) => ({
-    closesAt: a.closesAt.toISOString(),
-    courseId: a.course.id,
-    courseTitle: a.course.title,
-    dueAt: a.dueAt?.toISOString() ?? null,
-    id: a.id,
-    opensAt: a.opensAt.toISOString(),
-    title: a.title,
-  }));
-}

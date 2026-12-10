@@ -49,7 +49,7 @@ function requestEvent(): RequestEvent {
     locals: { requestId: "request_1", sessionUser: { id: "user_1" } },
   } as RequestEvent;
 }
-import { classifyError } from "#lib/server/shared/handle-action-error.js";
+import { classifyError, classifyRequestError } from "#lib/server/shared/handle-action-error.js";
 import { withAction } from "#lib/server/shared/action-handlers.js";
 
 describe("classifyError", () => {
@@ -225,5 +225,17 @@ describe("request error boundaries", () => {
       handleLoad(async () => httpError(404, "Problem not found."))(requestEvent()),
     ).rejects.toMatchObject({ status: 404, body: { message: "Problem not found." } });
     expect(loggerError).not.toHaveBeenCalled();
+  });
+
+  it("rethrows an allowlisted external redirect unchanged", () => {
+    let thrown: unknown;
+    try {
+      redirect(303, "https://github.com/login/oauth", { external: ["https://github.com"] });
+    } catch (err) {
+      thrown = err;
+    }
+    expect(() => classifyRequestError(thrown, requestEvent())).toThrow(
+      expect.objectContaining({ status: 303, location: "https://github.com/login/oauth" }),
+    );
   });
 });

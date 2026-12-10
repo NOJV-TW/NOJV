@@ -59,21 +59,6 @@ export interface ProblemActorContext {
   platformRole: PlatformRole;
 }
 
-export function assertCourseProblemAccess(
-  problem: { authorId: string | null; visibility: string },
-  actor: ProblemActorContext,
-) {
-  if (
-    problem.visibility === "private" &&
-    actor.platformRole !== "admin" &&
-    problem.authorId !== actor.userId
-  ) {
-    throw new ForbiddenError(
-      "Private problems can only be attached by their author or an admin.",
-    );
-  }
-}
-
 export function assertProblemOwnership(
   problem: { authorId: string | null },
   actor: ProblemActorContext,
