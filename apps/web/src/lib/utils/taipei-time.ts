@@ -1,5 +1,4 @@
-export const TAIPEI_ZONE = "Asia/Taipei";
-export const TAIPEI_OFFSET_MS = 8 * 60 * 60 * 1000;
+import { TAIPEI_OFFSET_MS } from "@nojv/core";
 
 export function taipeiWallDate(instant: Date): Date {
   return new Date(instant.getTime() + TAIPEI_OFFSET_MS);

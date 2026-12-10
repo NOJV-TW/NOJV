@@ -15,6 +15,7 @@ import {
   type TransactionClient,
 } from "@nojv/db";
 import {
+  DEFAULT_ATTEMPT_RESET_MINUTE,
   entryFileNameFor,
   validateRequiredPaths,
   type SubmissionDraft,
@@ -39,7 +40,7 @@ import {
   guardStorageObjectWrites,
 } from "../shared/storage-object-lifecycle";
 import { requireCourseAssignment, requireProblem, requireUser } from "../shared/require";
-import { attemptWindowStart, DEFAULT_ATTEMPT_RESET_MINUTE } from "./attempt-window";
+import { attemptWindowStart } from "./attempt-window";
 import { ensureContestParticipation } from "../contest/mutations";
 import { enforceSubmitCooldown, getSubmitCooldownFloorSec } from "../shared/submit-cooldown";
 import { assertCanSubmitToVirtualContest } from "../virtual-contest/queries";
@@ -258,6 +259,11 @@ async function assertDailyAttemptLimit(
         "Daily submission limit reached. Please try again tomorrow.",
         {
           code: "daily_limit",
+          data: {
+            retryAfterSec: Math.ceil(
+              (windowStart.getTime() + 24 * 60 * 60 * 1000 - receivedAt.getTime()) / 1000,
+            ),
+          },
         },
       );
     }

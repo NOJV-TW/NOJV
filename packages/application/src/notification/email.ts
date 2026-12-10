@@ -10,6 +10,7 @@ import {
   DEFAULT_NOTIFICATION_PREFERENCES,
   markdownToPlainText,
   notificationPreferencesSchema,
+  TAIPEI_ZONE,
   truncateText,
 } from "@nojv/core";
 import { z } from "zod";
@@ -67,7 +68,7 @@ const ANNOUNCEMENT_EXCERPT_LIMIT = 1800;
 const PREHEADER_LIMIT = 140;
 
 const TAIPEI_DATE = new Intl.DateTimeFormat("zh-TW", {
-  timeZone: "Asia/Taipei",
+  timeZone: TAIPEI_ZONE,
   year: "numeric",
   month: "2-digit",
   day: "2-digit",

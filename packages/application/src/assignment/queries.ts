@@ -2,15 +2,37 @@ import { activityScore, sumActivityScores } from "../scoring/activity-points";
 import {
   assessmentProblemRepo,
   assessmentRepo,
+  courseRepo,
   scoreOverrideRepo,
   submissionRepo,
 } from "@nojv/db";
 import { problemLetter, submissionVerdicts } from "@nojv/core";
 
 import { getProblemTotalScores, requireProblemTotalScore } from "../problem/total-score";
+import { ForbiddenError, NotFoundError } from "../shared/errors";
+import { isCourseManager, type CourseAuthorityActor } from "../shared/permissions";
 
 export async function getAssignmentWithCourseId(assignmentId: string) {
   return assessmentRepo.findByIdWithCourseId(assignmentId);
+}
+
+export async function getAssignmentAccess(actor: CourseAuthorityActor, assignmentId: string) {
+  const assignment = await assessmentRepo.findByIdWithCourseId(assignmentId);
+  if (!assignment) throw new NotFoundError("Assignment not found.");
+  const course = await courseRepo.findByIdWithHeader(assignment.course.id, actor.userId);
+  if (!course) throw new NotFoundError("Course not found.");
+  const membership = course.memberships.find((m) => m.userId === actor.userId) ?? null;
+  const isManager = isCourseManager(actor.platformRole, membership);
+  if (!isManager && membership?.status !== "active") {
+    throw new NotFoundError("Assignment not found.");
+  }
+  if (!isManager) {
+    if (assignment.status !== "published") throw new NotFoundError("Assignment not found.");
+    if (new Date() > assignment.closesAt && course.archived) {
+      throw new ForbiddenError("This assignment is closed.");
+    }
+  }
+  return { assignment, course, isManager };
 }
 
 export async function isProblemInAssignment(

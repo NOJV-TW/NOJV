@@ -146,7 +146,7 @@ describe("exam management from the CLI", () => {
     expect(again.status).toBe(400);
 
     const publishedDelete = await call(f.tokens.teacher, `/api/exams/${exam.id}`, "DELETE");
-    expect(publishedDelete.status).toBe(400);
+    expect(publishedDelete.status).toBe(409);
 
     const draft = await createTestExam({ courseId: f.course.id, status: "draft" });
     const courseList = await call(f.tokens.teacher, `/api/exams?courseId=${f.course.id}`);

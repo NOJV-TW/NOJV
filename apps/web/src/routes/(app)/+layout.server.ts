@@ -7,16 +7,11 @@ import { getWebEnv } from "#lib/server/env.js";
 import type { LayoutServerLoad } from "./$types";
 
 export const load: LayoutServerLoad = (event) => {
-  // Re-run after navigation so role and admin-mode changes reach the header.
-  // eslint-disable-next-line @typescript-eslint/no-meaningless-void-operator -- SvelteKit tracks this property read.
-  void event.url.pathname;
+  const { pathname } = event.url;
 
   const session = event.locals.session;
   if (!session) {
-    redirect(
-      302,
-      `/signin?returnTo=${encodeURIComponent(event.url.pathname + event.url.search)}`,
-    );
+    redirect(302, `/signin?returnTo=${encodeURIComponent(pathname + event.url.search)}`);
   }
 
   const secret = getWebEnv().BETTER_AUTH_SECRET;

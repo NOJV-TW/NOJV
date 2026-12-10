@@ -24,7 +24,7 @@ All keyed state uses the `nojv:` prefix except rate-limiter keys (`rl:*`).
 | --------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------- |
 | `nojv:cache:admin-dashboard`                                    | 300 s                                | `adminDomain` dashboard read-through cache                              |
 | `nojv:cache:platform-overview`                                  | 300 s                                | `platformDomain` site overview cache                                    |
-| `nojv:cache:platform-overview-lock`                             | 5 s (`SET NX`)                       | Rebuild lease for the platform overview                                 |
+| `nojv:cache:platform-overview-lock`                             | 5 s (`SET NX`, token)                | Rebuild lease for the platform overview                                 |
 | `nojv:sb-cache:{contestId}:{live\|public}`                      | 10 s                                 | Scoreboard cache (live = staff view, public = frozen-aware view)        |
 | `nojv:sb-chart-cache:{contestId}:{live\|public}:{topN}`         | 10 s                                 | Scoreboard chart cache                                                  |
 | `nojv:sb-lock:{contestId}:{live\|public}`                       | 5 s (`SET NX`, token)                | Scoreboard rebuild lease                                                |
@@ -100,20 +100,21 @@ for 10 s on top of the scoreboard result and takes no lease.
 
 `rate-limiter-flexible` in `apps/web/src/lib/server/shared/rate-limiter.ts`.
 
-| Limiter                       | Prefix              | Limit      | Key                                      | Used by                                                                      |
-| ----------------------------- | ------------------- | ---------- | ---------------------------------------- | ---------------------------------------------------------------------------- |
-| `apiRateLimiter`              | `rl:api`            | 300 / 60 s | `u:{userId}` or client IP                | Read API handlers and contract reads, device-flow endpoints (local fallback) |
-| `writeApiRateLimiter`         | `rl:write`          | 10 / 60 s  | `u:{userId}` or client IP                | Write API handlers and contract writes                                       |
-| `apiTokenAuthRateLimiter`     | `rl:api-token-auth` | 300 / 60 s | client IP                                | Bearer CLI credential requests, before the lookup                            |
-| `draftApiRateLimiter`         | `rl:draft`          | 60 / 60 s  | `u:{userId}` or client IP                | `/api/drafts` autosave                                                       |
-| `registryTokenRateLimiter`    | `rl:registry-token` | 60 / 60 s  | `u:{userId}` or client IP                | Registry token API handler                                                   |
-| `formActionRateLimiter`       | `rl:form`           | 20 / 60 s  | client IP                                | `withRateLimit` form actions                                                 |
-| `authRateLimiter`             | `rl:auth`           | 60 / 60 s  | client IP                                | All Auth API routes (`hooks.server.ts`)                                      |
-| `signInRateLimiter`           | `rl:signin`         | 5 / 15 min | client IP (`registry:{ip}` for registry) | Admin password sign-in, registry token                                       |
-| `examSignInRateLimiter`       | `rl:exam-signin`    | 3 / 10 s   | `[ip, normalized username]`              | Exam password sign-in                                                        |
-| `otpSendRateLimiter`          | `rl:2fa-otp`        | 3 / 10 min | user ID                                  | Email OTP sends                                                              |
-| `stepUpAttemptRateLimiter`    | `rl:stepup`         | 5 / 10 min | user ID                                  | Step-up verification attempts                                                |
-| `remoteAssetFetchRateLimiter` | `rl:remote-fetch`   | 120 / 60 s | authenticated user (`u:<id>`)            | `/api/images/proxy` (SEC-11)                                                 |
+| Limiter                       | Prefix              | Limit      | Key                                      | Used by                                                                                 |
+| ----------------------------- | ------------------- | ---------- | ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| `apiRateLimiter`              | `rl:api`            | 300 / 60 s | `u:{userId}` or client IP                | Read API handlers and contract reads, device-flow endpoints (local fallback)            |
+| `writeApiRateLimiter`         | `rl:write`          | 10 / 60 s  | `u:{userId}` or client IP                | Write API handlers and contract writes                                                  |
+| `apiTokenAuthRateLimiter`     | `rl:api-token-auth` | 300 / 60 s | client IP                                | Bearer CLI credential requests, before the lookup                                       |
+| `draftApiRateLimiter`         | `rl:draft`          | 60 / 60 s  | `u:{userId}` or client IP                | `/api/drafts` autosave                                                                  |
+| `registryTokenRateLimiter`    | `rl:registry-token` | 60 / 60 s  | `u:{userId}` or client IP                | Registry token API handler                                                              |
+| `formActionRateLimiter`       | `rl:form`           | 20 / 60 s  | client IP                                | `withRateLimit` form actions                                                            |
+| `authRateLimiter`             | `rl:auth`           | 60 / 60 s  | client IP                                | Every `/api/auth/*` request, including OAuth and exam sign-in (`hooks.server.ts`)       |
+| `signInRateLimiter`           | `rl:signin`         | 5 / 15 min | client IP (`registry:{ip}` for registry) | `POST /api/auth/sign-in/email`, `/sign-in/username`, admin sign-in form, registry token |
+| `examSignInRateLimiter`       | `rl:exam-signin`    | 3 / 10 s   | `[ip, normalized username]`              | `POST /api/auth/sign-in/exam-password`                                                  |
+| `otpSendRateLimiter`          | `rl:2fa-otp`        | 3 / 10 min | user ID                                  | Email OTP sends                                                                         |
+| `schoolVerifySendRateLimiter` | `rl:school-verify`  | 3 / 10 min | user ID                                  | School verification email sends                                                         |
+| `stepUpAttemptRateLimiter`    | `rl:stepup`         | 5 / 10 min | user ID                                  | Step-up verification attempts                                                           |
+| `remoteAssetFetchRateLimiter` | `rl:remote-fetch`   | 120 / 60 s | authenticated user (`u:<id>`)            | `/api/images/proxy` (SEC-11)                                                            |
 
 - Client IP comes from `getClientIp(event)` (SEC-09). Malformed exam usernames
   share one bounded bucket per IP.
@@ -136,7 +137,9 @@ submission under a PostgreSQL advisory lock.
 | Subscriber (one per web process)  | `createSubscriber(REDIS_URL)`   | `sse-hub.ts`                |
 | Rate-limiter clients              | `createRateLimiterConnection()` | `rate-limiter.ts`           |
 
-All read `REDIS_URL` via `parseRedisConnection` (`@nojv/core`) and pin the
-RESP2 protocol (`protocol: 2`), as does the worker health probe. Web access
+All pass `REDIS_URL` to ioredis, which parses the host, port and percent-encoded
+ACL username and password. `@nojv/redis` first rejects anything but `redis://`
+and any DB index other than 0. All connections, including the worker health
+probe, pin the RESP2 protocol (`protocol: 2`). Web access
 outside `@nojv/application` is limited to the files listed in
 [Architecture](./ARCHITECTURE.md#dependency-rules).

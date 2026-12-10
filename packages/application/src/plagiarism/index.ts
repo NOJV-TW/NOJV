@@ -12,7 +12,6 @@ export {
   findPlagiarismReport,
   getPlagiarismSourceCode,
   getPlagiarismTarget,
-  listAssignmentPlagiarismReports,
   listSubmissionsForCheck,
   markReportFailed,
   saveResults,
@@ -23,6 +22,7 @@ export {
 } from "./queries";
 export { dispatchPlagiarismCheck } from "./dispatch";
 export {
+  assertCanManagePlagiarismTarget,
   buildPairKey,
   flagPair,
   unflagPair,

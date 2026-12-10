@@ -170,8 +170,8 @@ describe("contests over the CLI", () => {
 
     await expectCode(
       await call(teacher.headers, `/api/contests/${id}`, "DELETE"),
-      400,
-      "invalid_request",
+      409,
+      "conflict",
     );
 
     const draftId = `${id}-d`;

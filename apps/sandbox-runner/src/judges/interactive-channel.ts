@@ -1,8 +1,8 @@
 import type { Readable, Writable } from "node:stream";
 
-export const FRAME_READY = 1;
+const FRAME_READY = 1;
 export const FRAME_DATA = 2;
-export const FRAME_EOF = 3;
+const FRAME_EOF = 3;
 
 const HEADER_BYTES = 9;
 const MAX_PAYLOAD_BYTES = 64 * 1024;

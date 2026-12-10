@@ -102,6 +102,7 @@
   async function loadMore() {
     if (loadingMore || !hasMore) return;
     loadingMore = true;
+    const base = publicResult;
     try {
       const body = await api.problems
         .list({
@@ -109,7 +110,7 @@
           cursor: String(publicResult.page + pagesLoaded + 1),
         })
         .catch(() => null);
-      if (!body) return;
+      if (!body || base !== publicResult) return;
       if (body.items.length === 0) {
         exhausted = true;
         return;

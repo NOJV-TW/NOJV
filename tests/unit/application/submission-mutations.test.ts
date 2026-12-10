@@ -312,7 +312,11 @@ describe("createQueuedSubmissionRecord — per-day attempt limit", () => {
 
     await expect(
       createQueuedSubmissionRecord(baseDraft, fakeActor, "127.0.0.1"),
-    ).rejects.toMatchObject({ status: 429, code: "daily_limit" });
+    ).rejects.toMatchObject({
+      status: 429,
+      code: "daily_limit",
+      data: { retryAfterSec: 5.5 * 60 * 60 },
+    });
 
     expect(submissionCreate).not.toHaveBeenCalled();
   });

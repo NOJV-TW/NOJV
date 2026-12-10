@@ -197,7 +197,6 @@
           <Dialog.Title>{m.contestsList_joinDialogTitle()}</Dialog.Title>
         </Dialog.Header>
         <form class="flex flex-col gap-4" method="POST" action="?/joinByCode" use:enhance>
-          <!-- svelte-ignore a11y_autofocus -->
           <Input name="code" placeholder="spring-2026-final" autofocus />
           {#if actionData?.codeError || actionData?.error}
             <p role="alert" class="text-body-sm text-destructive">

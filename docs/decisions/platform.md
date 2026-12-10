@@ -274,3 +274,14 @@ Production pulls images over a lossy uplink (OPS-20), at about 0.3–0.6 MB/s fr
 - Rule: every package in `apkPackages` belongs to exactly one layer; the build fails otherwise.
 - Rule: nothing that changes on every release may precede the toolchain layers.
 - Code: `infra/docker/sandbox-runner.Dockerfile`, `packages/core/src/judge-environment.json`
+
+### OPS-25 Single-machine object storage is the Versity S3 Gateway on a local PVC
+
+**Decided:** 2026-09 · **Source:** [#539](https://github.com/NOJV-TW/NOJV/pull/539), [#541](https://github.com/NOJV-TW/NOJV/pull/541), [#545](https://github.com/NOJV-TW/NOJV/pull/545)
+
+MinIO community edition stopped publishing images in 2025-10, so the pinned MinIO and `mc` digests could not be upgraded. The single-machine chart runs the Versity S3 Gateway (posix backend, Apache-2.0) on its own `Retain` PVC beside MinIO, and `storage.active` selects which store the registry, its bucket hook and the off-host mirror use. Production cut over on 2026-09-27 with an owner-run `rclone` copy and check (about 4.5 minutes of downtime) and runs `storage.active=objstore`; MinIO stays deployed but idle as the rollback source. Versity accepts only the SigV4 region it was started with, so the chart signs the gateway, web, both workers, the seed Job and the registry with `storage.objectStore.region` (`us-east-1`). In the spike, Versity returned 412 atomically on `If-None-Match: *`, rejected SHA-256 mismatches, served the `registry:2` driver set, and peaked at 80 MiB RSS under the restricted pod security context. GKE keeps GCS.
+
+- Rejected: staying on MinIO CE (images withdrawn upstream); Garage (no conditional writes, which `putImmutableObject` needs); RustFS (GA too recent, re-evaluate once conditional writes are verified); Ceph RGW (memory footprint on a 24 GiB node that also carries the sandbox quota); Cloudflare R2 as primary (WAN on the judge path and a 10 GB free cap; R2 is the off-host mirror target instead); SeaweedFS (kept as fallback only: false 412s on directory-prefix keys and over the memory limit in the spike).
+- Rule: any object-storage backend must pass the S3 conformance test before production uses it (PRB-04).
+- Rule: `storage.active` and `S3_ENDPOINT` change together, and a re-bootstrap must restore both; while `objstore` is active the chart derives `S3_REGION` from `storage.objectStore.region`.
+- Code: `infra/charts/nojv/templates/objstore.yaml`, `infra/charts/nojv/values-single-machine.yaml`, `tests/integration/storage/s3-conformance.test.ts`, `tests/unit/infra/objstore.test.ts`

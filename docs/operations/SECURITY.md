@@ -9,7 +9,7 @@ Security controls as implemented: what must hold and where it is enforced. Attac
 - `apps/web/src/lib/server/shared/client-ip.ts` — `getClientIp`
 - `apps/web/src/lib/server/shared/rate-limiter.ts`, `api-handler.ts` — limiters, `apiHandler`, `readBodyWithinLimit`
 - `apps/web/src/lib/auth.server.ts` — better-auth config and `hooks.before` gates
-- `apps/web/src/lib/server/auth.ts` — `requireAuth`, `requireApiAuth`, `requirePlatformRole`, `resolveCoursePermission`
+- `apps/web/src/lib/server/auth.ts` — `requireAuth`, `requireApiAuth`, `requirePlatformRole`, `getCoursePermissionRole`, `isCourseManager`, `isCourseMember`
 - `apps/web/src/lib/server/step-up.ts` — admin access, super-admin session proof, step-up unlocks
 - `packages/application/src/shared/permissions.ts`, `packages/application/src/problem/permissions.ts` — course and problem authorization
 - `packages/core/src/api/` — contract operations and their `credentials` flag (`findApiOperation`), client header and minimum version
@@ -72,32 +72,16 @@ SvelteKit `csrf.checkOrigin` is disabled so `/api/registry/token` can accept the
 ### Body size
 
 - Global adapter-node `BODY_SIZE_LIMIT` is 64 MiB (`infra/docker/web.Dockerfile`), sized for the largest upload (60 MB bundle). Do not lower it without re-checking that.
-- `POST /api/submissions`: 2 MiB (`MAX_SUBMISSION_BODY_BYTES`), `Content-Length` pre-check then streamed count.
-- Other JSON mutation routes: 1 MiB via `assertJsonBodyWithinLimit` + `readJsonBody` (`JSON_BODY_LIMIT_BYTES`); `readJsonBody` counts streamed bytes and returns 413 regardless of `Content-Length` (SEC-10).
+- Contract operation bodies are capped by `limitBody` in `apps/web/src/lib/server/api/handler.ts`: a `Content-Length` pre-check, then a streamed byte count that returns 413 regardless of `Content-Length` (SEC-10). The default is `JSON_BODY_LIMIT_BYTES` (1 MiB); larger per-operation caps live in `BODY_LIMITS` and `PROBLEM_BODY_LIMITS` (for example `submissions.create` at 2 MiB). See [Runtime boundaries](../architecture/FRONTEND.md#runtime-boundaries).
 - Image, avatar and workspace-file multipart bodies count streamed bytes before FormData parsing, bounded by the file limit plus 64 KiB for form fields and multipart framing; the file limit is checked again after parsing. Checker/interactor and bundle uploads enforce their own size limits.
 - `/api/auth/*` and registry credential forms stop at 64 KiB before JSON or FormData parsing.
 
 ### Rate limits
 
-`rate-limiter-flexible` on Redis (`RateLimiterRedis`), shared across web replicas. `apiHandler`-family wrappers and the contract procedure middleware key on `u:<userId>` when signed in (session or CLI credential), else client IP; all other limiters key on client IP.
+`rate-limiter-flexible` on Redis (`RateLimiterRedis`), shared across web replicas. Limiters, quotas, keys, Redis prefixes and the routes each one covers are listed in [Redis rate limiting](../architecture/REDIS.md#rate-limiting).
 
-| Limiter                       | Quota      | Applies to                                                                                                    |
-| ----------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------- |
-| `apiRateLimiter`              | 300 / min  | `apiHandler` routes, contract reads and device-flow endpoints; per-replica memory fallback when Redis is down |
-| `writeApiRateLimiter`         | 10 / min   | Contract writes (submissions, uploads, plagiarism runs, …)                                                    |
-| `draftApiRateLimiter`         | 60 / min   | `/api/drafts`                                                                                                 |
-| form actions                  | 20 / min   | `withRateLimit` form actions                                                                                  |
-| `apiTokenAuthRateLimiter`     | 300 / min  | Bearer requests to credential-accepting operations, by IP before the database lookup                          |
-| `authRateLimiter`             | 60 / min   | Every `/api/auth/*` request, including OAuth and exam sign-in                                                 |
-| `signInRateLimiter`           | 5 / 15 min | `POST /api/auth/sign-in/email`, `/sign-in/username`                                                           |
-| `examSignInRateLimiter`       | 3 / 10 s   | `POST /api/auth/sign-in/exam-password`, keyed by IP + normalized username ¹                                   |
-| `otpSendRateLimiter`          | 3 / 10 min | Email OTP sends                                                                                               |
-| `stepUpAttemptRateLimiter`    | 5 / 10 min | Step-up verification attempts                                                                                 |
-| `registryTokenRateLimiter`    | 60 / min   | `/api/registry/token`                                                                                         |
-| `remoteAssetFetchRateLimiter` | 120 / min  | Authenticated remote-image relay, keyed by user                                                               |
-
-¹ Students sharing a classroom IP do not consume each other's quota; invalid usernames share one bucket per IP.
-
+- `apiHandler`-family wrappers and the contract procedure middleware key on `u:<userId>` when signed in (session or CLI credential), else client IP.
+- `examSignInRateLimiter` keys on client IP plus normalized username, so students sharing a classroom IP do not consume each other's quota; invalid usernames share one bucket per IP.
 - Quotas count every attempt, including successful sign-ins.
 - In production, every limiter except `apiRateLimiter` fails closed (429 limited, 503 unavailable) on operational Redis errors; programming errors propagate (DAT-12).
 - Development uses in-memory limiters with a ×1000 multiplier.
@@ -108,7 +92,7 @@ Behavior specs: [Login and security verification](../features/login-security.md)
 
 - Cookies are pinned in `advanced.defaultCookieAttributes` to `{ httpOnly: true, secure: NODE_ENV === "production", sameSite: "lax" }` so a library upgrade cannot relax them; `lax` is required for the top-level OAuth callback.
 - `emailAndPassword.disableSignUp: true`; credential accounts are admins created by `db:bootstrap-admin`. OAuth (GitHub, Google) can create a fresh account, which grants nothing beyond public surfaces: enrollment is teacher-driven and ownership is the authorization boundary.
-- `account.accountLinking.disableImplicitLinking: true`: an unseen provider identity is never attached by matching email. Providers are linked only from settings by a signed-in session (`trustedProviders: ["github", "google"]`, `allowDifferentEmails: true`). `onAPIError.errorURL` is `/signin`; the settings link uses `errorCallbackURL: "/settings"`, and both pages name `account_not_linked` and `account_already_linked_to_different_user` explicitly.
+- `account.accountLinking.disableImplicitLinking: true`: an unseen provider identity is never attached by matching email. Providers are linked only from settings by a signed-in session (`trustedProviders: ["github", "google"]`, `allowDifferentEmails: true`). When the user has a TOTP or passkey, `/link-social`, `/unlink-account` and the settings `deleteAccount` action require unlocked security settings, as `/change-email` does. `onAPIError.errorURL` is `/signin`; the settings link uses `errorCallbackURL: "/settings"`, and both pages name `account_not_linked` and `account_already_linked_to_different_user` explicitly.
 - `User.email` is the security mailbox (security OTP, recovery mail, email verification), never a login key. It changes only through the settings `changeSecurityEmail` action → better-auth `changeEmail`, gated in `hooks.before` on `/change-email`: new address unused by another account, confirmation from the current mailbox before the new one is verified, and a security-settings unlock when the account has TOTP or a passkey. Super admins cannot change it. It is also the only destination for notification email.
 - Disabling a user deletes all their sessions in the same database transaction. Direct `/api/auth/*` calls resolve the session and reject disabled accounts before invoking Better Auth; sign-out remains available.
 - Sessions are resolved on every request with `auth.api.getSession()`; `requireAuth` (pages) / `requireApiAuth` (API) also require a completed profile (`hasActorUsername`).
@@ -143,7 +127,7 @@ Behavior specs: [Login and security verification](../features/login-security.md)
 - Active testcases, checker, interactor, workspace files and catalogued images share a 50 MiB per-problem budget. Each user's content/discussion images share a 50 MiB budget. Owner locks serialize capacity reservations; pending image writes count until confirmed cleanup. Binary replacements are checked by their net size change under the problem lock; same-size and shrinking replacements remain allowed at or above quota. Staged and retired binary versions are reclaimed through durable cleanup and its reader grace period, outside the active-content budget. Existing objects are inventoried before new writes and existing over-quota content remains readable. Forks copy image ownership references. Avatars are WebP, ≤ 1 MiB, magic-byte checked, with one current version and at most one pending/retired replacement; obsolete versions are reclaimed through durable cleanup.
 - Bundles are ≤ 60 MiB uploaded, ≤ 50 MiB inflated, ≤ 200 entries and reject `..` and absolute paths (PRB-06). ZIP entry inflation is stopped and its upstream inflater destroyed immediately when the remaining byte budget is exceeded.
 - Remote Markdown images and OAuth avatars (SEC-11): the sanitizer rewrites remote `src` to `/api/images/proxy` and strips `srcset`; `avatarSrc` also proxies third-party profile images. The relay requires authentication and writes no permanent storage. It accepts canonical HTTPS on 443 only (URL ≤ 2048 chars, no credentials), requires every DNS answer to be public (mixed answers fail), pins the validated address into the TLS request, revalidates each redirect (max 3), times out at 5 s, stops at 5 MiB, and accepts only magic-byte-verified png/jpeg/gif/webp (upstream MIME ignored). Responses use short private caching; errors never redirect upstream. Authors use explicit image import to preserve an external image permanently; raw remote Markdown URLs remain transient. Anonymous public profiles use initials for external avatars.
-- `/docs/api` and `/api/openapi.json` are public by design; they hold no credentials and grant nothing.
+- `/docs/api` and `/api/openapi.json` are public by design; they hold no credentials and grant nothing. The document is generated once per process and served with `Cache-Control: public, max-age=300`.
 
 ## Exam and Contest Integrity
 
@@ -181,6 +165,7 @@ Kubernetes requirements (JDG-20):
 - The sandbox namespace enforces Pod Security `restricted` (enforce/audit/warn). Pods mount no service-account token.
 - The worker refuses to start unless the `gvisor` RuntimeClass, a hardened smoke Pod and a NetworkPolicy enforcement probe succeed. A CNI that enforces NetworkPolicy is a hard dependency.
 - Split identities: the judge worker's `sandbox-job-manager` role has only create/get/list/watch/delete on sandbox resources, plus `patch` on ConfigMaps for the testcase cache's annotations (JDG-23); the platform worker has only the registry-GC role (token unmounted when the registry is disabled). Never add update, Secret or cross-namespace access, or `patch` on any other resource.
+- Every other app Deployment (web, cloudflared, registry, storage, Redis, observability) sets `automountServiceAccountToken: false`.
 
 Browser Test (JDG-15):
 

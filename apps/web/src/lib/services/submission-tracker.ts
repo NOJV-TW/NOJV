@@ -291,7 +291,7 @@ export function onSubmissionRefresh(callback: Refresh) {
   };
 }
 
-export function trackSubmission(id: string) {
+function trackSubmission(id: string) {
   tracked.add(id);
   notifyIds.add(id);
   wakeTracker();

@@ -367,51 +367,6 @@ export const submissionHistory = {
     );
   },
 
-  listAllPaged(opts: {
-    limit: number;
-    cursor?: string;
-    userId?: string;
-    problemId?: string;
-    status?: SubmissionStatus;
-  }) {
-    const where: Prisma.SubmissionWhereInput = {
-      sampleOnly: false,
-      isReferenceSolution: false,
-    };
-    if (opts.userId) where.userId = opts.userId;
-    if (opts.problemId) where.problemId = opts.problemId;
-    if (opts.status) where.status = opts.status;
-
-    return prisma.submission.findMany({
-      where,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: opts.limit + 1,
-      ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
-      select: {
-        id: true,
-        createdAt: true,
-        updatedAt: true,
-        judgeGeneration: true,
-        language: true,
-        score: true,
-        status: true,
-        verdictSummary: true,
-        contestId: true,
-        examId: true,
-        assessmentId: true,
-        problem: {
-          select: {
-            ...problemMiniSelect,
-            type: true,
-            advancedConfig: true,
-            testcaseSets: { select: { weight: true } },
-          },
-        },
-        user: { select: userMiniSelect },
-      },
-    });
-  },
-
   listRecentForContext(opts: { context: SubmissionContext; limit: number }) {
     return prisma.submission.findMany({
       where: {

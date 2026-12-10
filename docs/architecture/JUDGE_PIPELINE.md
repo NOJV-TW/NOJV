@@ -390,7 +390,7 @@ Memory (JDG-08):
   `K8S_MEMORY_LIMIT` is the fallback when no limit is declared.
 - Docker sets `--memory-swap` equal to `--memory`.
 
-Container hardening flags are in [Security](../operations/SECURITY.md#sandbox-hardening-seccomp-posture);
+Container hardening flags are in [Security](../operations/SECURITY.md#sandbox-isolation);
 all Standard containers use `--network none`.
 
 ### Check

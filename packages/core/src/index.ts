@@ -24,7 +24,6 @@ export * from "./notification-preferences";
 export * from "./sse-events";
 export * from "./judge-job";
 export * from "./workflow-types";
-export * from "./redis-connection";
 export * from "./sandbox";
 export * from "./schemas/sandbox-output";
 export * from "./judge/compare";
@@ -44,6 +43,7 @@ export * from "./language-templates";
 export * from "./language-labels";
 export * from "./problem-letter";
 export * from "./gradebook-csv";
+export * from "./taipei-time";
 
 export * from "./school";
 export * from "./markdown-text";

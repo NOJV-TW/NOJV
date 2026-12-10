@@ -10,7 +10,7 @@ Acceptance spec for exam access controls: page lock, IP whitelist, IP binding an
 - `packages/application/src/submission/creation.ts` — gate on exam and contest submissions
 - `apps/web/src/hooks.server.ts` — `enforceExamGate` (page lock, IP gate, `visibility_lost`)
 - `apps/web/src/lib/server/exam-lock.ts` — `isAllowedPathForExam`, `isExamForbiddenApiRequest`, `resolveExamGateDenial`
-- `apps/web/src/lib/utils/exam-navigation.ts`, `apps/web/src/routes/api/exams/[examId]/entry-attempt/+server.ts` — explicit client navigation audit
+- `apps/web/src/lib/utils/exam-navigation.ts`, `apps/web/src/lib/server/api/router/exams.ts` (`entryAttempt`) — explicit client navigation audit
 - `apps/web/src/routes/(app)/exam-access-denied/+page.server.ts` — content-free denial destination for data loads
 - `apps/web/src/lib/server/shared/client-ip.ts` — `getClientIp`
 - `apps/web/src/lib/components/features/course/exam/ExamProctoringTab.svelte`, `IpWhitelistField.svelte`

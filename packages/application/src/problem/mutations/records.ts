@@ -120,7 +120,9 @@ export async function deleteProblemRecord(actor: ProblemActorContext, problemId:
     if (!problem) throw new NotFoundError(`Problem not found: ${problemId}`);
     assertProblemOwnership(problem, actor);
     if (problem.status !== "draft") {
-      throw new ConflictError("Only draft problems can be deleted.");
+      throw new ConflictError("Only draft problems can be deleted.", {
+        code: "problem_not_draft",
+      });
     }
     await tx.$queryRaw`SELECT id FROM "Submission" WHERE "problemId" = ${problemId} ORDER BY id FOR UPDATE`;
     const linked = await tx.problem.findFirst({

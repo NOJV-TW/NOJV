@@ -20,7 +20,12 @@ export const announcementRepo = {
     });
   },
 
-  listRecentForCourse(courseId: string, take: number, audiences?: AnnouncementAudience[]) {
+  listRecentForCourse(
+    courseId: string,
+    take: number,
+    audiences?: AnnouncementAudience[],
+    cursor?: string,
+  ) {
     const now = new Date();
     return prisma.announcement.findMany({
       where: {
@@ -29,12 +34,18 @@ export const announcementRepo = {
         ...(audiences && audiences.length > 0 ? { audience: { in: audiences } } : {}),
         OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
       },
-      orderBy: [{ pinned: "desc" }, { publishedAt: "desc" }, { createdAt: "desc" }],
+      orderBy: [
+        { pinned: "desc" },
+        { publishedAt: "desc" },
+        { createdAt: "desc" },
+        { id: "desc" },
+      ],
       include: {
         translations: true,
         createdBy: { select: { id: true, name: true } },
       },
       take,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
   },
 

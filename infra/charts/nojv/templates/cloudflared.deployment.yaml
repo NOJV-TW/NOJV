@@ -20,6 +20,7 @@ spec:
     spec:
       terminationGracePeriodSeconds: 45
       {{- include "nojv.topologySpread" "nojv-cloudflared" | nindent 6 }}
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532

@@ -9,7 +9,7 @@ Visual system and UI conventions for `apps/web`, plus the domain error-handling 
 - `apps/web/src/lib/components/primitives/visual/` — `GlassPanel`, `TabStrip`, `FilterTabs`, `Countdown`, `Crumbs`, `DifficultyTick`, `DotGrid`, `RankBadge`
 - `apps/web/src/lib/components/primitives/layout/` — `PageHeader`, `PageHero`, `PageContainer`, `MarkdownRenderer`, `ThemeToggle`, `Footer`
 - `apps/web/src/lib/components/features/coursework/` — assessment surfaces, `StatusPill`, `type-accent.ts`
-- `apps/web/src/lib/utils/verdict-style.ts`, `css.ts` (`cn()`), `monaco-themes.ts`
+- `apps/web/src/lib/utils/verdict-style.ts`, `theme-colors.ts`, `css.ts` (`cn()`), `monaco-themes.ts`
 - `apps/web/src/lib/stores/theme.ts`
 - `scripts/check-retired-colors.mjs`, `scripts/check-query-returns.mjs`
 
@@ -43,7 +43,7 @@ All colors are CSS custom properties in `app.css`, redefined under `.dark`. Comp
 
 - Nested radii follow `inner = outer - padding` (for example `rounded-xl` + `p-4` → inner `rounded-sm`).
 - Type-accent tokens are identity, not status; use them only for the icon badge, left stripe and hero wash, via `typeAccentVar(kind)`.
-- Charts read live token values with `getComputedStyle` (`resolveThemeColors` in the dashboard, admin and profile pages) with hex fallbacks for SSR.
+- Charts read live token values with `getComputedStyle` through `readThemeColors()` in `lib/utils/theme-colors.ts` (dashboard, admin and profile pages), which tracks theme class changes and falls back to hex values for SSR.
 
 ## Typography
 
@@ -70,7 +70,7 @@ Consume through Tailwind token classes (`text-success`, `bg-warning/15`), never 
 | Difficulty easy / medium / hard     | `success` / `warning` / `destructive` at `/15` bg, `*-strong` text                                                                                                                      |
 | Assessment state (`StatusPill`)     | upcoming, scheduled, not started, submitted → `info`; open / in progress (assignment) → `primary`; exam in progress, contest live → `destructive`; draft, closed, ended → neutral muted |
 
-Verdict helpers: `formatVerdictLabel` (short codes AC/WA/TLE/MLE/RE/CE/SE), `verdictTone`, `verdictBadgeVariant`, `difficultyClass` in `verdict-style.ts`. Verdicts always pair color with the short code.
+Verdict helpers: `formatVerdictLabel` (short codes AC/WA/TLE/MLE/RE/CE/SE), `verdictTone`, `verdictBadgeVariant`, `difficultyClass` (badge) and `difficultyTextClass` (text only) in `verdict-style.ts`. Verdicts always pair color with the short code.
 
 ## Components
 
@@ -85,7 +85,7 @@ Bits UI integrations: Dialog, Select, Tabs, Tooltip, Popover, RadioGroup, Dropdo
 | `tooltip`                    | `Tooltip` wraps Bits UI Tooltip: the caller renders the trigger through a `child` snippet that spreads `props`, and passes click handlers to `Tooltip` so they chain with Bits; `TooltipProvider` is mounted once in the root layout, and a `Tooltip` mounted outside it supplies its own                             |
 | `tabs`                       | Bits UI Tabs on `GlassPanel` for panel tabs; `visual/TabStrip` is the pill toggle for section switches (buttons, or links when items carry `href`, as on `/problems`); `visual/FilterTabs` is the underline filter bar on list pages, with a `dense` size for the editor bottom panel, roving tabindex and arrow keys |
 | `input`, `skeleton`, `toast` | `Skeleton` + `SkeletonTable`; `ToastProvider` + `toast/ToastItem`                                                                                                                                                                                                                                                     |
-| Custom                       | `EmptyState`, `TagSelect`, `HelpTooltip`, `ImageDropZone`, `ConfirmDialog`, `CodeBlock`, `HighlightedCode`, `CopyButton`, `FilterChips`, `FormField`, `FormError`, `Section`, `StatCard`, `ToggleSwitch`, `VerdictBadge`, `MonacoScriptEditor`, `TableTextColumnFilter`, `TableSelectColumnFilter`, `TableSortButton` |
+| Custom                       | `EmptyState`, `TagSelect`, `HelpTooltip`, `ImageDropZone`, `ConfirmDialog`, `CodeBlock`, `CopyButton`, `FilterChips`, `FormField`, `FormError`, `Section`, `StatCard`, `ToggleSwitch`, `VerdictBadge`, `MonacoScriptEditor`, `TableTextColumnFilter`, `TableSelectColumnFilter`, `TableSortButton` |
 
 Tables are feature-specific (for example `features/admin/users/UsersTable.svelte`, `features/course/submissions/MatrixTable.svelte`).
 

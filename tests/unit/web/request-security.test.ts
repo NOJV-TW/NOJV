@@ -131,6 +131,25 @@ describe("enforceCsrf — /api routes", () => {
     expect(await res?.json()).toMatchObject({ code: "csrf_required" });
   });
 
+  it("answers a cross-origin /api POST with a problem+json csrf_failed", async () => {
+    const res = run({
+      path: "/api/submissions",
+      headers: { "content-type": "application/json", origin: "https://attacker.example" },
+    });
+    expect(res?.status).toBe(403);
+    expect(res?.headers.get("content-type")).toBe("application/problem+json");
+    expect(await res?.json()).toMatchObject({ code: "csrf_failed" });
+  });
+
+  it("keeps the plain-text body for a cross-origin page form POST", async () => {
+    const res = run({
+      path: "/settings",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+    });
+    expect(res?.headers.get("content-type")).not.toBe("application/problem+json");
+    expect(await res?.text()).toBe("CSRF validation failed");
+  });
+
   it("allows a POST with x-requested-with: fetch", () => {
     const res = run({
       path: "/api/submissions",

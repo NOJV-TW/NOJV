@@ -2,6 +2,7 @@ import { error, redirect } from "@sveltejs/kit";
 
 import type { PageServerLoad, PageServerLoadEvent } from "./$types";
 import { assignmentDomain, submissionDomain } from "@nojv/application";
+import { DEFAULT_ATTEMPT_RESET_MINUTE } from "@nojv/core";
 import { requireAuth } from "#lib/server/auth.js";
 import { handleLoad } from "#lib/server/shared/load-wrapper.js";
 import { loadProblemSolveData } from "#lib/server/problem-solve.js";
@@ -52,8 +53,7 @@ export const load: PageServerLoad = handleLoad(async (event: PageServerLoadEvent
     }),
   ]);
 
-  const resetMinuteOfDay =
-    assignment.attemptResetMinuteOfDay ?? submissionDomain.DEFAULT_ATTEMPT_RESET_MINUTE;
+  const resetMinuteOfDay = assignment.attemptResetMinuteOfDay ?? DEFAULT_ATTEMPT_RESET_MINUTE;
   const dailyAttempts = isManager
     ? null
     : {

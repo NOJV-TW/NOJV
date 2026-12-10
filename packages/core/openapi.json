@@ -267,8 +267,16 @@
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "OK",
+            "headers": {
+              "location": {
+                "schema": {
+                  "type": "string"
+                },
+                "required": true
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -5612,6 +5620,17 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 100
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
             },
             "allowEmptyValue": true,
             "allowReserved": true

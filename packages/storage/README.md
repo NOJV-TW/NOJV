@@ -19,7 +19,7 @@
 - `src/keys.ts` — `testcase*Key`、`workspaceFileKey`、`checkerKey`、`interactorKey`、`submission*Key`、`problemImageKey`、`userContentImageKey`
 - `src/submission.ts` — submission source plan / manifest、verdict detail
 - `src/images.ts`、`src/avatar.ts` — 題目、使用者內容圖片及 avatar 讀取；`listImageObjectInventory` / `readImageObjectInventory` 盤點既有物件，以內容計算 size / SHA-256 並保留 content type，略過已不存在的 key。`images.ts` 讀取最多 5 MiB，盤點共用 60 秒截止時間
-- `src/blobs.ts` — `getObject` / `getText` / `deleteBlob` / `deleteBlobsByPrefix` / `listByPrefix`
+- `src/blobs.ts` — `getText` / `deleteBlob` / `deleteBlobsByPrefix` / `listByPrefix`
 
 資料流與圖片路由見 [Architecture](../../docs/architecture/ARCHITECTURE.md#object-storage)。
 外部圖片由 web relay 回傳，不寫入永久物件；作者明確匯入後才成為有 ownership 的圖片。

@@ -31,7 +31,7 @@
   async function uploadImage(source: { image: File } | { url: string }, alt: string) {
     const { url } = problemId
       ? (await api.problems.uploadImage({ id: problemId, ...source })).body
-      : await api.account.uploadImage(source);
+      : (await api.account.uploadImage(source)).body;
     insertAtCursor(`![${alt}](${url})`);
   }
 

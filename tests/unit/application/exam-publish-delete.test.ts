@@ -86,6 +86,7 @@ vi.mock("@nojv/db", async (importOriginal) => {
 import {
   configureDomainOrchestration,
   examDomain,
+  ConflictError,
   ForbiddenError,
   ValidationError,
 } from "@nojv/application";
@@ -303,7 +304,7 @@ describe("deleteExamDraft", () => {
   it("rejects deleting a non-draft exam", async () => {
     examFindById.mockResolvedValue(publishableExam({ status: "published" }));
 
-    await expect(deleteExamDraft(fakeActor, "exam_1")).rejects.toBeInstanceOf(ValidationError);
+    await expect(deleteExamDraft(fakeActor, "exam_1")).rejects.toBeInstanceOf(ConflictError);
     expect(examDelete).not.toHaveBeenCalled();
   });
 

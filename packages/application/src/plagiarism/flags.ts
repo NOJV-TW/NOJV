@@ -8,11 +8,12 @@ import {
   type PlagiarismPairFlagRow,
 } from "@nojv/db";
 
+import { canManageContest } from "../contest/permissions";
 import type { ActorContext } from "../shared/actor-context";
 import { lockWritableContextCourse } from "../shared/course-writable";
 import { ForbiddenError, NotFoundError, ValidationError } from "../shared/errors";
 import { isCourseStaff } from "../shared/permissions";
-import { plagiarismGradedContext } from "./types";
+import { plagiarismGradedContext, type PlagiarismTarget } from "./types";
 
 export type { PlagiarismContext };
 
@@ -47,8 +48,18 @@ async function canManagePlagiarismFlag(
     }
     case "contest": {
       const contest = await contestRepo.findById(contextId);
-      return contest?.createdByUserId === actor.userId;
+      return contest != null && canManageContest(actor.userId, contest, actor.platformRole);
     }
+  }
+}
+
+export async function assertCanManagePlagiarismTarget(
+  actor: ActorContext,
+  target: PlagiarismTarget,
+  denialMessage: string,
+): Promise<void> {
+  if (!(await canManagePlagiarismFlag(actor, target.type, target.id))) {
+    throw new ForbiddenError(denialMessage);
   }
 }
 

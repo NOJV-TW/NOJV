@@ -1,7 +1,6 @@
 <script lang="ts">
-  import { onMount } from "svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { diffMs, fmtCountdown, serverNow } from "#lib/utils/datetime.js";
+  import { diffMs, fmtCountdown, serverClock } from "#lib/utils/datetime.js";
 
   interface Props {
     iso: string;
@@ -10,13 +9,7 @@
 
   let { iso, isCompact = false }: Props = $props();
 
-  let now = $state(serverNow());
-  onMount(() => {
-    const id = setInterval(() => {
-      now = serverNow();
-    }, 1000);
-    return () => clearInterval(id);
-  });
+  const now = $derived(serverClock());
 
   const remainingMs = $derived(diffMs(iso, new Date(now)));
   const c = $derived(fmtCountdown(remainingMs));

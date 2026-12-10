@@ -46,7 +46,7 @@ vi.mock("#lib/services/submission-tracker.js", () => ({
     return () => controller.abort();
   },
 }));
-vi.mock("#lib/stores/sse.js", () => ({ watchSubmissionVerdict: () => () => undefined }));
+vi.mock("#lib/stores/sse.js", () => ({}));
 vi.mock("#lib/components/primitives/ui/EmptyState.svelte", async () => ({
   default: (await import("../../fixtures/web/empty-component.svelte")).default,
 }));

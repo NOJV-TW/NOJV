@@ -418,3 +418,93 @@ describe("changing the security mailbox", () => {
     } as unknown as Awaited<ReturnType<typeof getSecurityFactorState>>);
   });
 });
+
+describe("account changes while a security factor is locked", () => {
+  async function settingsEvent(action: string, fields: Record<string, string>) {
+    const headers = new Headers({ cookie: sessionCookie, origin: "https://nojv.test" });
+    const session = await getAuth().api.getSession({ headers });
+    const body = new FormData();
+    for (const [name, value] of Object.entries(fields)) body.set(name, value);
+    vi.mocked(requireAuth).mockReturnValue({
+      userId,
+    } as unknown as ReturnType<typeof requireAuth>);
+    return {
+      cookies: { set: vi.fn(), delete: vi.fn() },
+      locals: { user: session!.user, sessionUser: session!.user, session: session!.session },
+      url: new URL("https://nojv.test/settings"),
+      request: new Request(`https://nojv.test/settings?/${action}`, {
+        method: "POST",
+        headers,
+        body,
+      }),
+    } as unknown as Parameters<typeof load>[0];
+  }
+
+  function lockWithFactor() {
+    vi.mocked(getSecurityFactorState).mockResolvedValue({
+      hasSecurityFactor: true,
+    } as unknown as Awaited<ReturnType<typeof getSecurityFactorState>>);
+    vi.mocked(areSecuritySettingsUnlocked).mockResolvedValue(false);
+  }
+
+  function restoreFactorless() {
+    vi.mocked(getSecurityFactorState).mockResolvedValue({
+      hasSecurityFactor: false,
+    } as unknown as Awaited<ReturnType<typeof getSecurityFactorState>>);
+  }
+
+  it("refuses linking a provider through the settings action and the Auth API", async () => {
+    lockWithFactor();
+    const event = await settingsEvent("link", { provider: "github" });
+    await expect(actions.link(event)).resolves.toMatchObject({
+      status: 403,
+      data: { error: "securityLocked" },
+    });
+    await expect(
+      getAuth().api.linkSocialAccount({
+        body: { provider: "github", callbackURL: "/settings" },
+        headers: new Headers({ cookie: sessionCookie, origin: "https://nojv.test" }),
+      }),
+    ).rejects.toMatchObject({ status: "FORBIDDEN" });
+    restoreFactorless();
+  });
+
+  it("refuses unlinking a provider", async () => {
+    const context = await getAuth().$context;
+    const before = await context.internalAdapter.findAccounts(userId);
+    lockWithFactor();
+    const event = await settingsEvent("unlink", {
+      provider: "github",
+      accountId: "linked-github",
+    });
+    await expect(actions.unlink(event)).resolves.toMatchObject({
+      status: 403,
+      data: { error: "securityLocked" },
+    });
+    expect(await context.internalAdapter.findAccounts(userId)).toEqual(before);
+    restoreFactorless();
+  });
+
+  it("refuses deleting the account until settings are unlocked", async () => {
+    vi.mocked(userDomain.deleteUser).mockClear();
+    lockWithFactor();
+    const event = await settingsEvent("deleteAccount", { confirmation: "link@example.com" });
+    await expect(actions.deleteAccount(event)).resolves.toMatchObject({
+      status: 403,
+      data: { error: "securityLocked" },
+    });
+    expect(userDomain.deleteUser).not.toHaveBeenCalled();
+
+    vi.mocked(areSecuritySettingsUnlocked).mockResolvedValue(true);
+    vi.mocked(userDomain.deleteUser).mockResolvedValue({
+      mode: "hard",
+      name: "Account link test",
+    });
+    const outcome = await actions
+      .deleteAccount(await settingsEvent("deleteAccount", { confirmation: "link@example.com" }))
+      .catch((error: unknown) => error);
+    expect(isRedirect(outcome)).toBe(true);
+    expect(userDomain.deleteUser).toHaveBeenCalledWith(false, userId);
+    restoreFactorless();
+  });
+});

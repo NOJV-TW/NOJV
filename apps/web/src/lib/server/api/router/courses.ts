@@ -126,12 +126,15 @@ export const courses = {
   announcements: c.announcements.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
     const { course } = await loadCourseAccess(actor, input.courseId);
-    const items = await courseDomain.listRecentAnnouncementsForCourse(
+    const limit = input.limit ?? 50;
+    const rows = await courseDomain.listRecentAnnouncementsForCourse(
       course.id,
-      input.limit ?? 50,
+      limit + 1,
       actor,
+      input.cursor,
     );
-    return { items, nextCursor: null };
+    const items = rows.slice(0, limit);
+    return { items, nextCursor: rows.length > limit ? (items.at(-1)?.id ?? null) : null };
   }),
   createAnnouncement: c.createAnnouncement.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);

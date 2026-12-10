@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { copyCourseSchema, courseCreateSchema } from "../../schemas/course";
 import { problemStatusSchema, problemVisibilitySchema } from "../../types";
-import { cli, isoDate, limitParam, page } from "../base";
+import { cli, cursorParam, isoDate, limitParam, page } from "../base";
 
 const tags = ["Courses"];
 const courseRole = z.enum(["teacher", "ta", "student"]);
@@ -269,7 +269,7 @@ export const courses = {
       tags,
       summary: "Current course announcements",
     })
-    .input(courseIdParam.extend({ limit: limitParam }))
+    .input(courseIdParam.extend({ limit: limitParam, cursor: cursorParam }))
     .output(page(announcementSchema)),
   createAnnouncement: cli
     .route({

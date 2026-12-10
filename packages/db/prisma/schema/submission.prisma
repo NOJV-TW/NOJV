@@ -75,6 +75,7 @@ model Submission {
   @@index([examId, createdAt(sort: Desc), id(sort: Desc)])
   @@index([status, updatedAt])
   @@index([problemId, sampleOnly, userId, status])
+  @@index([problemId, userId, status], where: { sampleOnly: false, isReferenceSolution: false })
   @@index([createdAt])
   @@index([problemId, isReferenceSolution, createdAt])
 }

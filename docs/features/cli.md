@@ -69,7 +69,7 @@ Not in the CLI, each for the reason recorded in UI-25: taking an exam, taking pa
 - Given an unknown, revoked or expired credential, or a disabled owner, then 401 with `WWW-Authenticate: Bearer`. Bearer attempts are limited per IP before the credential lookup.
 - Given an admin's credential, then the request acts with teacher permissions; admin mode is never available through a credential.
 - Given an anonymous device-flow request, then a valid `X-NOJV-Client` header satisfies the CSRF custom-header requirement in place of `X-Requested-With: fetch`; a foreign `Origin` is still refused.
-- Errors are `application/problem+json` with `type`, `title`, `status`, `detail` and a stable `code`; validation errors are 400 `invalid_request` with `issues`; a 429 carries `Retry-After`.
+- Errors are `application/problem+json` with `type`, `title`, `status`, `detail` and a stable `code`; validation errors are 400 `invalid_request` with `issues`; a 429 carries `Retry-After`; deleting a resource that is no longer a draft is 409; a known path called with an unsupported method is 405 `method_not_allowed` with `Allow`. Contract responses carry `Cache-Control: private, no-store`.
 - Contract reads and device-flow calls share the 300 per minute API limit; writes share the 10 per minute write limit, keyed by user.
 - Given a successful credential request, then the credential's last use, IP and client string are recorded for the account page.
 

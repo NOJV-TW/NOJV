@@ -32,7 +32,7 @@
     assessmentSubTabHref,
     parseAssessmentSubTab,
   } from "#lib/components/features/coursework/assessment-tab-state.js";
-  import { fmtCountdown, fmtDate, serverNow } from "#lib/utils/datetime.js";
+  import { fmtCountdown, fmtDate, serverClock } from "#lib/utils/datetime.js";
   import type { ActionData, PageData } from "./$types";
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -42,13 +42,7 @@
   const hasActiveSession = $derived(data.hasActiveSession ?? false);
   const isManager = $derived(data.isManager);
 
-  let nowMs = $state(serverNow());
-  $effect(() => {
-    const id = setInterval(() => {
-      nowMs = serverNow();
-    }, 1000);
-    return () => clearInterval(id);
-  });
+  const nowMs = $derived(serverClock());
 
   const startsAtMs = $derived(new Date(detail.startsAt).getTime());
   const endsAtMs = $derived(new Date(detail.endsAt).getTime());

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { readThemeColors } from "#lib/utils/theme-colors.js";
   import {
     AlertTriangle,
     BarChart3,
@@ -28,37 +29,7 @@
 
   let { data }: { data: PageData } = $props();
 
-  const DEFAULT_THEME_COLORS = {
-    chart1: "#1d8c9c",
-    chart2: "#4d6f8f",
-    chart3: "#2f9d6b",
-    success: "#2f9d6b",
-    mutedFg: "#6b7280",
-  };
-  let themeColors = $state({ ...DEFAULT_THEME_COLORS });
-
-  function resolveThemeColors() {
-    if (typeof window === "undefined") return;
-    const cs = getComputedStyle(document.documentElement);
-    const read = (n: string, fallback: string) => cs.getPropertyValue(n).trim() || fallback;
-    themeColors = {
-      chart1: read("--chart-1", DEFAULT_THEME_COLORS.chart1),
-      chart2: read("--chart-2", DEFAULT_THEME_COLORS.chart2),
-      chart3: read("--chart-3", DEFAULT_THEME_COLORS.chart3),
-      success: read("--success", DEFAULT_THEME_COLORS.success),
-      mutedFg: read("--muted-foreground", DEFAULT_THEME_COLORS.mutedFg),
-    };
-  }
-
-  $effect(() => {
-    resolveThemeColors();
-    const observer = new MutationObserver(resolveThemeColors);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
-    });
-    return () => observer.disconnect();
-  });
+  const themeColors = $derived(readThemeColors());
 
   const roleOption: EChartsOption = $derived.by(() => ({
     grid: { left: 32, right: 16, top: 20, bottom: 28 },

@@ -10,7 +10,7 @@ vi.mock("#lib/server/shared/rate-limiter.js", () => ({
   apiRateLimiter: { consume: apiConsume },
   writeApiRateLimiter: { consume: vi.fn() },
   registryTokenRateLimiter: { consume: vi.fn() },
-  remoteAssetFetchRateLimiter: { consume: fetchConsume },
+  remoteAssetFetchRateLimiter: { consume: fetchConsume, duration: 60 },
 }));
 
 vi.mock("#lib/server/remote-image.js", () => ({
@@ -90,7 +90,9 @@ describe("remote image proxy route", () => {
 
   it("bounds relay requests per viewer", async () => {
     fetchConsume.mockResolvedValue("limited");
-    expect(await GET(event())).toMatchObject({ status: 429 });
+    const response = await GET(event());
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("60");
     expect(fetchRemoteImage).not.toHaveBeenCalled();
   });
 

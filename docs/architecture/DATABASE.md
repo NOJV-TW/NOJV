@@ -10,7 +10,7 @@ type, enum value, relation and index is in the generated
 
 - `packages/db/prisma/schema/*.prisma` — schema (`auth`, `clarification`, `contest`, `course`, `exam-credential`, `notification`, `ops`, `plagiarism`, `problem`, `submission`, `uploaded-image`; `config.prisma` holds generator/datasource)
 - `packages/db/prisma/migrations/` — applied migrations; CHECK constraints and partial indexes live here
-- `packages/db/src/repositories/` — domain data-access surface (DAT-01); `src/index.ts` also exports `runTransaction`, `Prisma` and the `prismaAdapterClient` escape hatch for better-auth and narrow ownership/transaction code
+- `packages/db/src/repositories/` — domain data-access surface (DAT-01); `src/index.ts` also exports `runTransaction`, `Prisma` and the `prismaAdapterClient` escape hatch, limited to the users listed in DAT-01
 - `packages/db/prisma/seed.ts`, `prisma/seeds/` — development seed
 - `scripts/check-migrations.mjs` (`pnpm lint:migrations`) — migration naming and expand/contract guard
 - `scripts/generate-schema-docs.mjs` — generates `DATABASE.generated.md`

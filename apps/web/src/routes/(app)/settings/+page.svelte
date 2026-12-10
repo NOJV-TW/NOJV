@@ -40,7 +40,7 @@
   let totpOpen = $state(false);
   let passkeyOpen = $state(false);
   let unlockOpen = $state(untrack(() => data.setupAutoOpen));
-  let pendingSecurityMethod = $state<"totp" | "passkey" | "email" | null>(null);
+  let pendingSecurityMethod = $state<"totp" | "passkey" | "email" | "delete" | null>(null);
 
   let securityEmailOpen = $state(false);
   let securityEmailValue = $state("");
@@ -111,6 +111,7 @@
     if (pendingSecurityMethod === "totp") totpOpen = true;
     else if (pendingSecurityMethod === "passkey") passkeyOpen = true;
     else if (pendingSecurityMethod === "email") securityEmailOpen = true;
+    else if (pendingSecurityMethod === "delete") openDeleteDialog();
     pendingSecurityMethod = null;
   }
 
@@ -132,6 +133,11 @@
       return async ({ result, update }) => {
         oauthBusy = false;
         if (result.type === "failure") {
+          if (result.data?.error === "securityLocked") {
+            pendingSecurityMethod = null;
+            unlockOpen = true;
+            return;
+          }
           oauthError = mapOAuthError((result.data?.error as string) ?? "");
           return;
         }
@@ -175,6 +181,11 @@
   );
 
   function openDeleteDialog() {
+    if (data.hasSecurityFactor && !data.securitySettingsUnlocked) {
+      pendingSecurityMethod = "delete";
+      unlockOpen = true;
+      return;
+    }
     deleteConfirmation = "";
     deleteError = "";
     deleteOpen = true;
@@ -186,6 +197,12 @@
     return async ({ result, update }) => {
       deleteBusy = false;
       if (result.type === "failure") {
+        if (result.data?.error === "securityLocked") {
+          deleteOpen = false;
+          pendingSecurityMethod = "delete";
+          unlockOpen = true;
+          return;
+        }
         deleteError = mapDeleteError((result.data?.error as string) ?? "");
         return;
       }

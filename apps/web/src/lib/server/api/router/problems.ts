@@ -15,7 +15,6 @@ import {
 } from "#lib/server/advanced-image-config.js";
 import { requireApiAuth } from "#lib/server/auth.js";
 import { buildScaffoldZip, scaffoldZipFilename } from "#lib/server/advanced-scaffold/index.js";
-import { loadAssignmentAccess } from "#lib/server/course-access.js";
 import { resolveImageUpload } from "#lib/server/image-upload.js";
 import { bundleFileName, readBundleUpload } from "#lib/server/problem-bundle.js";
 import { getClientIp } from "#lib/server/shared/client-ip.js";
@@ -97,7 +96,7 @@ export const problems = {
       throw new ValidationError("Give at most one of assignmentId or contestId.");
     }
     if (input.assignmentId) {
-      const { assignment, course, isManager } = await loadAssignmentAccess(
+      const { assignment, course, isManager } = await assignmentDomain.getAssignmentAccess(
         actor,
         input.assignmentId,
       );
@@ -170,13 +169,6 @@ export const problems = {
   delete: p.delete.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
     await problemDomain.assertProblemEditAccess(actor, input.id);
-    const problem = await problemDomain.getProblemRowById(input.id);
-    if (!problem) throw new NotFoundError("Problem not found.");
-    if (problem.status !== "draft") {
-      throw new ForbiddenError("Only draft problems can be deleted.", {
-        code: "problem_not_draft",
-      });
-    }
     await problemDomain.deleteProblemRecord(actor, input.id);
   }),
   bookmark: p.bookmark.handler(async ({ context, input }) => {

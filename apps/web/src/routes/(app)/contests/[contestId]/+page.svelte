@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { enhance } from "$app/forms";
@@ -32,7 +31,7 @@
     problemLetter,
   } from "#lib/components/features/contest/format.js";
   import { contestScoringLabel } from "#lib/utils/contest-scoring.js";
-  import { fmtDate, serverNow } from "#lib/utils/datetime.js";
+  import { fmtDate, serverClock } from "#lib/utils/datetime.js";
 
   let { data } = $props();
   let contest = $derived(data.contest);
@@ -50,13 +49,7 @@
 
   let joining = $state(false);
 
-  let now = $state(new Date(serverNow()));
-  onMount(() => {
-    const id = setInterval(() => {
-      now = new Date(serverNow());
-    }, 1000);
-    return () => clearInterval(id);
-  });
+  const now = $derived(new Date(serverClock()));
 
   const status = $derived(contestStatusFor(contest.startsAt, contest.endsAt, now));
   const isLive = $derived(status === "live");
