@@ -7,6 +7,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import MonacoScriptEditor from "#lib/components/primitives/ui/MonacoScriptEditor.svelte";
   import UploadDropZone from "#lib/components/features/problem/admin/UploadDropZone.svelte";
+  import { api } from "#lib/services/api.js";
   import { toasts } from "#lib/stores/toast.js";
   import { submitFormAction } from "#lib/utils/actions.js";
   import {
@@ -111,19 +112,11 @@
   async function uploadScript(kind: "checker" | "interactor", file: File) {
     const inferred = languageFromName(file.name.toLowerCase());
     const language = inferred ?? (kind === "checker" ? checkerLanguage : interactorLanguage);
-    const form = new FormData();
-    form.set("file", file);
-    form.set("language", language);
-    const res = await fetch(`/api/problems/${problem.id}/${kind}`, {
-      method: "POST",
-      headers: { "X-Requested-With": "fetch" },
-      body: form,
-    });
-    if (!res.ok) {
-      const data = (await res.json().catch(() => null)) as { message?: string } | null;
-      throw new Error(data?.message ?? m.bundle_uploadFailed());
-    }
     const text = await file.text();
+    const script = { id: problem.id, language, content: text };
+    await (kind === "checker"
+      ? api.problems.setChecker(script)
+      : api.problems.setInteractor(script));
     if (kind === "checker") {
       checkerScript = text;
       checkerLanguage = language;

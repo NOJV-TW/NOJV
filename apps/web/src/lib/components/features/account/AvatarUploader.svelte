@@ -3,7 +3,7 @@
   import { refreshAll } from "$app/navigation";
   import { m } from "#lib/paraglide/messages.js";
   import { toasts } from "#lib/stores/toast.js";
-  import { fetchWithCsrf } from "#lib/services/http.js";
+  import { api, ApiError, apiErrorMessage } from "#lib/services/api.js";
   import { avatarSrc } from "#lib/utils/avatar-src.js";
   import AvatarCropperDialog from "./AvatarCropperDialog.svelte";
 
@@ -41,11 +41,10 @@
     fileInput?.click();
   }
 
-  async function uploadErrorMessage(res: Response): Promise<string> {
-    if (res.status === 429) return m.account_avatar_uploadFailed();
-    const data = (await res.json().catch(() => null)) as { message?: unknown } | null;
-    if (typeof data?.message === "string" && data.message.length > 0) return data.message;
-    return m.account_avatar_uploadFailed();
+  function uploadErrorMessage(error: unknown): string {
+    if (error instanceof ApiError && error.status === 429)
+      return m.account_avatar_uploadFailed();
+    return apiErrorMessage(error, m.account_avatar_uploadFailed());
   }
 
   function onFileChange(e: Event) {
@@ -89,17 +88,15 @@
         toasts.error(m.account_avatar_invalidFormat());
         return;
       }
-      const fd = new FormData();
-      fd.append("file", blob, "avatar.webp");
-      const res = await fetchWithCsrf("/api/account/avatar", { method: "PUT", body: fd });
-      if (!res.ok) {
-        toasts.error(await uploadErrorMessage(res));
-        return;
-      }
+      await api.account.setAvatar({
+        file: new File([blob], "avatar.webp", { type: blob.type }),
+      });
       toasts.success(m.account_avatar_uploadSuccess());
       dialogOpen = false;
       img = null;
       await refreshAll();
+    } catch (error) {
+      toasts.error(uploadErrorMessage(error));
     } finally {
       busy = false;
     }
@@ -109,13 +106,11 @@
     if (busy) return;
     busy = true;
     try {
-      const res = await fetchWithCsrf("/api/account/avatar", { method: "DELETE" });
-      if (!res.ok) {
-        toasts.error(await uploadErrorMessage(res));
-        return;
-      }
+      await api.account.deleteAvatar();
       toasts.success(m.account_avatar_uploadSuccess());
       await refreshAll();
+    } catch (error) {
+      toasts.error(uploadErrorMessage(error));
     } finally {
       busy = false;
     }

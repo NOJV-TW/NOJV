@@ -5,7 +5,6 @@
   import * as Dialog from "#lib/components/primitives/ui/dialog/index.js";
   import FormField from "#lib/components/primitives/ui/FormField.svelte";
   import { Input } from "#lib/components/primitives/ui/input/index.js";
-  import { fetchWithCsrf } from "#lib/services/http.js";
   import { m } from "#lib/paraglide/messages.js";
 
   let open = $state(false);
@@ -21,8 +20,9 @@
     loading = true;
     error = "";
     try {
-      const response = await fetchWithCsrf("/api/auth/sign-in/exam-password", {
+      const response = await fetch("/api/auth/sign-in/exam-password", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ username, password }),
         signal: AbortSignal.timeout(15_000),
       });

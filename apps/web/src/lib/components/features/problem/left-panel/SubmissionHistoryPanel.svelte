@@ -11,7 +11,7 @@
   } from "@nojv/core";
   import { applySubmissionState } from "#lib/services/problem-submission.js";
   import {
-    submissionRead,
+    readSignal,
     watchRejudge,
     requestSubmissionRefresh,
   } from "#lib/services/submission-tracker.js";
@@ -20,7 +20,7 @@
   import { formatMemoryKb } from "#lib/utils/judge-output.js";
   import { formatVerdictLabel, verdictTone } from "#lib/utils/verdict-style.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { fetchWithCsrf } from "#lib/services/http.js";
+  import { api } from "#lib/services/api.js";
   import { flattenSourcesForDisplay } from "#lib/utils/submission-source-display.js";
   import CodeBlock from "#lib/components/primitives/ui/CodeBlock.svelte";
   import { Badge } from "#lib/components/primitives/ui/badge/index.js";
@@ -77,12 +77,10 @@
     loadingMore = true;
     loadMoreError = false;
     try {
-      const query = new URLSearchParams({ problemId, cursor });
-      for (const [key, value] of Object.entries(context)) query.set(`context[${key}]`, value);
-      const page = await submissionRead<{
-        items: ProblemSubmissionEntry[];
-        nextCursor: string | null;
-      }>(`/api/submissions?${query}`, historyAbort.signal);
+      const page = await api.submissions.list(
+        { problemId, cursor, context },
+        { signal: readSignal(historyAbort.signal) },
+      );
       if (historyAbort.signal.aborted) return;
       const known = new Set(submissions.map((entry) => entry.id));
       submissions = [...submissions, ...page.items.filter((entry) => !known.has(entry.id))];
@@ -124,23 +122,15 @@
     if (rejudgingId !== null) return;
     rejudgingId = submissionId;
     try {
-      const res = await fetchWithCsrf("/api/rejudges", {
-        method: "POST",
-        body: JSON.stringify({ submissionId }),
-      });
-      if (res.ok) {
-        const { workflowId } = (await res.json()) as { workflowId: string };
-        const index = submissions.findIndex((entry) => entry.id === submissionId);
-        if (index >= 0) {
-          const { result: _result, ...entry } = submissions[index]!;
-          submissions[index] = { ...entry, status: "queued" };
-        }
-        watchRejudge(workflowId, [submissionId], () => undefined);
-        requestSubmissionRefresh();
-        toasts.success(m.rejudge_toast_queuedSingle());
-      } else {
-        toasts.error(m.rejudge_toast_error());
+      const { workflowId } = (await api.rejudges.start({ submissionId })).body;
+      const index = submissions.findIndex((entry) => entry.id === submissionId);
+      if (index >= 0) {
+        const { result: _result, ...entry } = submissions[index]!;
+        submissions[index] = { ...entry, status: "queued" };
       }
+      watchRejudge(workflowId, [submissionId], () => undefined);
+      requestSubmissionRefresh();
+      toasts.success(m.rejudge_toast_queuedSingle());
     } catch {
       toasts.error(m.rejudge_toast_error());
     } finally {
@@ -157,10 +147,8 @@
     const controller = new AbortController();
     loadingSourceId = entryId;
 
-    submissionRead<{ files: { path: string; content: string }[] }>(
-      `/api/submissions/${entryId}/source`,
-      controller.signal,
-    )
+    api.submissions
+      .source({ id: entryId }, { signal: readSignal(controller.signal) })
       .then((data) => {
         if (cancelled) return;
         const currentIdx = submissions.findIndex((s) => s.id === entryId);
@@ -199,7 +187,8 @@
     const controller = new AbortController();
     loadingDetailId = entryId;
 
-    submissionRead<SubmissionOperation>(`/api/submissions/${entryId}`, controller.signal)
+    api.submissions
+      .get({ id: entryId }, { signal: readSignal(controller.signal) })
       .then((data) => {
         if (cancelled) return;
         const currentIdx = submissions.findIndex((s) => s.id === entryId);

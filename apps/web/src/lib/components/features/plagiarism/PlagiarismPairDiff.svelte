@@ -3,6 +3,7 @@
   import { onMount } from "svelte";
 
   import { m } from "#lib/paraglide/messages.js";
+  import { api } from "#lib/services/api.js";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import { cn } from "#lib/utils/css.js";
   import { flattenSourcesForDisplay } from "#lib/utils/submission-source-display.js";
@@ -89,30 +90,13 @@
     isLoading = true;
     actionError = null;
     try {
-      const res = await fetch("/api/plagiarism-flags", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Requested-With": "fetch",
-        },
-        body: JSON.stringify({
-          contextType: data.contextType,
-          contextId: data.contextId,
-          problemId: data.pair.problemId,
-          userAId: data.left.userId,
-          userBId: data.right.userId,
-        }),
+      const { body: flag } = await api.plagiarism.flag({
+        contextType: data.contextType,
+        contextId: data.contextId,
+        problemId: data.pair.problemId,
+        userAId: data.left.userId,
+        userBId: data.right.userId,
       });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { message?: string } | null;
-        throw new Error(body?.message ?? `HTTP ${res.status}`);
-      }
-      const flag = (await res.json()) as {
-        id: string;
-        flaggedBy: string;
-        flaggedAt: string;
-        note: string | null;
-      };
       if (!isCurrentPair(generation, pairKey)) return;
       localFlag = { value: flag };
     } catch (err) {
@@ -131,14 +115,7 @@
     isLoading = true;
     actionError = null;
     try {
-      const res = await fetch(`/api/plagiarism-flags/${encodeURIComponent(flagId)}`, {
-        method: "DELETE",
-        headers: { "X-Requested-With": "fetch" },
-      });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { message?: string } | null;
-        throw new Error(body?.message ?? `HTTP ${res.status}`);
-      }
+      await api.plagiarism.unflag({ id: flagId });
       if (!isCurrentPair(generation, pairKey)) return;
       localFlag = { value: null };
     } catch (err) {

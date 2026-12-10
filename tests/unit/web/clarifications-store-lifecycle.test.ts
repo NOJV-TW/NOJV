@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("$app/env", () => ({ browser: true }));
-vi.mock("#lib/services/http.js", () => ({ fetchWithCsrf: vi.fn() }));
 
 const snapshotItem = {
   id: "clarification-1",
@@ -22,6 +21,7 @@ const snapshotItem = {
 describe("clarifications store snapshot lifecycle", () => {
   beforeEach(() => {
     vi.resetModules();
+    vi.stubGlobal("location", { origin: "http://localhost" });
     vi.stubGlobal("localStorage", {
       getItem: vi.fn(() => null),
       setItem: vi.fn(),
@@ -46,12 +46,7 @@ describe("clarifications store snapshot lifecycle", () => {
       action: "created",
       payload: { ...snapshotItem, questionText: "new question" },
     });
-    resolveResponse(
-      new Response(JSON.stringify({ items: [snapshotItem] }), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      }),
-    );
+    resolveResponse(Response.json({ items: [snapshotItem] }));
     await initializing;
 
     expect(store.items).toHaveLength(1);
@@ -73,7 +68,7 @@ describe("clarifications store snapshot lifecycle", () => {
 
     const initializing = store.init(controller.signal);
     controller.abort();
-    resolveResponse(new Response(JSON.stringify({ items: [snapshotItem] }), { status: 200 }));
+    resolveResponse(Response.json({ items: [snapshotItem] }));
     await initializing;
 
     expect(store.items).toEqual([]);

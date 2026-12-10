@@ -2,15 +2,15 @@
   import * as Dialog from "#lib/components/primitives/ui/dialog/index.js";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { fetchWithCsrf } from "#lib/services/http.js";
+  import { api, ApiError, apiErrorMessage } from "#lib/services/api.js";
   import { toasts } from "#lib/stores/toast.js";
 
   interface Props {
     open: boolean;
-    endpoint: string;
+    target: { kind: "post" | "comment"; id: string | null };
   }
 
-  let { open = $bindable(false), endpoint }: Props = $props();
+  let { open = $bindable(false), target }: Props = $props();
 
   const uid = $props.id();
 
@@ -26,24 +26,17 @@
   });
 
   async function submit() {
-    if (submitting || reason.trim().length === 0) return;
+    const { kind, id } = target;
+    if (submitting || !id || reason.trim().length === 0) return;
     submitting = true;
     try {
-      const res = await fetchWithCsrf(endpoint, {
-        method: "POST",
-        body: JSON.stringify({ reason: reason.trim() }),
-      });
-      if (res.status === 201) {
-        toasts.success(m.posts_reportSuccess());
-        open = false;
-      } else if (res.status === 409) {
-        alreadyReported = true;
-      } else {
-        const body = await res.json().catch(() => null);
-        toasts.error(body?.message ?? m.posts_reportError());
-      }
-    } catch {
-      toasts.error(m.posts_reportError());
+      const report = { id, reason: reason.trim() };
+      await (kind === "post" ? api.posts.report(report) : api.posts.reportComment(report));
+      toasts.success(m.posts_reportSuccess());
+      open = false;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) alreadyReported = true;
+      else toasts.error(apiErrorMessage(error, m.posts_reportError()));
     } finally {
       submitting = false;
     }

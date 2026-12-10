@@ -7,6 +7,7 @@
   import TableSortButton from "#lib/components/primitives/ui/TableSortButton.svelte";
   import TableTextColumnFilter from "#lib/components/primitives/ui/TableTextColumnFilter.svelte";
   import { m } from "#lib/paraglide/messages.js";
+  import { api } from "#lib/services/api.js";
   import { formatDateTime } from "#lib/utils/datetime.js";
   import {
     ariaSort,
@@ -73,16 +74,9 @@
     deleting = true;
     const id = pendingDeleteId;
     try {
-      const res = await fetch(`/api/feedback/${id}`, {
-        method: "DELETE",
-        headers: { "X-Requested-With": "fetch" },
-      });
-      if (res.ok) {
-        toasts.success(m.feedback_staff_toastDeleted());
-        ondelete();
-      } else {
-        toasts.error(m.feedback_staff_toastError());
-      }
+      await api.feedback.delete({ id });
+      toasts.success(m.feedback_staff_toastDeleted());
+      ondelete();
     } catch {
       toasts.error(m.feedback_staff_toastError());
     } finally {

@@ -30,7 +30,7 @@ export interface ProblemSubmissionEntry {
   status: SubmissionOperationStatus;
   judgeGeneration: number;
   updatedAt: string;
-  result?: SubmissionResult;
+  result?: SubmissionResult | undefined;
   sourceCode?: string;
   submittedAt: string;
   context?: SubmissionContext["type"];

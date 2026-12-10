@@ -4,7 +4,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import ConfirmDialog from "#lib/components/primitives/ui/ConfirmDialog.svelte";
   import MarkdownRenderer from "#lib/components/primitives/layout/MarkdownRenderer.svelte";
-  import { fetchWithCsrf } from "#lib/services/http.js";
+  import { api, apiErrorMessage } from "#lib/services/api.js";
   import { toasts } from "#lib/stores/toast.js";
   import { formatDate } from "#lib/utils/datetime.js";
   import CommentSection from "./CommentSection.svelte";
@@ -41,13 +41,8 @@
   async function load(id: string) {
     loading = true;
     try {
-      const res = await fetch(`/api/posts/${id}`);
-      if (res.ok) {
-        post = (await res.json()) as PostDetail;
-        loadFailed = false;
-      } else {
-        loadFailed = true;
-      }
+      post = await api.posts.get({ id });
+      loadFailed = false;
     } catch {
       loadFailed = true;
     } finally {
@@ -61,19 +56,9 @@
     const value = target.viewerVote === direction ? 0 : direction;
     voting = true;
     try {
-      const res = await fetchWithCsrf(`/api/posts/${target.id}/vote`, {
-        method: "PUT",
-        body: JSON.stringify({ value }),
-      });
-      if (res.ok) {
-        const result: { voteScore: number; viewerVote: number } = await res.json();
-        post = { ...target, ...result };
-      } else {
-        const body = await res.json().catch(() => null);
-        toasts.error(body?.message ?? m.posts_voteError());
-      }
-    } catch {
-      toasts.error(m.posts_voteError());
+      post = { ...target, ...(await api.posts.vote({ id: target.id, value })) };
+    } catch (error) {
+      toasts.error(apiErrorMessage(error, m.posts_voteError()));
     } finally {
       voting = false;
     }
@@ -83,14 +68,10 @@
     if (deleting || post === null) return;
     deleting = true;
     try {
-      const res = await fetchWithCsrf(`/api/posts/${post.id}`, { method: "DELETE" });
-      if (res.ok) {
-        toasts.success(m.posts_deletedToast());
-        confirmDeleteOpen = false;
-        onDeleted();
-      } else {
-        toasts.error(m.posts_deleteError());
-      }
+      await api.posts.delete({ id: post.id });
+      toasts.success(m.posts_deletedToast());
+      confirmDeleteOpen = false;
+      onDeleted();
     } catch {
       toasts.error(m.posts_deleteError());
     } finally {
@@ -195,7 +176,7 @@
 
   <CommentSection postId={post.id} {type} {viewerId} {isAdmin} />
 
-  <ReportDialog bind:open={reportOpen} endpoint="/api/posts/{post.id}/reports" />
+  <ReportDialog bind:open={reportOpen} target={{ kind: "post", id: post.id }} />
 
   <ConfirmDialog
     open={confirmDeleteOpen}

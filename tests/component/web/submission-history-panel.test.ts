@@ -22,7 +22,6 @@ vi.mock("#lib/components/features/submission/SubtaskResultTree.svelte", async ()
 vi.mock("#lib/components/features/submission/CaseResultGrid.svelte", async () => ({
   default: (await import("../../fixtures/web/empty-component.svelte")).default,
 }));
-vi.mock("#lib/services/http.js", () => ({ fetchWithCsrf: vi.fn() }));
 vi.mock("#lib/stores/toast.js", () => ({ toasts: { error: vi.fn(), success: vi.fn() } }));
 
 describe("SubmissionHistoryPanel", () => {
@@ -129,19 +128,17 @@ describe("SubmissionHistoryPanel", () => {
         feedback: "Accepted",
       },
     }));
-    const fetchMock = vi.fn(async (url: string) => {
-      const query = new URL(url, "https://example.test").searchParams;
+    const fetchMock = vi.fn(async (request: Request) => {
+      const query = new URL(request.url).searchParams;
       expect(query.get("problemId")).toBe("problem_a");
       expect(query.get("context[type]")).toBe("exam");
       expect(query.get("context[examId]")).toBe("exam_1");
       const offset = entries.findIndex((entry) => entry.id === query.get("cursor")) + 1;
       const items = entries.slice(offset, offset + 50);
-      return new Response(
-        JSON.stringify({
-          items,
-          nextCursor: offset + 50 < entries.length ? items.at(-1)!.id : null,
-        }),
-      );
+      return Response.json({
+        items,
+        nextCursor: offset + 50 < entries.length ? items.at(-1)!.id : null,
+      });
     });
     fetchMock.mockRejectedValueOnce(new Error("Offline"));
     vi.stubGlobal("fetch", fetchMock);
@@ -194,17 +191,15 @@ describe("SubmissionHistoryPanel", () => {
       result: { ...summary, memoryKb: 26316, caseResults: [] },
     };
     const fetchMock = vi.fn().mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          submissionId: entry.id,
-          problemId: "a",
-          problemTitle: "A",
-          judgeGeneration: entry.judgeGeneration,
-          updatedAt: entry.updatedAt,
-          result: entry.result,
-          status: "wrong_answer",
-        }),
-      ),
+      Response.json({
+        submissionId: entry.id,
+        problemId: "a",
+        problemTitle: "A",
+        judgeGeneration: entry.judgeGeneration,
+        updatedAt: entry.updatedAt,
+        result: entry.result,
+        status: "wrong_answer",
+      }),
     );
     vi.stubGlobal("fetch", fetchMock);
     target = document.createElement("div");

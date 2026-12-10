@@ -1,9 +1,10 @@
 import { untrack } from "svelte";
 import { isSubmissionPending } from "@nojv/core";
+import { api } from "./api";
 import {
   isNewerSubmission,
   onSubmissionRefresh,
-  submissionRead,
+  readSignal,
   watchSubmissionStates,
 } from "./submission-tracker";
 
@@ -14,15 +15,7 @@ interface HistoryRow {
   updatedAt?: string;
 }
 
-export interface SubmissionHistoryPage<T> {
-  items: T[];
-  page: number;
-  pageSize: number;
-  totalCount: number;
-  totalPages: number;
-  snapshot: string;
-  newCount: number;
-}
+type HistoryQuery = Parameters<typeof api.submissions.history>[0];
 
 export function createSubmissionHistory<T extends HistoryRow>(
   baseQuery: () => string,
@@ -95,16 +88,17 @@ export function createSubmissionHistory<T extends HistoryRow>(
       const request = new AbortController();
       inFlight = request;
       const version = ++requestVersion;
-      const query = new URLSearchParams(base);
-      query.set("page", String(page));
-      if (snapshot) query.set("snapshot", snapshot);
       loading = true;
       try {
         const signals = [controller.signal, request.signal];
         if (signal) signals.push(signal);
-        const result = await submissionRead<SubmissionHistoryPage<T>>(
-          `/api/submissions/history?${query}`,
-          AbortSignal.any(signals),
+        const result = await api.submissions.history(
+          {
+            ...(Object.fromEntries(new URLSearchParams(base)) as HistoryQuery),
+            page,
+            ...(snapshot ? { snapshot } : {}),
+          },
+          { signal: readSignal(AbortSignal.any(signals)) },
         );
         if (isDisposed() || request.signal.aborted || version !== requestVersion) return;
         if (background && initialized) {
@@ -118,7 +112,7 @@ export function createSubmissionHistory<T extends HistoryRow>(
           await load(signal);
           return;
         }
-        items = result.items;
+        items = result.items as T[];
         initialized = true;
         observeItems();
         snapshot = result.snapshot;

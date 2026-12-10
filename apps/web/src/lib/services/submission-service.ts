@@ -1,20 +1,22 @@
 import {
   MAX_SUBMISSION_BODY_BYTES,
   submissionDraftSchema,
-  submissionDispatchResponseSchema,
-  submissionOperationSchema,
+  type SubmissionOperation,
   type Language,
   type SubmissionContext,
   type SubmissionResult,
   type SubmissionRunCase,
 } from "@nojv/core";
+import type { z } from "zod";
 
-import { fetchWithCsrf } from "#lib/services/http.js";
+import { api, ApiError } from "#lib/services/api.js";
 import {
-  submissionRead,
+  readSignal,
   waitForSubmission,
   submissionSessionSignal,
 } from "#lib/services/submission-tracker.js";
+
+type SubmissionDispatch = Awaited<ReturnType<typeof api.submissions.create>>["body"];
 
 export interface SubmissionWorkspaceFile {
   path: string;
@@ -46,8 +48,8 @@ export interface SubmissionRequest {
 export interface ExecuteSubmissionOptions {
   signal?: AbortSignal;
   timeoutMs?: number;
-  onDispatched?: (dispatch: ReturnType<typeof submissionDispatchResponseSchema.parse>) => void;
-  onOperationUpdate?: (operation: ReturnType<typeof submissionOperationSchema.parse>) => void;
+  onDispatched?: (dispatch: SubmissionDispatch) => void;
+  onOperationUpdate?: (operation: SubmissionOperation) => void;
 }
 
 const DEFAULT_TIMEOUT_MS = 600_000;
@@ -58,8 +60,10 @@ export async function waitForPendingSubmissions() {
   await Promise.allSettled(pendingPosts);
 }
 
-export function buildSubmissionBody(request: SubmissionRequest): Record<string, unknown> {
-  const commonFields: Record<string, unknown> = {
+type SubmissionBody = z.input<typeof submissionDraftSchema>;
+
+export function buildSubmissionBody(request: SubmissionRequest): SubmissionBody {
+  const commonFields: SubmissionBody = {
     context: request.context,
     language: request.language,
     problemId: request.problemId,
@@ -104,32 +108,23 @@ export function submissionRequestValidationError(
 }
 
 async function postSubmission(
-  body: Record<string, unknown>,
+  body: SubmissionBody,
   signal?: AbortSignal,
-): Promise<ReturnType<typeof submissionDispatchResponseSchema.parse> | null> {
-  const postInit: RequestInit = {
-    body: JSON.stringify(body),
-    method: "POST",
-  };
-  if (signal) postInit.signal = signal;
-
-  let response: Response;
+): Promise<SubmissionDispatch | null> {
   try {
-    response = await fetchWithCsrf("/api/submissions", postInit);
+    return (await api.submissions.create(body, signal ? { signal } : {})).body;
   } catch (err) {
+    if (err instanceof ApiError) {
+      const { retryAfterSec } = err.problem;
+      throw new SubmissionRequestError(
+        err.problem.detail ?? "Submission failed.",
+        err.code,
+        typeof retryAfterSec === "number" ? retryAfterSec : null,
+      );
+    }
     if (signal?.aborted) return null;
     throw err;
   }
-
-  if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
-    const message = typeof body?.message === "string" ? body.message : "Submission failed.";
-    const code = typeof body?.code === "string" ? body.code : null;
-    const retryAfterSec = typeof body?.retryAfterSec === "number" ? body.retryAfterSec : null;
-    throw new SubmissionRequestError(message, code, retryAfterSec);
-  }
-
-  return submissionDispatchResponseSchema.parse(await response.json());
 }
 
 export async function executeSubmission(
@@ -167,8 +162,9 @@ export async function executeSubmission(
     const operation = await waitForSubmission(dispatch.submissionId, signal);
     options.onOperationUpdate?.(operation);
     try {
-      const detail = submissionOperationSchema.parse(
-        await submissionRead(dispatch.pollUrl, signal),
+      const detail = await api.submissions.get(
+        { id: dispatch.submissionId },
+        { signal: readSignal(signal) },
       );
       if (
         detail.judgeGeneration === operation.judgeGeneration &&

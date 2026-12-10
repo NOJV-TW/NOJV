@@ -2,7 +2,7 @@
   import { Eye, ImagePlus, Link, Pencil } from "@lucide/svelte";
   import { m } from "#lib/paraglide/messages.js";
   import MarkdownRenderer from "#lib/components/primitives/layout/MarkdownRenderer.svelte";
-  import { readImageUploadUrl } from "#lib/utils/image-upload-response.js";
+  import { api, apiErrorMessage } from "#lib/services/api.js";
 
   let {
     problemId,
@@ -27,17 +27,10 @@
   let showUrlImport = $state(false);
   let remoteUrl = $state("");
 
-  const uploadUrl = $derived(
-    problemId ? `/api/problems/${problemId}/images` : `/api/uploads/image`,
-  );
-
-  async function uploadImage(form: FormData, alt: string) {
-    const res = await fetch(uploadUrl, {
-      method: "POST",
-      headers: { "X-Requested-With": "fetch" },
-      body: form,
-    });
-    const url = await readImageUploadUrl(res, m.imageUpload_failed());
+  async function uploadImage(source: { image: File } | { url: string }, alt: string) {
+    const { url } = problemId
+      ? (await api.problems.uploadImage({ id: problemId, ...source })).body
+      : await api.account.uploadImage(source);
     insertAtCursor(`![${alt}](${url})`);
   }
 
@@ -49,14 +42,9 @@
     isUploading = true;
     uploadError = null;
     try {
-      for (const file of images) {
-        const form = new FormData();
-        form.append("image", file);
-
-        await uploadImage(form, file.name);
-      }
+      for (const image of images) await uploadImage({ image }, image.name);
     } catch (error) {
-      uploadError = error instanceof Error ? error.message : m.imageUpload_failed();
+      uploadError = apiErrorMessage(error, m.imageUpload_failed());
     } finally {
       isUploading = false;
     }
@@ -67,13 +55,11 @@
     isUploading = true;
     uploadError = null;
     try {
-      const form = new FormData();
-      form.append("url", remoteUrl.trim());
-      await uploadImage(form, "");
+      await uploadImage({ url: remoteUrl.trim() }, "");
       remoteUrl = "";
       showUrlImport = false;
     } catch (error) {
-      uploadError = error instanceof Error ? error.message : m.imageUpload_failed();
+      uploadError = apiErrorMessage(error, m.imageUpload_failed());
     } finally {
       isUploading = false;
     }

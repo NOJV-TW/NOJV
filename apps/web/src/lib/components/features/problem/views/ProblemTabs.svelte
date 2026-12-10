@@ -6,7 +6,7 @@
   import { ChevronDown, Plus } from "@lucide/svelte";
   import ConfirmDialog from "#lib/components/primitives/ui/ConfirmDialog.svelte";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
-  import { fetchWithCsrf } from "#lib/services/http.js";
+  import { api, apiErrorMessage } from "#lib/services/api.js";
   import { toasts } from "#lib/stores/toast.js";
   import { problemTabHref } from "./problem-tab-href";
   import type { problemDomain } from "@nojv/application";
@@ -60,18 +60,10 @@
     creating = true;
     showCreateMenu = false;
     try {
-      const res = await fetchWithCsrf("/api/problems", {
-        method: "POST",
-        body: JSON.stringify({ mode }),
-      });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { message?: string } | null;
-        throw new Error(body?.message ?? m.problems_createFailed());
-      }
-      const body = (await res.json()) as { id: string; mode: "standard" | "advanced" };
+      const { body } = await api.problems.create({ mode });
       await goto(`/problems/${body.id}/edit`);
     } catch (e) {
-      toasts.error(e instanceof Error ? e.message : m.problems_createFailed());
+      toasts.error(apiErrorMessage(e, m.problems_createFailed()));
     } finally {
       creating = false;
     }
@@ -121,14 +113,10 @@
     isDeleting = true;
     const problemId = deletingProblemId;
     try {
-      const res = await fetchWithCsrf(`/api/problems/${problemId}`, { method: "DELETE" });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { message?: string } | null;
-        throw new Error(body?.message ?? m.problems_deleteFailed());
-      }
+      await api.problems.delete({ id: problemId });
       await refreshAll();
     } catch (e) {
-      toasts.error(e instanceof Error ? e.message : m.problems_deleteFailed());
+      toasts.error(apiErrorMessage(e, m.problems_deleteFailed()));
     } finally {
       isDeleting = false;
       deletingProblemId = null;

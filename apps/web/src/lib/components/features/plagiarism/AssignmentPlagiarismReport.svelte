@@ -44,7 +44,7 @@
 
 <script lang="ts">
   import { Button } from "#lib/components/primitives/ui/button/index.js";
-  import { fetchWithCsrf } from "#lib/services/http.js";
+  import { api } from "#lib/services/api.js";
   import { formatDateTime } from "#lib/utils/datetime.js";
   import { m } from "#lib/paraglide/messages.js";
   import { cn } from "#lib/utils/css.js";
@@ -74,11 +74,7 @@
   }: Props = $props();
 
   let report = $derived(initialReport);
-  const reportsUrl = $derived(
-    diffContext
-      ? `/api/plagiarism/${encodeURIComponent(diffContext.id)}/reports?contextType=${diffContext.type}`
-      : null,
-  );
+  const reportKey = $derived(diffContext ? `${diffContext.type}:${diffContext.id}` : null);
   let submitting = $state(false);
   let requestError = $state("");
   const working = $derived(report?.status === "running" || report?.status === "pending");
@@ -90,28 +86,15 @@
   );
   const pollDelay = $derived(working ? 2000 : awaitingFinal ? 15000 : null);
 
-  async function checkedResponse(response: Response) {
-    if (!response.ok) {
-      const body = (await response.json().catch(() => null)) as { message?: string } | null;
-      throw new Error(body?.message ?? `HTTP ${String(response.status)}`);
-    }
-    return response;
-  }
-
   async function runReport() {
-    const url = reportsUrl;
-    if (!url || !diffContext || submitting) return;
+    const key = reportKey;
+    if (!diffContext || submitting) return;
     const { id, type } = diffContext;
     submitting = true;
     requestError = "";
     try {
-      await checkedResponse(
-        await fetchWithCsrf(`/api/plagiarism/${encodeURIComponent(id)}/reports`, {
-          method: "POST",
-          body: JSON.stringify({ contextType: type }),
-        }),
-      );
-      if (reportsUrl === url) {
+      await api.plagiarism.run({ contextId: id, contextType: type });
+      if (reportKey === key) {
         report = {
           status: "pending",
           triggeredAt: null,
@@ -121,7 +104,7 @@
         };
       }
     } catch (error) {
-      if (reportsUrl === url)
+      if (reportKey === key)
         requestError = error instanceof Error ? error.message : String(error);
     } finally {
       submitting = false;
@@ -129,20 +112,22 @@
   }
 
   $effect(() => {
-    const url = reportsUrl;
+    const context = diffContext;
     const delay = pollDelay;
-    if (!url || delay === null) return;
+    if (!context || delay === null) return;
     const abort = new AbortController();
     let timer = setTimeout(poll, delay);
     async function poll() {
-      if (!url || delay === null) return;
+      if (!context || delay === null) return;
       if (document.visibilityState === "hidden") {
         timer = setTimeout(poll, delay);
         return;
       }
       try {
-        const response = await checkedResponse(await fetch(url, { signal: abort.signal }));
-        const { items } = (await response.json()) as { items: PlagiarismReportData[] };
+        const { items } = await api.plagiarism.listReports(
+          { contextId: context.id, contextType: context.type },
+          { signal: abort.signal },
+        );
         if (abort.signal.aborted) return;
         report = items[0] ?? null;
         requestError = "";
@@ -234,7 +219,7 @@
     onShowFlaggedChange={(next) => (showFlagged = next)}
   />
 
-  {#if !readOnly && reportsUrl}
+  {#if !readOnly && diffContext}
     <Button variant="outline" size="sm" onclick={runReport} disabled={submitting}>
       {m.plagiarism_run()}
     </Button>

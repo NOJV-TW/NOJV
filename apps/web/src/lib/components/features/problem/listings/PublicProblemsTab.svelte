@@ -25,7 +25,7 @@
   } from "../problem-display";
   import ProblemFilterSidebar from "./ProblemFilterSidebar.svelte";
   import BookmarkButton from "./BookmarkButton.svelte";
-  import { fetchWithCsrf } from "#lib/services/http.js";
+  import { api, apiErrorMessage } from "#lib/services/api.js";
   import { toasts } from "#lib/stores/toast.js";
 
   interface Props {
@@ -38,6 +38,7 @@
   let { publicResult, loggedIn, showCreate = false, canFork = false }: Props = $props();
 
   type ProblemCard = problemDomain.ProblemListResult["problems"][number];
+  type ProblemListQuery = NonNullable<Parameters<typeof api.problems.list>[0]>;
 
   let currentUrl = $derived(new URL(page.url.href));
   let hasActiveFilters = $derived(
@@ -59,19 +60,10 @@
     if (forkingProblemId) return;
     forkingProblemId = problemId;
     try {
-      const response = await fetchWithCsrf(`/api/problems/${problemId}/forks`, {
-        method: "POST",
-      });
-      const body = (await response.json().catch(() => null)) as {
-        id?: string;
-        message?: string;
-      } | null;
-      if (!response.ok || !body?.id) {
-        throw new Error(body?.message ?? m.problems_forkFailed());
-      }
+      const { body } = await api.problems.fork({ id: problemId });
       await goto(`/problems/${body.id}/edit`);
     } catch (error) {
-      toasts.error(error instanceof Error ? error.message : m.problems_forkFailed());
+      toasts.error(apiErrorMessage(error, m.problems_forkFailed()));
       forkingProblemId = null;
     }
   }
@@ -100,12 +92,13 @@
     if (loadingMore || !hasMore) return;
     loadingMore = true;
     try {
-      const params = new URLSearchParams(currentUrl.searchParams);
-      params.delete("page");
-      params.set("cursor", String(publicResult.page + pagesLoaded + 1));
-      const res = await fetch(`/api/problems?${params.toString()}`);
-      if (!res.ok) return;
-      const body = (await res.json()) as { items: ProblemCard[] };
+      const body = await api.problems
+        .list({
+          ...(Object.fromEntries(currentUrl.searchParams) as ProblemListQuery),
+          cursor: String(publicResult.page + pagesLoaded + 1),
+        })
+        .catch(() => null);
+      if (!body) return;
       if (body.items.length === 0) {
         exhausted = true;
         return;
