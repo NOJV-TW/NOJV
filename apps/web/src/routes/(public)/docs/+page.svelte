@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from "#lib/paraglide/messages.js";
 
-  const install = "npm install --global nojv";
+  const install = "npm install --global @nojv/cli";
   const signIn = "nojv auth login";
   const student = `nojv todo
 nojv open hw-demo-active/A --language cpp

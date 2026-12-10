@@ -3,8 +3,8 @@
 The [NOJV](https://nojv.tw) online judge from your terminal.
 
 ```sh
-npm install --global nojv   # Node.js 20.12 or newer
-nojv auth login             # approve this device in the browser
+npm install --global @nojv/cli   # Node.js 20.12 or newer
+nojv auth login                  # approve this device in the browser
 ```
 
 ## Solve a problem

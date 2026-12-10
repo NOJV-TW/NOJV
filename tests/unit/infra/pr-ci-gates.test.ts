@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
 describe("pull-request runtime gates", () => {
-  it.each(["ci.yml", "codeql.yml", "image-build.yml"])(
+  it.each(["ci.yml", "codeql.yml", "image-build.yml", "release-cli.yml"])(
     "does not persist checkout credentials in %s",
     (name) => {
       const workflow = readFileSync(join(repoRoot, ".github/workflows", name), "utf8");

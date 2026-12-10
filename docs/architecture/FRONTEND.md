@@ -141,7 +141,7 @@ The HTTP API is defined by the oRPC contract in `@nojv/core/api` and served by `
 
 1. Assign `x-request-id` (valid incoming id or UUID). Reject a parsed pathname starting with `//` with 400 before authentication or route resolution (SEC-16). `/api/livez`, `/api/readyz`, `/api/release` resolve immediately.
 2. Strip a `/zh-TW` path prefix for path-based checks.
-3. Bearer CLI credential: only contract operations with `credentials: true` (else 403 `credential_not_accepted`), only with a valid `X-NOJV-Client` header (else 400 `client_required`) at or above `MIN_CLIENT_VERSION` (else 426 `upgrade_required`) (SEC-07).
+3. Bearer CLI credential: only contract operations with `credentials: true` (else 403 `credential_not_accepted`), only with a valid `X-NOJV-Client` header (else 400 `client_required`) at or above `MIN_CLIENT_VERSION` or the unreleased `0.0.0` (else 426 `upgrade_required`) (SEC-07).
 4. CSRF (`enforceCsrf`): for non-GET/HEAD/OPTIONS, form content types must be same-origin (Origin required); `/api/**` additionally rejects a foreign Origin and, outside `/api/auth`, requires `X-Requested-With: fetch` (the typed client `api` sets it). Credential-authenticated requests and `/api/registry/token` are exempt. SvelteKit's own origin check is disabled in `vite.config.ts` for the registry endpoint.
 5. `/api/auth/**`: auth rate limit; password and exam-password sign-in limits; then resolve.
 6. Load the session; exam-password sessions cannot manage account security.

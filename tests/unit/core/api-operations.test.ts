@@ -4,7 +4,9 @@ import {
   apiOperations,
   findApiOperation,
   isClientVersionSupported,
+  MIN_CLIENT_VERSION,
   parseClientHeader,
+  UNRELEASED_CLIENT_VERSION,
 } from "@nojv/core/api";
 
 describe("API contract operations", () => {
@@ -49,5 +51,11 @@ describe("client header", () => {
     expect(isClientVersionSupported("0.10.0", "0.9.0")).toBe(true);
     expect(isClientVersionSupported("0.1.0", "0.1.0")).toBe(true);
     expect(isClientVersionSupported("0.0.9", "0.1.0")).toBe(false);
+  });
+
+  it("accepts an unreleased build from source at any minimum", () => {
+    expect(isClientVersionSupported(UNRELEASED_CLIENT_VERSION)).toBe(true);
+    expect(isClientVersionSupported(UNRELEASED_CLIENT_VERSION, "1.4.3")).toBe(true);
+    expect(isClientVersionSupported("0.0.1", MIN_CLIENT_VERSION)).toBe(false);
   });
 });

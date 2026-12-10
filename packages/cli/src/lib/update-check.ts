@@ -9,7 +9,7 @@ import { cacheDir } from "./config";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export async function latestPublishedVersion(): Promise<string | null> {
-  const response = await fetch("https://registry.npmjs.org/nojv/latest", {
+  const response = await fetch("https://registry.npmjs.org/@nojv%2Fcli/latest", {
     signal: AbortSignal.timeout(1500),
   });
   if (!response.ok) return null;

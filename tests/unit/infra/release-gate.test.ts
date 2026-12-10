@@ -18,6 +18,7 @@ const workflowPath = join(repoRoot, ".github/workflows/build-images.yml");
 const imageBuilderPath = join(repoRoot, "scripts/build-release-image.sh");
 const imagePromoterPath = join(repoRoot, "scripts/promote-release-image.sh");
 const ciWorkflowPath = join(repoRoot, ".github/workflows/ci.yml");
+const cliWorkflowPath = join(repoRoot, ".github/workflows/release-cli.yml");
 const validatorPath = join(repoRoot, "scripts/validate-release-run.mjs");
 const checkedOutSha = execFileSync("git", ["rev-parse", "HEAD"], {
   cwd: repoRoot,
@@ -92,6 +93,15 @@ function runDeployAdvance(candidate: "older" | "current" | "newer") {
   } finally {
     rmSync(repository, { recursive: true, force: true });
   }
+}
+
+function workflowJob(workflow: string, jobId: string): string {
+  const marker = `  ${jobId}:`;
+  const start = workflow.indexOf(marker);
+  if (start < 0) return "";
+  const remainder = workflow.slice(start + marker.length);
+  const nextJob = remainder.search(/\n {2}[a-z][a-z0-9-]*:\n/u);
+  return workflow.slice(start, nextJob < 0 ? undefined : start + marker.length + nextJob);
 }
 
 describe("trusted release-run validator", () => {
@@ -330,14 +340,7 @@ describe("Build & Push Images workflow release structure", () => {
   const imagePromoter = readFileSync(imagePromoterPath, "utf8");
   const validator = readFileSync(validatorPath, "utf8");
   const trigger = workflow.slice(workflow.indexOf("on:"), workflow.indexOf("concurrency:"));
-  const jobSection = (jobId: string) => {
-    const marker = `  ${jobId}:`;
-    const start = workflow.indexOf(marker);
-    if (start < 0) return "";
-    const remainder = workflow.slice(start + marker.length);
-    const nextJob = remainder.search(/\n {2}[a-z][a-z0-9-]*:\n/u);
-    return workflow.slice(start, nextJob < 0 ? undefined : start + marker.length + nextJob);
-  };
+  const jobSection = (jobId: string) => workflowJob(workflow, jobId);
   const prepareJob = jobSection("prepare-release");
   const imageComponents = ["web", "worker", "migrator", "sandbox"];
   const imageJobs = imageComponents.map((component) => jobSection(`build-${component}`));
@@ -516,5 +519,53 @@ describe("main release trigger coverage", () => {
     expect(trigger).toContain("push:\n    branches:\n      - main");
     expect(trigger).not.toContain("paths-ignore:");
     expect(trigger).not.toContain('"infra/flux/**"');
+  });
+});
+
+describe("nojv CLI release workflow", () => {
+  const cliWorkflow = readFileSync(cliWorkflowPath, "utf8");
+  const imageWorkflow = readFileSync(workflowPath, "utf8");
+  const trigger = cliWorkflow.slice(
+    cliWorkflow.indexOf("on:"),
+    cliWorkflow.indexOf("concurrency:"),
+  );
+  const prepareJob = workflowJob(cliWorkflow, "prepare-release");
+  const publishJob = workflowJob(cliWorkflow, "publish");
+  const fromRunner = (job: string) => job.slice(job.indexOf("    runs-on:"));
+
+  it("publishes on the same version tags as the image release", () => {
+    expect(trigger).toContain('push:\n    tags:\n      - "v*.*.*"');
+    expect(trigger).not.toContain("branches:");
+  });
+
+  it("validates the tag exactly like the image release, and only when publishing is enabled", () => {
+    expect(fromRunner(prepareJob)).toBe(
+      fromRunner(workflowJob(imageWorkflow, "prepare-release")),
+    );
+    expect(prepareJob).toContain("github.repository == 'NOJV-TW/NOJV'");
+    expect(prepareJob).toContain("vars.NOJV_NPM_PUBLISH == 'true'");
+  });
+
+  it("publishes the validated commit with trusted publishing and no stored token", () => {
+    expect(publishJob).toContain("needs: prepare-release");
+    expect(publishJob).toContain("ref: ${{ needs.prepare-release.outputs.release_sha }}");
+    expect(publishJob).toMatch(
+      /permissions:\n {6}contents: read\n {6}id-token: write\n {4}env:/u,
+    );
+    expect(publishJob).not.toContain("secrets.");
+    expect(publishJob).not.toContain("NODE_AUTH_TOKEN");
+    expect(cliWorkflow).toMatch(/^permissions: \{\}$/mu);
+  });
+
+  it("stamps the tag version before building and fails on an already published version", () => {
+    const stamp = publishJob.indexOf('pkg set "version=${VERSION}"');
+    const build = publishJob.indexOf("run: pnpm --filter @nojv/cli build");
+    expect(stamp).toBeGreaterThan(publishJob.indexOf("Refuse an already published version"));
+    expect(build).toBeGreaterThan(stamp);
+    expect(publishJob).toContain('if [ "$actual" != "${VERSION}" ]; then');
+    expect(publishJob).toContain(
+      "working-directory: packages/cli\n        run: pnpm publish --no-git-checks",
+    );
+    expect(publishJob).not.toContain("--filter @nojv/cli publish");
   });
 });

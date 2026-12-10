@@ -28,7 +28,7 @@ flows. Judge internals live in [Judge Pipeline](./JUDGE_PIPELINE.md); schema in
 | Persistence    | `@nojv/db` repositories                                                  | Prisma queries; raw client only for better-auth    |
 | Infrastructure | `@nojv/core`, `redis`, `storage`, `temporal`, `mailer`, `sandbox-docker` | Contracts, connections, key registries, dispatch   |
 | Data           | PostgreSQL 18, Redis 8, S3-compatible storage, Temporal                  | PostgreSQL is the source of truth (DAT-10)         |
-| Client         | `packages/cli` (`nojv` on npm)                                           | CLI commands, local workspace and credentials      |
+| Client         | `packages/cli` (`@nojv/cli` on npm)                                      | CLI commands, local workspace and credentials      |
 
 Layering rationale: ENG-02, DAT-01, DAT-14. Per-package responsibilities and
 public entries are in each package README ([index](../../packages/README.md)).

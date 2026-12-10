@@ -8,7 +8,7 @@ Read the owning package README and the [dependency rules](../docs/architecture/A
 - Keep schemas and pure shared contracts in `core`; it has no workspace dependencies. Put product authorization and transaction orchestration in `application`.
 - Use existing public package entries. Do not add compatibility re-exports after internal moves or introduce abstractions without a current consumer.
 - Check all consumers when changing an exported schema, type or runtime contract. Tests live in the repository-root `tests/` tree.
-- `cli` is the only published package (`nojv` on npm). It imports only `@nojv/core/api` from the workspace and bundles it; its commands, flags, `--json` output and exit codes follow semver. Add a changeset (`pnpm changeset`) to a PR that changes what its users get (ENG-10).
+- `cli` is the only published package (`@nojv/cli` on npm). It imports only `@nojv/core/api` from the workspace and bundles it; it is published with each system release tag, and `packages/cli/package.json` stays at the unreleased `0.0.0` (ENG-10).
 - A change to the contract in `core/src/api` is a change to `nojv`'s server: regenerate `core/openapi.json` and check the CLI against it (ENG-05).
 
 ## Read by capability
@@ -27,4 +27,4 @@ Read the owning package README and the [dependency rules](../docs/architecture/A
 
 ## Verify
 
-Use the owning README's package commands from the repository root. Choose affected consumer tests using the [testing strategy](../docs/runbooks/testing.md). For dependency-boundary changes, run `pnpm exec vitest run --project unit tests/unit/infra/package-boundaries.test.ts` and the affected packages' lint commands. For `cli`, run `pnpm --filter nojv build`, `typecheck` and `lint`.
+Use the owning README's package commands from the repository root. Choose affected consumer tests using the [testing strategy](../docs/runbooks/testing.md). For dependency-boundary changes, run `pnpm exec vitest run --project unit tests/unit/infra/package-boundaries.test.ts` and the affected packages' lint commands. For `cli`, run `pnpm --filter @nojv/cli build`, `typecheck` and `lint`.

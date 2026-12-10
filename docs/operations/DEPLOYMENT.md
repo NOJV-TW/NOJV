@@ -276,11 +276,12 @@ Deployments are restarted.
 
 ### `nojv` CLI
 
-The `nojv` npm package is released by `release-cli.yml` and Changesets,
-independently of image tags and Flux (ENG-10); procedure and npm setup are in
-[CLI release](../runbooks/cli-release.md). A web release that raises
-`MIN_CLIENT_VERSION` must follow the publish of that CLI version, or older
-clients get 426 `upgrade_required` with no version to upgrade to.
+When the repository variable `NOJV_NPM_PUBLISH` is `true`, a release tag
+`vX.Y.Z` also publishes `@nojv/cli@X.Y.Z` to npm through `release-cli.yml`, which validates the tag
+like `build-images.yml` and runs independently of the images and Flux (ENG-10);
+procedure and npm setup are in [CLI release](../runbooks/cli-release.md).
+`MIN_CLIENT_VERSION` may only name a tag whose `@nojv/cli` version is already on npm, or
+older clients get 426 `upgrade_required` with no version to upgrade to.
 
 ## Database migrations
 

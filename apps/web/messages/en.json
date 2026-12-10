@@ -2340,7 +2340,7 @@
   "cliSignIns_expiryDays": "{days} days",
   "cliSignIns_createButton": "Create token",
   "cliSignIns_emptyTitle": "No devices signed in",
-  "cliSignIns_emptyHint": "Install the CLI with `npm install -g nojv`, then run `nojv auth login`.",
+  "cliSignIns_emptyHint": "Install the CLI with `npm install -g @nojv/cli`, then run `nojv auth login`.",
   "cliSignIns_created": "Signed in {date}",
   "cliSignIns_expires": "Expires {date}",
   "cliSignIns_lastUsed": "Last used",

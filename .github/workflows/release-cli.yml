@@ -2,21 +2,19 @@ name: Release CLI
 
 on:
   push:
-    branches:
-      - main
+    tags:
+      - "v*.*.*"
   pull_request:
     paths:
       - packages/cli/**
       - packages/core/src/**
-      - .changeset/**
       - .github/workflows/release-cli.yml
 
 concurrency:
   group: release-cli-${{ github.ref }}
   cancel-in-progress: false
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   check:
@@ -24,6 +22,8 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -34,7 +34,7 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Build
-        run: pnpm --filter nojv build
+        run: pnpm --filter @nojv/cli build
 
       - name: Smoke-test the bundle
         run: |
@@ -42,32 +42,90 @@ jobs:
           node packages/cli/dist/cli.mjs --help > /dev/null
 
       - name: Dry-run publish
-        run: pnpm --filter nojv publish --dry-run --no-git-checks
+        run: pnpm --filter @nojv/cli publish --dry-run --no-git-checks
 
-  release:
-    name: Version PR or publish
-    if: github.event_name == 'push' && vars.NOJV_NPM_PUBLISH == 'true'
+  prepare-release:
+    name: Validate release
+    if: >-
+      github.event_name == 'push' &&
+      startsWith(github.ref, 'refs/tags/v') &&
+      github.repository == 'NOJV-TW/NOJV' &&
+      vars.NOJV_NPM_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      checks: read
+      contents: read
+    outputs:
+      release_sha: ${{ steps.release.outputs.release_sha }}
+      image_tag: ${{ steps.release.outputs.image_tag }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch trusted main ref
+        run: git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+
+      - name: Validate trusted version tag and exact checkout
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_API_ROOT: ${{ github.api_url }}
+          RELEASE_EVENT: ${{ github.event_name }}
+          RELEASE_REF: ${{ github.ref }}
+          RELEASE_REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: node scripts/validate-release-run.mjs
+
+  publish:
+    name: Publish nojv
+    needs: prepare-release
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
       id-token: write
+    env:
+      RELEASE_TAG: ${{ needs.prepare-release.outputs.image_tag }}
     steps:
-      - name: Check out repository
+      - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.prepare-release.outputs.release_sha }}
+          persist-credentials: false
 
       - name: Setup monorepo
         uses: ./.github/actions/setup
 
-      - name: Build
-        run: pnpm --filter nojv build
+      - name: Derive the npm version from the tag
+        run: echo "VERSION=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
 
-      - name: Open the version PR or publish to npm
-        uses: changesets/action@66d7d1ddafddf1ef45f98ee51a7496f9cdadb2f4 # v2.1.2
-        with:
-          publish-script: pnpm changeset publish
-          pr-title: "Release nojv CLI"
-          commit-message: "Release nojv CLI"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Refuse an already published version
+        run: |
+          if [ "$(npm view "@nojv/cli@${VERSION}" version --registry https://registry.npmjs.org/ 2> /dev/null)" = "${VERSION}" ]; then
+            echo "::error::@nojv/cli@${VERSION} is already on npm; a version can be published only once."
+            exit 1
+          fi
+
+      - name: Stamp the release version
+        run: pnpm --dir packages/cli pkg set "version=${VERSION}"
+
+      - name: Build
+        run: pnpm --filter @nojv/cli build
+
+      - name: Smoke-test the bundle
+        run: |
+          actual="$(node packages/cli/dist/cli.mjs --version)"
+          if [ "$actual" != "${VERSION}" ]; then
+            echo "::error::the bundle reports ${actual}, expected ${VERSION}"
+            exit 1
+          fi
+          node packages/cli/dist/cli.mjs --help > /dev/null
+
+      - name: Publish to npm with trusted publishing
+        working-directory: packages/cli
+        run: pnpm publish --no-git-checks
