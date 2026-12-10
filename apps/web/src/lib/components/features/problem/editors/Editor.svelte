@@ -379,6 +379,7 @@
     availableLanguageCount={availableLanguages.length}
     draftEnabled={draftController.enabled}
     isDirty={draftController.isDirty}
+    saveFailed={draftController.saveFailed}
     lastSavedAt={draftController.currentLastSavedAt}
     cooldownUntil={runController.cooldownUntil}
     {testDisabledReason}

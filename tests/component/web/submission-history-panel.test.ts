@@ -4,6 +4,7 @@ import { mount, tick, unmount } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { m } from "#lib/paraglide/messages.js";
+import type { ProblemSubmissionEntry } from "#lib/types/index.js";
 
 vi.mock("@lucide/svelte", async () => ({
   Copy: (await import("../../fixtures/web/empty-component.svelte")).default,
@@ -46,6 +47,54 @@ describe("SubmissionHistoryPanel", () => {
     if (component) await unmount(component);
     target?.remove();
     vi.unstubAllGlobals();
+  });
+
+  it("shows pending rows as a pending verdict badge and pops the verdict once it lands", async () => {
+    const { default: SubmissionHistoryPanel } =
+      await import("#lib/components/features/problem/left-panel/SubmissionHistoryPanel.svelte");
+    const { reactiveProps } = await import("./fixtures/reactive-props.svelte.js");
+    const pending = {
+      id: "submission-pending",
+      language: "cpp",
+      status: "queued" as const,
+      judgeGeneration: 1,
+      updatedAt: "2026-09-21T00:00:00Z",
+      submittedAt: "2026-08-20T08:00:00.000Z",
+    };
+    const props = reactiveProps({ submissions: [pending] as ProblemSubmissionEntry[] });
+    target = document.createElement("div");
+    document.body.append(target);
+    component = mount(SubmissionHistoryPanel, { target, props });
+    await tick();
+
+    expect(target.textContent).toContain(m.submission_pending());
+    expect(target.querySelector(".animate-spin")).toBeNull();
+    expect(target.querySelector('[class*="verdict-pop"]')).toBeNull();
+
+    props.submissions = [
+      {
+        ...pending,
+        status: "accepted",
+        result: {
+          accepted: true,
+          caseResults: [],
+          feedback: "",
+          memoryKb: 0,
+          runtimeMs: 12,
+          score: 100,
+          subtaskResults: [],
+          verdict: "accepted",
+        },
+      },
+    ];
+    await tick();
+
+    expect(target.textContent).not.toContain(m.submission_pending());
+    const verdict = target.querySelector('[class*="verdict-pop"]');
+    expect(verdict?.textContent?.trim()).toBe("AC");
+    verdict?.dispatchEvent(new Event("animationend"));
+    await tick();
+    expect(target.querySelector('[class*="verdict-pop"]')).toBeNull();
   });
 
   it("moves the score into the summary row and displays memory", async () => {

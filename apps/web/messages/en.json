@@ -1125,6 +1125,7 @@
   "dashboard_welcomeGuideTitleAnon": "Welcome to NOJV",
   "draft_saveFailed": "Failed to save draft.",
   "draft_saved": "Draft saved",
+  "draft_saving": "Saving…",
   "draft_unsaved": "Unsaved",
   "editor_assignmentMode": "assignment",
   "editor_case": "Case {index}",

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Check from "@lucide/svelte/icons/check";
+  import Circle from "@lucide/svelte/icons/circle";
   import Plus from "@lucide/svelte/icons/plus";
   import X from "@lucide/svelte/icons/x";
   import {
@@ -266,26 +268,33 @@
             </div>
 
             {#if runResult.caseResults && runResult.caseResults.length > 0}
-              <div class="mt-3 flex items-center gap-1">
+              <div class="mt-3 flex items-center gap-1" role="tablist">
                 {#each runResult.caseResults as cr, index (`rc-${index}`)}
                   <button
                     class="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-caption font-medium transition-[background-color,color] duration-fast ease-out-soft {selectedResultCase ===
                     index
                       ? 'bg-muted text-foreground'
                       : 'text-muted-foreground hover:text-foreground'}"
+                    role="tab"
+                    aria-selected={selectedResultCase === index}
                     onclick={() => (selectedResultCase = index)}
                     type="button"
                   >
                     {#if cr.executionOnly}
-                      <span class="text-muted-foreground" title={m.editor_executed()}>
-                        {"\u25CB"}
-                      </span>
+                      <Circle class="size-3.5 text-muted-foreground" aria-hidden="true" />
+                      <span class="sr-only">{m.editor_executed()}</span>
+                    {:else if cr.verdict === "AC"}
+                      <Check class="size-3.5 {verdictTone(cr.verdict)}" aria-hidden="true" />
+                      <span class="sr-only">{formatVerdictLabel(cr.verdict)}</span>
                     {:else}
-                      <span class={cr.verdict === "AC" ? "text-success" : "text-destructive"}>
-                        {cr.verdict === "AC" ? "\u2714" : "\u2718"}
-                      </span>
+                      <X class="size-3.5 {verdictTone(cr.verdict)}" aria-hidden="true" />
                     {/if}
                     {m.editor_case({ index: index + 1 })}
+                    {#if !cr.executionOnly && cr.verdict !== "AC"}
+                      <span class="font-semibold {verdictTone(cr.verdict)}">
+                        {formatVerdictLabel(cr.verdict)}
+                      </span>
+                    {/if}
                   </button>
                 {/each}
               </div>
