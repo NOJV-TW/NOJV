@@ -62,3 +62,26 @@ describeHelm("judge worker rendering", () => {
     expect(judge).toMatch(/strategy:\s*\n\s*type: Recreate/);
   });
 });
+
+describeHelm("service account token mounts", () => {
+  const renders = {
+    gke: "helm template nojv infra/charts/nojv -f infra/charts/nojv/values-gke.yaml -f tests/fixtures/helm/immutable-image-digests.yaml -f tests/fixtures/helm/gke-production-config.yaml -f tests/fixtures/helm/production-external-backups.yaml",
+    "single-machine":
+      "helm template nojv infra/charts/nojv -f infra/charts/nojv/values-single-machine.yaml -f tests/fixtures/helm/immutable-image-digests.yaml -f tests/fixtures/helm/production-external-backups.yaml",
+  };
+
+  it.each(Object.entries(renders))(
+    "keeps the API token only on worker Deployments (%s)",
+    (_name, command) => {
+      const deployments = execSync(command, { cwd: repoRoot, encoding: "utf8" })
+        .split(/^---$/m)
+        .filter((doc) => /^kind: Deployment$/m.test(doc));
+      const withoutOptOut = deployments
+        .filter((doc) => !doc.includes("automountServiceAccountToken: false"))
+        .map((doc) => /^ {2}name: (\S+)$/m.exec(doc)?.[1]);
+
+      expect(deployments.length).toBeGreaterThan(2);
+      expect(withoutOptOut.every((name) => name?.startsWith("nojv-worker"))).toBe(true);
+    },
+  );
+});

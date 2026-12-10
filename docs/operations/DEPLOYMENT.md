@@ -603,7 +603,7 @@ Procedures and restore drills: [Backup & Restore](../runbooks/backup-restore.md)
 ## CI and release gates
 
 `Verify Repository` (`.github/workflows/ci.yml`) aggregates repository checks,
-coverage, Temporal integration and S3 conformance against Versity, and gates
-every release tag. CodeQL and the
+coverage, Temporal integration, S3 conformance against Versity and the core
+browser smoke, and gates every release tag. CodeQL and the
 `pnpm audit --audit-level high` job also run (OPS-13). What each job covers is in
 [Testing Strategy](../runbooks/testing.md).

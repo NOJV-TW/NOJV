@@ -67,6 +67,7 @@ spec:
       labels:
         app.kubernetes.io/name: nojv-objstore
     spec:
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000

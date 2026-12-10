@@ -221,21 +221,24 @@ jobs:
       - coverage
       - temporal
       - storage-conformance
+      - browser-smoke
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     steps:
-      - name: Require repository checks, coverage, Temporal and storage conformance
+      - name: Require repository checks, coverage, Temporal, storage conformance and browser smoke
         env:
           VERIFY_RESULT: ${{ needs.verify.result }}
           COVERAGE_RESULT: ${{ needs.coverage.result }}
           TEMPORAL_RESULT: ${{ needs.temporal.result }}
           STORAGE_RESULT: ${{ needs.storage-conformance.result }}
+          BROWSER_RESULT: ${{ needs.browser-smoke.result }}
         run: >-
           test "$VERIFY_RESULT" = success &&
           test "$COVERAGE_RESULT" = success &&
           test "$TEMPORAL_RESULT" = success &&
-          test "$STORAGE_RESULT" = success
+          test "$STORAGE_RESULT" = success &&
+          test "$BROWSER_RESULT" = success
 
   security-audit:
     name: Dependency Audit

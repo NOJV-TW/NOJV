@@ -180,7 +180,7 @@ Kubernetes requirements (JDG-20):
 
 - The sandbox namespace enforces Pod Security `restricted` (enforce/audit/warn). Pods mount no service-account token.
 - The worker refuses to start unless the `gvisor` RuntimeClass, a hardened smoke Pod and a NetworkPolicy enforcement probe succeed. A CNI that enforces NetworkPolicy is a hard dependency.
-- Split identities: the judge worker's `sandbox-job-manager` role has only create/get/list/watch/delete on sandbox resources, plus `patch` on ConfigMaps for the testcase cache's annotations (JDG-23); the platform worker has only the registry-GC role (token unmounted when the registry is disabled). Never add update, Secret or cross-namespace access, or `patch` on any other resource.
+- Split identities: the judge worker's `sandbox-job-manager` role has only create/get/list/watch/delete on sandbox resources, plus `patch` on ConfigMaps for the testcase cache's annotations (JDG-23); the platform worker has only the registry-GC role (token unmounted when the registry is disabled). Every other app Deployment (web, cloudflared, registry, storage, Redis, observability) sets `automountServiceAccountToken: false`. Never add update, Secret or cross-namespace access, or `patch` on any other resource.
 
 Browser Test (JDG-15):
 

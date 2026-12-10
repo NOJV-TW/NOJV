@@ -97,6 +97,7 @@ spec:
       annotations:
         checksum/provisioning: {{ printf "%s|%s|%v|%s" (.Files.Glob "files/grafana-dashboards/*.json").AsConfig (.Files.Get "files/grafana-alerts/slo-alerts.json") .Values.observability.grafana (include "nojv.backupCronJobFlags" .) | sha256sum }}
     spec:
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 472
