@@ -66,6 +66,7 @@ spec:
         checksum/config: {{ printf "%v-%s-%s-%s-%s-%s-%s" .Values.storage.inCluster .Values.storage.active .Values.registry.s3.regionendpoint .Values.registry.bucket .Values.registry.token.realm .Values.registry.host .Values.registry.token.issuer | sha256sum }}
     spec:
       {{- include "nojv.topologySpread" "nojv-registry" | nindent 6 }}
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000

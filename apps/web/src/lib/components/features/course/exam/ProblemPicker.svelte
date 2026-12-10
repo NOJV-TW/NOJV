@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { difficultyTextClass } from "#lib/utils/verdict-style.js";
   import GripVertical from "@lucide/svelte/icons/grip-vertical";
   import Plus from "@lucide/svelte/icons/plus";
   import Trash2 from "@lucide/svelte/icons/trash-2";
@@ -10,6 +11,7 @@
   } from "#lib/components/features/problem/ProblemSelectDialog.svelte";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import { moveItem } from "#lib/utils/reorder.js";
+  import { createReorderable } from "#lib/utils/reorderable.svelte.js";
 
   type CandidateProblem = problemDomain.ProblemPickerCandidate;
   type CandidateGroups = problemDomain.ProblemPickerGroups;
@@ -34,8 +36,6 @@
   const errorId = `${id}-error`;
 
   let pickerOpen = $state(false);
-  let draggedId = $state<string | null>(null);
-  let dragOverId = $state<string | null>(null);
 
   const selectedDetails = $derived.by(() => {
     const lookup = new Map<CandidateProblem["id"], CandidateProblem>(
@@ -68,56 +68,10 @@
     setProblemIds(problemIds.filter((problemId) => problemId !== id));
   }
 
-  function reorderProblem(sourceId: string, targetId: string) {
-    const next = moveItem(
-      problemIds,
-      problemIds.indexOf(sourceId),
-      problemIds.indexOf(targetId),
-    );
-    setProblemIds(next);
-  }
-
-  function handleDragStart(event: DragEvent, id: string) {
-    draggedId = id;
-    event.dataTransfer?.setData("text/plain", id);
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-  }
-
-  function handleDragOver(event: DragEvent, id: string) {
-    if (!draggedId) return;
-    event.preventDefault();
-    dragOverId = draggedId === id ? null : id;
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-  }
-
-  function handleDrop(event: DragEvent, targetId: string) {
-    event.preventDefault();
-    const sourceId = draggedId ?? event.dataTransfer?.getData("text/plain");
-    if (sourceId && sourceId !== targetId) reorderProblem(sourceId, targetId);
-    draggedId = null;
-    dragOverId = null;
-  }
-
-  function handleDragEnd() {
-    draggedId = null;
-    dragOverId = null;
-  }
-
-  function handleHandleKeydown(event: KeyboardEvent, id: string) {
-    const index = problemIds.indexOf(id);
-    const delta = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
-    const target = index + delta;
-    if (delta === 0 || index < 0 || target < 0 || target >= problemIds.length) return;
-    event.preventDefault();
-    setProblemIds(moveItem(problemIds, index, target));
-  }
-
-  function difficultyClass(difficulty: string): string {
-    if (difficulty === "easy") return "text-success";
-    if (difficulty === "medium") return "text-warning";
-    if (difficulty === "hard") return "text-destructive";
-    return "text-muted-foreground";
-  }
+  const reorder = createReorderable({
+    keys: () => problemIds,
+    move: (from, to) => setProblemIds(moveItem(problemIds, from, to)),
+  });
 
   function formatError(value: unknown): string | null {
     if (!value) return null;
@@ -158,12 +112,12 @@
       {#each selectedDetails as problem, index (problem.id)}
         <div
           role="listitem"
-          class="flex items-center gap-4 rounded-md border bg-[color:var(--color-panel)] px-4 py-3 transition-colors hover:border-border-strong {dragOverId ===
+          class="flex items-center gap-4 rounded-md border bg-[color:var(--color-panel)] px-4 py-3 transition-colors hover:border-border-strong {reorder.dragOver ===
           problem.id
             ? 'border-primary bg-primary/5'
             : 'border-border'}"
-          ondragover={(event) => handleDragOver(event, problem.id)}
-          ondrop={(event) => handleDrop(event, problem.id)}
+          ondragover={(event) => reorder.onDragOver(event, problem.id)}
+          ondrop={(event) => reorder.onDrop(event, problem.id)}
         >
           <span
             class="cursor-grab text-muted-foreground active:cursor-grabbing"
@@ -171,9 +125,9 @@
             role="button"
             tabindex="0"
             aria-label={m.common_dragToReorder()}
-            ondragstart={(event) => handleDragStart(event, problem.id)}
-            ondragend={handleDragEnd}
-            onkeydown={(event) => handleHandleKeydown(event, problem.id)}
+            ondragstart={(event) => reorder.onDragStart(event, problem.id)}
+            ondragend={reorder.onDragEnd}
+            onkeydown={(event) => reorder.onHandleKeydown(event, problem.id)}
           >
             <GripVertical aria-hidden="true" class="h-4 w-4" />
           </span>
@@ -187,7 +141,7 @@
             </div>
           </div>
           <span
-            class="text-micro font-semibold uppercase tracking-[0.08em] {difficultyClass(
+            class="text-micro font-semibold uppercase tracking-[0.08em] {difficultyTextClass(
               problem.difficulty,
             )}"
           >

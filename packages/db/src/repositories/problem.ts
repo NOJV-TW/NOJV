@@ -63,9 +63,6 @@ export const problemRepo = {
     sort?: "asc" | "desc" | undefined;
   }) {
     return prisma.problem.findMany({
-      include: {
-        _count: { select: { submissions: true, workspaceFiles: true } },
-      },
       orderBy: { displayId: opts.sort ?? "asc" },
       skip: opts.skip,
       take: opts.take,

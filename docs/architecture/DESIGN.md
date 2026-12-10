@@ -9,7 +9,7 @@ Visual system and UI conventions for `apps/web`, plus the domain error-handling 
 - `apps/web/src/lib/components/primitives/visual/` — `GlassPanel`, `TabStrip`, `FilterTabs`, `Countdown`, `Crumbs`, `DifficultyTick`, `DotGrid`, `RankBadge`
 - `apps/web/src/lib/components/primitives/layout/` — `PageHeader`, `PageHero`, `PageContainer`, `MarkdownRenderer`, `ThemeToggle`, `Footer`
 - `apps/web/src/lib/components/features/coursework/` — assessment surfaces, `StatusPill`, `type-accent.ts`
-- `apps/web/src/lib/utils/verdict-style.ts`, `css.ts` (`cn()`), `monaco-themes.ts`
+- `apps/web/src/lib/utils/verdict-style.ts`, `theme-colors.ts`, `css.ts` (`cn()`), `monaco-themes.ts`
 - `apps/web/src/lib/stores/theme.ts`
 - `scripts/check-retired-colors.mjs`, `scripts/check-query-returns.mjs`
 
@@ -43,7 +43,7 @@ All colors are CSS custom properties in `app.css`, redefined under `.dark`. Comp
 
 - Nested radii follow `inner = outer - padding` (for example `rounded-xl` + `p-4` → inner `rounded-sm`).
 - Type-accent tokens are identity, not status; use them only for the icon badge, left stripe and hero wash, via `typeAccentVar(kind)`.
-- Charts read live token values with `getComputedStyle` (`resolveThemeColors` in the dashboard, admin and profile pages) with hex fallbacks for SSR.
+- Charts read live token values with `getComputedStyle` through `readThemeColors()` in `lib/utils/theme-colors.ts` (dashboard, admin and profile pages), which tracks theme class changes and falls back to hex values for SSR.
 
 ## Typography
 
@@ -70,21 +70,21 @@ Consume through Tailwind token classes (`text-success`, `bg-warning/15`), never 
 | Difficulty easy / medium / hard     | `success` / `warning` / `destructive` at `/15` bg, `*-strong` text                                                                                                                      |
 | Assessment state (`StatusPill`)     | upcoming, scheduled, not started, submitted → `info`; open / in progress (assignment) → `primary`; exam in progress, contest live → `destructive`; draft, closed, ended → neutral muted |
 
-Verdict helpers: `formatVerdictLabel` (short codes AC/WA/TLE/MLE/RE/CE/SE), `verdictTone`, `verdictBadgeVariant`, `difficultyClass` in `verdict-style.ts`. Verdicts always pair color with the short code.
+Verdict helpers: `formatVerdictLabel` (short codes AC/WA/TLE/MLE/RE/CE/SE), `verdictTone`, `verdictBadgeVariant`, `difficultyClass` (badge) and `difficultyTextClass` (text only) in `verdict-style.ts`. Verdicts always pair color with the short code.
 
 ## Components
 
 Bits UI integrations: Dialog, Select, Tabs, Tooltip, Popover, RadioGroup, DropdownMenu.
 
-| Primitive (`primitives/ui/`) | Variants / notes                                                                                                                                                                                                                                                                                                      |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `button`                     | `default`, `destructive`, `outline`, `secondary`, `ghost`, `link`; sizes `default`, `sm`, `lg`, `icon`, `icon-sm`, `icon-lg`; `IconButton`, `LinkButton`                                                                                                                                                              |
-| `badge`                      | `default`, `secondary`, `destructive`, `outline`, `success`, `warning`, `info`, `muted`, `verdict-*`; sizes `xs`, `sm`, `md`; `<a>` or `<span>`                                                                                                                                                                       |
-| `card`                       | `surface` (default), `strong`, `flat`, `elevated`, `outline`; sizes `sm`, `md`, `lg`, `hero`; `interactive` lift                                                                                                                                                                                                      |
-| `dialog`, `select`           | Bits UI wrappers (full part sets, portal)                                                                                                                                                                                                                                                                             |
-| `tabs`                       | Bits UI Tabs on `GlassPanel`; `visual/TabStrip` is the pill toggle and `visual/FilterTabs` the underline filter bar on list pages                                                                                                                                                                                     |
-| `input`, `skeleton`, `toast` | `Skeleton` + `SkeletonTable`; `ToastProvider` + `toast/ToastItem`                                                                                                                                                                                                                                                     |
-| Custom                       | `EmptyState`, `TagSelect`, `HelpTooltip`, `ImageDropZone`, `ConfirmDialog`, `CodeBlock`, `HighlightedCode`, `CopyButton`, `FilterChips`, `FormField`, `FormError`, `Section`, `StatCard`, `ToggleSwitch`, `VerdictBadge`, `MonacoScriptEditor`, `TableTextColumnFilter`, `TableSelectColumnFilter`, `TableSortButton` |
+| Primitive (`primitives/ui/`) | Variants / notes                                                                                                                                                                                                                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `button`                     | `default`, `destructive`, `outline`, `secondary`, `ghost`, `link`; sizes `default`, `sm`, `lg`, `icon`, `icon-sm`, `icon-lg`; `IconButton`, `LinkButton`                                                                                                                                           |
+| `badge`                      | `default`, `secondary`, `destructive`, `outline`, `success`, `warning`, `info`, `muted`, `verdict-*`; sizes `xs`, `sm`, `md`; `<a>` or `<span>`                                                                                                                                                    |
+| `card`                       | `surface` (default), `strong`, `flat`, `elevated`, `outline`; sizes `sm`, `md`, `lg`, `hero`; `interactive` lift                                                                                                                                                                                   |
+| `dialog`, `select`           | Bits UI wrappers (full part sets, portal)                                                                                                                                                                                                                                                          |
+| `tabs`                       | Bits UI Tabs on `GlassPanel`; `visual/TabStrip` is the pill toggle and `visual/FilterTabs` the underline filter bar on list pages                                                                                                                                                                  |
+| `input`, `skeleton`, `toast` | `Skeleton` + `SkeletonTable`; `ToastProvider` + `toast/ToastItem`                                                                                                                                                                                                                                  |
+| Custom                       | `EmptyState`, `TagSelect`, `HelpTooltip`, `ImageDropZone`, `ConfirmDialog`, `CodeBlock`, `CopyButton`, `FilterChips`, `FormField`, `FormError`, `Section`, `StatCard`, `ToggleSwitch`, `VerdictBadge`, `MonacoScriptEditor`, `TableTextColumnFilter`, `TableSelectColumnFilter`, `TableSortButton` |
 
 Tables are feature-specific (for example `features/admin/users/UsersTable.svelte`, `features/course/submissions/MatrixTable.svelte`).
 

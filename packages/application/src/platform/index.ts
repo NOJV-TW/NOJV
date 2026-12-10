@@ -1,16 +1,12 @@
-import { setTimeout as sleep } from "node:timers/promises";
-
 import { submissionResultVerdicts } from "@nojv/core";
 import { problemRepo, submissionRepo, userRepo } from "@nojv/db";
 import { getRedis, keys } from "@nojv/redis";
 import { z } from "zod";
 
+import { getOrComputeCached } from "../shared/cached-compute";
 import { startOfUtcDay, subUtcDays, utcDayKey } from "../shared/utc-day";
 
 const PLATFORM_OVERVIEW_CACHE_TTL_SECONDS = 300;
-const PLATFORM_OVERVIEW_LOCK_TTL_SECONDS = 5;
-const PLATFORM_OVERVIEW_LOCK_POLL_ATTEMPTS = 5;
-const PLATFORM_OVERVIEW_LOCK_POLL_INTERVAL_MS = 80;
 const TREND_DAYS = 30;
 const HOT_PROBLEMS_LIMIT = 8;
 
@@ -45,50 +41,15 @@ const platformOverviewSchema = z.object({
 
 export type PlatformOverview = z.infer<typeof platformOverviewSchema>;
 
-function reviveCachedPlatformOverview(raw: string | null): PlatformOverview | null {
-  if (!raw) return null;
-  try {
-    const parsed = platformOverviewSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-}
-
 export async function getPlatformOverview(): Promise<PlatformOverview> {
-  const cacheKey = keys.platformOverview();
-  const lockKey = keys.platformOverviewLock();
-  const redis = getRedis();
-
-  const cached = reviveCachedPlatformOverview(await redis.get(cacheKey).catch(() => null));
-  if (cached) return cached;
-
-  let acquired: boolean;
-  try {
-    acquired =
-      (await redis.set(lockKey, "1", "EX", PLATFORM_OVERVIEW_LOCK_TTL_SECONDS, "NX")) === "OK";
-  } catch {
-    return computePlatformOverview();
-  }
-
-  if (!acquired) {
-    for (let attempt = 0; attempt < PLATFORM_OVERVIEW_LOCK_POLL_ATTEMPTS; attempt++) {
-      await sleep(PLATFORM_OVERVIEW_LOCK_POLL_INTERVAL_MS);
-      const polled = reviveCachedPlatformOverview(await redis.get(cacheKey).catch(() => null));
-      if (polled) return polled;
-    }
-    return computePlatformOverview();
-  }
-
-  try {
-    const result = await computePlatformOverview();
-    await redis
-      .set(cacheKey, JSON.stringify(result), "EX", PLATFORM_OVERVIEW_CACHE_TTL_SECONDS)
-      .catch(() => undefined);
-    return result;
-  } finally {
-    await redis.del(lockKey).catch(() => undefined);
-  }
+  return getOrComputeCached({
+    redis: getRedis(),
+    cacheKey: keys.platformOverview(),
+    lockKey: keys.platformOverviewLock(),
+    ttlSeconds: PLATFORM_OVERVIEW_CACHE_TTL_SECONDS,
+    schema: platformOverviewSchema,
+    compute: computePlatformOverview,
+  });
 }
 
 async function computePlatformOverview(): Promise<PlatformOverview> {

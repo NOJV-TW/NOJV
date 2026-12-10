@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import { PassThrough, Readable } from "node:stream";
 import { ZipArchive } from "archiver";
-import { safeRelativePath } from "@nojv/core";
+import { neutralizeCsvFormula, safeRelativePath } from "@nojv/core";
 import type { ActorContext } from "../shared/actor-context";
 import { IntegrityError, NotFoundError } from "../shared/errors";
 import { getSubmissionById, readSubmissionSources } from "./details";
@@ -14,8 +14,8 @@ type Row = Page["items"][number];
 type CsvValue = string | number | null | undefined;
 
 function csvCell(value: CsvValue): string {
-  let text = value == null ? "" : String(value);
-  if (typeof value === "string" && /^\s*[=+@-]/u.test(text)) text = `'${text}`;
+  if (value == null) return '""';
+  const text = typeof value === "string" ? neutralizeCsvFormula(value) : String(value);
   return `"${text.replaceAll('"', '""')}"`;
 }
 

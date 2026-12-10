@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  acquire: vi.fn(() => true),
   record: vi.fn(),
   dropped: vi.fn(),
   unsubscribe: vi.fn(),
@@ -10,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("#lib/server/env.js", () => ({ getWebEnv: () => ({ REDIS_URL: "redis://test" }) }));
 vi.mock("#lib/server/shared/sse-hub.js", () => ({ subscribeSse: () => mocks.unsubscribe }));
 vi.mock("#lib/server/shared/sse-slot.js", () => ({
-  acquireSseSlot: () => true,
+  acquireSseSlot: mocks.acquire,
   releaseSseSlot: mocks.release,
 }));
 vi.mock("#lib/server/metrics.js", () => ({
@@ -41,5 +42,22 @@ describe("SSE response close accounting", () => {
     expect(mocks.dropped).not.toHaveBeenCalled();
     expect(mocks.unsubscribe).toHaveBeenCalledOnce();
     expect(mocks.release).toHaveBeenCalledOnce();
+  });
+});
+
+describe("SSE connection limit", () => {
+  it("refuses an extra connection with a problem+json 429 and Retry-After", async () => {
+    mocks.acquire.mockReturnValueOnce(false);
+    const response = createSseResponse({
+      channels: ["notifications:user-1"],
+      slotType: "events",
+      userId: "user-1",
+      request: new Request("http://localhost/api/events/stream"),
+    });
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("content-type")).toBe("application/problem+json");
+    expect(response.headers.get("retry-after")).toBe("30");
+    expect(await response.json()).toMatchObject({ code: "rate_limited" });
   });
 });

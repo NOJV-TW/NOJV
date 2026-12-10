@@ -49,25 +49,6 @@ export interface ExamProblemView {
   courseLabel: string;
 }
 
-// intentional-nullable: An invalid problem index is treated as an absent exam problem.
-export async function getExamProblemView(options: {
-  examId: string;
-  problemIdx: number;
-  actorUserId: string;
-}): Promise<ExamProblemView | null> {
-  const exam = await examRepo.findDetailById(options.examId);
-  if (exam?.status !== "published") {
-    throw new NotFoundError(`Exam not found: ${options.examId}`);
-  }
-  const problemId = exam.problems[options.problemIdx]?.problem.id;
-  if (problemId === undefined) return null;
-  return getExamProblemViewByProblemId({
-    examId: options.examId,
-    problemId,
-    actorUserId: options.actorUserId,
-  });
-}
-
 // intentional-nullable: A problem outside the published exam is treated as not-found.
 export async function getExamProblemViewByProblemId(options: {
   examId: string;
@@ -88,7 +69,7 @@ export async function getExamProblemViewByProblemId(options: {
 
   const problemIds = problems.map((ep) => ep.problem.id);
 
-  const [problem, submissionRows, bestRows] = await Promise.all([
+  const [problem, submissionRows, bestRows, maxByProblem, overrides] = await Promise.all([
     getProblemPageData(current.problem.id),
     submissionRepo.findMany({
       where: {
@@ -122,6 +103,8 @@ export async function getExamProblemViewByProblemId(options: {
       sampleOnly: false,
       createdAt: { lt: exam.endsAt },
     }),
+    getProblemTotalScores(problemIds),
+    scoreOverrideRepo.findForExamUser(options.examId, options.actorUserId),
   ]);
 
   const submissions: ExamProblemViewSubmission[] = (
@@ -135,11 +118,6 @@ export async function getExamProblemViewByProblemId(options: {
     }
   }
 
-  const maxByProblem = await getProblemTotalScores(problemIds);
-  const overrides = await scoreOverrideRepo.findForExamUser(
-    options.examId,
-    options.actorUserId,
-  );
   for (const override of overrides)
     bestByProblemId.set(override.problemId, override.overrideScore);
 

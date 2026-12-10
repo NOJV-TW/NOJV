@@ -8,6 +8,7 @@ import {
 } from "@nojv/db";
 import type { RejudgeInput } from "@nojv/core";
 
+import { canManageContest } from "../contest/permissions";
 import type { ActorContext } from "../shared/actor-context";
 import { ForbiddenError } from "../shared/errors";
 import { isCourseStaff, isCourseStaffTx } from "../shared/permissions";
@@ -32,7 +33,7 @@ export async function canOperateOnSubmission(
     const contest = await (tx ? contestRepo.withTx(tx) : contestRepo).findById(
       submission.contestId,
     );
-    return contest?.createdByUserId === actor.userId;
+    return contest != null && canManageContest(actor.userId, contest, actor.platformRole);
   }
 
   if (submission.assessmentId) {
@@ -85,7 +86,7 @@ export async function assertBatchRejudgeAccess(
 
   if (input.contestId) {
     const contest = await (tx ? contestRepo.withTx(tx) : contestRepo).findById(input.contestId);
-    if (contest?.createdByUserId !== actor.userId) {
+    if (contest == null || !canManageContest(actor.userId, contest, actor.platformRole)) {
       throw new ForbiddenError("Not the contest organizer.");
     }
     return;

@@ -3,7 +3,8 @@
   import { CalendarCheck2, CalendarClock, ChevronRight, Pencil, Radio } from "@lucide/svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { cn } from "#lib/utils/css.js";
-  import { taipeiWallDate, TAIPEI_ZONE } from "#lib/utils/taipei-time.js";
+  import { TAIPEI_ZONE } from "@nojv/core";
+  import { taipeiWallDate } from "#lib/utils/taipei-time.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
   import { typeAccentVar } from "./type-accent.js";
   import type { CourseworkKind } from "./StatusPill.svelte";

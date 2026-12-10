@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   findByIdForUserRead,
-  listAllPaged,
   listByUser,
   countAll,
   countByUser,
@@ -12,7 +11,6 @@ const {
   listHistoryPage: vi.fn(),
   queuedRejudges: vi.fn<() => Promise<unknown[]>>(async () => []),
   findByIdForUserRead: vi.fn(),
-  listAllPaged: vi.fn(),
   listByUser: vi.fn(),
   countAll: vi.fn(),
   countByUser: vi.fn(),
@@ -24,7 +22,6 @@ vi.mock("@nojv/db", () => ({
     findById: vi.fn().mockResolvedValue(null),
     findByIdForUserRead,
     listHistoryPage,
-    listAllPaged,
     listByUser,
     countAll,
     countByUser,
@@ -126,7 +123,6 @@ describe("listUserSubmissions", () => {
         newCount: 0,
         snapshot: { id: submission.id, createdAt: submission.createdAt },
       });
-      listAllPaged.mockResolvedValue([submission]);
       listByUser.mockResolvedValue([submission]);
       countAll.mockResolvedValue(1);
       countByUser.mockResolvedValue(1);

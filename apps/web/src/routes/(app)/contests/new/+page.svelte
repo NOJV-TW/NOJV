@@ -8,6 +8,7 @@
   import { inputClassName } from "#lib/utils/css.js";
   import { restoreDateTimeFields, serializeDateTimeFields } from "#lib/utils/datetime-form.js";
   import { moveItem } from "#lib/utils/reorder.js";
+  import { createReorderable } from "#lib/utils/reorderable.svelte.js";
   import { toggleArrayItem } from "#lib/utils/index.js";
   import { m } from "#lib/paraglide/messages.js";
   import TrophyIcon from "@lucide/svelte/icons/trophy";
@@ -63,8 +64,6 @@
   let selectedProblemIds = $state(
     $form.problems.map((problem) => problem.problemId).filter((id) => id.length > 0),
   );
-  let draggedIndex = $state<number | null>(null);
-  let dragOverIndex = $state<number | null>(null);
   const candidateProblemById = $derived(
     new Map(
       [
@@ -93,46 +92,13 @@
     updateProblemIds($form.problems.filter((_, i) => i !== index).map((p) => p.problemId));
   }
 
-  function reorderProblems(from: number, to: number) {
-    $form.problems = moveItem($form.problems, from, to);
-    selectedProblemIds = $form.problems.map((problem) => problem.problemId);
-  }
-
-  function handleDragStart(event: DragEvent, index: number) {
-    draggedIndex = index;
-    event.dataTransfer?.setData("text/plain", String(index));
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-  }
-
-  function handleDragOver(event: DragEvent, index: number) {
-    if (draggedIndex === null) return;
-    event.preventDefault();
-    dragOverIndex = draggedIndex === index ? null : index;
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-  }
-
-  function handleDrop(event: DragEvent, targetIndex: number) {
-    event.preventDefault();
-    const sourceIndex = draggedIndex ?? Number(event.dataTransfer?.getData("text/plain"));
-    if (Number.isInteger(sourceIndex) && sourceIndex !== targetIndex) {
-      reorderProblems(sourceIndex, targetIndex);
-    }
-    draggedIndex = null;
-    dragOverIndex = null;
-  }
-
-  function handleDragEnd() {
-    draggedIndex = null;
-    dragOverIndex = null;
-  }
-
-  function handleHandleKeydown(event: KeyboardEvent, index: number) {
-    const delta = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
-    const target = index + delta;
-    if (delta === 0 || target < 0 || target >= $form.problems.length) return;
-    event.preventDefault();
-    reorderProblems(index, target);
-  }
+  const reorder = createReorderable({
+    keys: () => $form.problems.map((_, i) => i),
+    move: (from, to) => {
+      $form.problems = moveItem($form.problems, from, to);
+      selectedProblemIds = $form.problems.map((problem) => problem.problemId);
+    },
+  });
 </script>
 
 <PageContainer width="form" class="space-y-6">
@@ -446,11 +412,11 @@
             {@const selectedProblem = candidateProblemById.get(problem.problemId)}
             <div
               role="listitem"
-              class="flex items-center gap-2 rounded-md border px-2 py-1 {dragOverIndex === i
+              class="flex items-center gap-2 rounded-md border px-2 py-1 {reorder.dragOver === i
                 ? 'border-primary bg-primary/5'
                 : 'border-transparent'}"
-              ondragover={(event) => handleDragOver(event, i)}
-              ondrop={(event) => handleDrop(event, i)}
+              ondragover={(event) => reorder.onDragOver(event, i)}
+              ondrop={(event) => reorder.onDrop(event, i)}
             >
               <span
                 class="cursor-grab text-muted-foreground active:cursor-grabbing"
@@ -458,9 +424,9 @@
                 role="button"
                 tabindex="0"
                 aria-label={m.common_dragToReorder()}
-                ondragstart={(event) => handleDragStart(event, i)}
-                ondragend={handleDragEnd}
-                onkeydown={(event) => handleHandleKeydown(event, i)}
+                ondragstart={(event) => reorder.onDragStart(event, i)}
+                ondragend={reorder.onDragEnd}
+                onkeydown={(event) => reorder.onHandleKeydown(event, i)}
               >
                 <GripVertical class="size-4" aria-hidden="true" />
               </span>

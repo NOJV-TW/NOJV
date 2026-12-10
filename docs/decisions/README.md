@@ -80,7 +80,7 @@ Durable decisions for NOJV, grouped by area. Each entry records what was decided
 - ASM-12 Late policy: activity-level due date, hard close, flat or daily penalty
 - ASM-13 Attempt limits are per problem per daily window; rejudges are controllable
 - ASM-14 Assessment lifecycle audit outlives the assessment; timeline reads existing logs
-- ASM-15 Timed-context scoring is shared pure code behind one orchestrator
+- ASM-15 Timed-context scoring is shared pure code
 - ASM-16 Raw problem scores and activity point allocation are separate
 - ASM-17 Score overrides are per membership, reasoned, audited, and never for contests
 - ASM-18 Grading happens after close; feedback is its own table
@@ -201,6 +201,7 @@ Durable decisions for NOJV, grouped by area. Each entry records what was decided
 - OPS-22 The CNPG operator watches only the application namespace
 - OPS-23 The edge fallback Worker covers page loads only
 - OPS-24 The sandbox image has one layer per toolchain, least often repinned first
+- OPS-25 Single-machine object storage is the Versity S3 Gateway on a local PVC
 
 ## [Engineering practice](engineering.md)
 

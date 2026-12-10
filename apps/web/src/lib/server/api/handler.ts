@@ -1,6 +1,6 @@
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import type { RequestEvent } from "@sveltejs/kit";
-import { API_PREFIX, findApiOperation } from "@nojv/core/api";
+import { allowedMethods, API_PREFIX, findApiOperation } from "@nojv/core/api";
 import { MAX_SUBMISSION_BODY_BYTES } from "@nojv/core";
 import { problemDomain } from "@nojv/application";
 
@@ -85,7 +85,13 @@ async function streamDownload(
 
 export async function handleApiRequest(event: RequestEvent): Promise<Response> {
   const operation = findApiOperation(event.request.method, event.url.pathname);
-  if (!operation) return problemResponse(404, "No such API operation.");
+  if (!operation) {
+    const methods = allowedMethods(event.url.pathname);
+    if (methods.length > 0) {
+      return problemResponse(405, "Method not allowed.", {}, { allow: methods.join(", ") });
+    }
+    return problemResponse(404, "No such API operation.");
+  }
   const refused = await gate(event, operation.meta);
   if (refused) return refused;
   const download = streamedDownloads[operation.key];
@@ -110,6 +116,9 @@ export async function handleApiRequest(event: RequestEvent): Promise<Response> {
   });
   if (!matched) return problemResponse(404, "No such API operation.");
   if (limited.overflowed()) return tooLarge();
+  if (!response.headers.has("cache-control")) {
+    response.headers.set("cache-control", "private, no-store");
+  }
   if (response.status < 400) return response;
 
   const raw = (await response.json().catch(() => ({}))) as {

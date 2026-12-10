@@ -14,9 +14,9 @@ import { createLogger } from "./logger.js";
 
 const logger = createLogger("judge-slots");
 
-export const NODE_CPU_TARGET = 0.8;
-export const NODE_MEMORY_AVAILABLE_FLOOR = 0.2;
-export const WORKER_MEMORY_CEILING = 0.75;
+const NODE_CPU_TARGET = 0.8;
+const NODE_MEMORY_AVAILABLE_FLOOR = 0.2;
+const WORKER_MEMORY_CEILING = 0.75;
 export const SAMPLE_INTERVAL_MS = 2_500;
 const GROWTH_COOLDOWN_SAMPLES = 2;
 export const UNSCHEDULABLE_PAUSE_SAMPLES = 12;

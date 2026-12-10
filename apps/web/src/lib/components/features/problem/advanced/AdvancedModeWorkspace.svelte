@@ -302,6 +302,9 @@
   role="separator"
   aria-orientation="vertical"
   aria-label={m.common_resizePanels()}
+  aria-valuemin={20}
+  aria-valuemax={80}
+  aria-valuenow={Math.round(leftPanelWidth)}
   tabindex="0"
   onmousedown={startResize}
   onkeydown={(e) => {

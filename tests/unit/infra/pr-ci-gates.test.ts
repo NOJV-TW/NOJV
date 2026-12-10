@@ -75,12 +75,13 @@ describe("pull-request runtime gates", () => {
     expect(gate).toContain("name: Verify Repository");
     expect(gate).toContain("if: always()");
     expect(gate).toMatch(
-      /needs:\s*\n\s+- verify\s*\n\s+- coverage\s*\n\s+- temporal\s*\n\s+- storage-conformance/u,
+      /needs:\s*\n\s+- verify\s*\n\s+- coverage\s*\n\s+- temporal\s*\n\s+- storage-conformance\s*\n\s+- browser-smoke/u,
     );
     expect(gate).toContain('test "$VERIFY_RESULT" = success');
     expect(gate).toContain('test "$COVERAGE_RESULT" = success');
     expect(gate).toContain('test "$TEMPORAL_RESULT" = success');
     expect(gate).toContain('test "$STORAGE_RESULT" = success');
+    expect(gate).toContain('test "$BROWSER_RESULT" = success');
   });
 
   it("gates every PR on S3 conformance against the Versity gateway without secrets", () => {

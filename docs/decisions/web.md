@@ -59,7 +59,7 @@ A `Notification` row is a persistent review-later event behind the navbar bell; 
 - Rule: contest drafts need the contest to be running and the user to participate; contest managers are exempt. Test's judge-program source endpoint does not use this check; it grants the problem page's view access for the context (JDG-15).
 - Rule: drafts use their own rate limiter, never the submission budget; no pushes after a failed initial load; last write wins.
 - Rule: when local storage is full, evict the oldest drafts; no scheduled expiry.
-- Code: `packages/application/src/code-draft.ts`, `packages/db/prisma/schema/submission.prisma`, `apps/web/src/routes/api/drafts/+server.ts`, `apps/web/src/lib/services/draft-sync.ts`, `apps/web/src/lib/stores/code-draft.ts`
+- Code: `packages/application/src/code-draft.ts`, `packages/db/prisma/schema/submission.prisma`, `apps/web/src/lib/server/api/router/drafts.ts`, `apps/web/src/lib/services/draft-sync.ts`, `apps/web/src/lib/stores/code-draft.ts`
 
 ### WEB-06 Activity heatmap, streak and trend are bucketed client-side in local time
 

@@ -101,7 +101,6 @@ describe("DB-backed read model", () => {
   it("surfaces persisted public problems in the practice catalog", async () => {
     listWithCounts.mockResolvedValue([
       {
-        _count: { submissions: 2, workspaceFiles: 0 },
         title: "Compiler Intro",
         id: "prob_compiler_intro",
         difficulty: "easy",
@@ -262,7 +261,6 @@ describe("DB-backed read model", () => {
   it("computes acceptance rate from distinct attempters and solvers", async () => {
     listWithCounts.mockResolvedValue([
       {
-        _count: { submissions: 10, workspaceFiles: 0 },
         title: "Hard Problem",
         id: "prob_hard",
         tags: ["hard"],
@@ -284,7 +282,6 @@ describe("DB-backed read model", () => {
   it("returns zero acceptance rate when there are no submissions", async () => {
     listWithCounts.mockResolvedValue([
       {
-        _count: { submissions: 0, workspaceFiles: 0 },
         title: "New Problem",
         id: "prob_new",
         tags: ["medium"],

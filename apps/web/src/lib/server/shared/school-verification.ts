@@ -4,6 +4,7 @@ import { getAppBaseUrl, getMailer, renderEmail } from "@nojv/mailer";
 
 import { createLogger } from "../logger";
 import { withAction } from "./action-handlers";
+import { schoolVerifySendRateLimiter } from "./rate-limiter";
 import { extractStudentId, parseSchoolEmail } from "#lib/utils/school.js";
 
 const logger = createLogger("school-verification");
@@ -71,6 +72,14 @@ export const handleSendVerificationAction = withAction(async (event) => {
   const user = event.locals.user;
   if (!user) {
     return fail(401, { error: "Unauthorized" });
+  }
+
+  const limit = await schoolVerifySendRateLimiter.consume(user.id);
+  if (limit === "limited") {
+    return fail(429, { error: "Too many requests. Please try again later." });
+  }
+  if (limit === "unavailable") {
+    return fail(503, { error: "Rate limiter unavailable. Please try again later." });
   }
 
   const formData = await event.request.formData();

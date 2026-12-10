@@ -41,7 +41,7 @@ let advancedProblemId = "";
 test.describe("Advanced Mode Lifecycle", () => {
   test.describe.configure({ mode: "serial" });
 
-  test("problem creation is an ordinary keyboard disclosure", async ({ browser }) => {
+  test("problem creation options open as a keyboard menu", async ({ browser }) => {
     const context = await browser.newContext({
       storageState: teacherAuth,
       viewport: { width: 390, height: 844 },
@@ -50,20 +50,21 @@ test.describe("Advanced Mode Lifecycle", () => {
 
     await page.goto("/problems?tab=mine");
     const trigger = page.getByRole("button", { name: /create options/i });
-    await expect(trigger).toHaveAttribute("aria-controls", "problem-create-options");
+    await expect(trigger).toHaveAttribute("aria-haspopup", "menu");
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
 
     await trigger.focus();
     await page.keyboard.press("Enter");
-    const disclosure = page.locator("#problem-create-options");
-    await expect(disclosure).toBeVisible();
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expect(trigger).toHaveAttribute("aria-controls", "problem-create-options");
 
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name: "Advanced Mode" })).toBeFocused();
+    await expect(page.getByRole("menuitem", { name: /Advanced Mode/ })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("menuitem", { name: /Standard problem/ })).toBeFocused();
     await page.keyboard.press("Escape");
-    await expect(disclosure).toBeHidden();
+    await expect(menu).toBeHidden();
     await expect(trigger).toBeFocused();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))

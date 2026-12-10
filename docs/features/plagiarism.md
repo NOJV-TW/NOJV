@@ -4,7 +4,7 @@ Acceptance spec for automatic exam checks and staff-triggered Dolos similarity c
 
 ## Key code
 
-- `packages/application/src/plagiarism/queries.ts` — `getPlagiarismTarget`, `createPlagiarismReport`, `listSubmissionsForCheck`, `findPlagiarismReport`, `updateReportStatus`, `saveResults`, `markReportFailed`, `getPlagiarismSourceCode`, `listAssignmentPlagiarismReports`
+- `packages/application/src/plagiarism/queries.ts` — `getPlagiarismTarget`, `createPlagiarismReport`, `listSubmissionsForCheck`, `findPlagiarismReport`, `updateReportStatus`, `saveResults`, `markReportFailed`, `getPlagiarismSourceCode`
 - `packages/application/src/plagiarism/flags.ts` — `buildPairKey`, `flagPair`, `unflagPair`, `listFlagsForContext`
 - `packages/application/src/plagiarism/types.ts` — `SimilarityPair`, `PlagiarismResults`, `parseSimilarityPairs`
 - `apps/worker/src/activities/plagiarism.ts` — `runPlagiarismCheck` (dedup, grouping, Dolos)

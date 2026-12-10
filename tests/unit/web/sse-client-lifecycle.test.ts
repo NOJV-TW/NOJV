@@ -68,4 +68,35 @@ describe("client SSE clarification channel lifecycle", () => {
     expect(FakeEventSource.instances.at(-1)?.url).toBe("/api/events/stream");
     disconnectSSE();
   });
+
+  it("stays disconnected on visibility or network recovery after disconnectSSE", async () => {
+    const windowListeners = new Map<string, () => void>();
+    const documentListeners = new Map<string, () => void>();
+    vi.stubGlobal("window", {
+      addEventListener: (type: string, listener: () => void) =>
+        windowListeners.set(type, listener),
+      location: { pathname: "/" },
+    });
+    vi.stubGlobal("document", {
+      addEventListener: (type: string, listener: () => void) =>
+        documentListeners.set(type, listener),
+      visibilityState: "visible",
+    });
+    vi.useFakeTimers();
+    try {
+      const { connectSSE, disconnectSSE } = await import("#lib/stores/sse.js");
+
+      connectSSE();
+      const source = FakeEventSource.instances[0];
+      disconnectSSE();
+      source?.onerror?.();
+      documentListeners.get("visibilitychange")?.();
+      windowListeners.get("online")?.();
+      vi.runAllTimers();
+
+      expect(FakeEventSource.instances).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

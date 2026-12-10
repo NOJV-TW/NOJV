@@ -18,7 +18,7 @@ vi.mock("#lib/components/features/problem/layouts/WorkspaceTimer.svelte", async 
 }));
 vi.mock("$app/navigation", () => ({ refreshAll: mocks.refresh, invalidate: mocks.refresh }));
 vi.mock("#lib/services/browser-local-run.js", () => ({}));
-vi.mock("#lib/stores/sse.js", () => ({ watchSubmissionVerdict: () => () => undefined }));
+vi.mock("#lib/stores/sse.js", () => ({}));
 vi.mock("#lib/stores/toast.js", () => ({
   toasts: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
 }));

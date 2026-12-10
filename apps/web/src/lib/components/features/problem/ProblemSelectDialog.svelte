@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+  import { difficultyTextClass } from "#lib/utils/verdict-style.js";
   import * as Dialog from "#lib/components/primitives/ui/dialog/index.js";
   import { m } from "#lib/paraglide/messages.js";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
@@ -123,13 +124,6 @@
     );
     open = false;
   }
-
-  function difficultyClass(difficulty: string): string {
-    if (difficulty === "easy") return "text-success";
-    if (difficulty === "medium") return "text-warning";
-    if (difficulty === "hard") return "text-destructive";
-    return "text-muted-foreground";
-  }
 </script>
 
 <Dialog.Root bind:open>
@@ -238,7 +232,7 @@
                           ? m.common_problemDraft()
                           : `#${problem.displayId}`}
                       </span>
-                      <span class={difficultyClass(problem.difficulty)}>
+                      <span class={difficultyTextClass(problem.difficulty)}>
                         {problem.difficulty}
                       </span>
                       <span>{problem.judgeType}</span>

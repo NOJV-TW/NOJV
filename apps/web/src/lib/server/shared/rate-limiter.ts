@@ -160,6 +160,7 @@ export function examSignInRateLimitKey(ip: string, username: unknown): string {
 }
 
 export const otpSendRateLimiter = createRateLimiter("rl:2fa-otp", 3, 600);
+export const schoolVerifySendRateLimiter = createRateLimiter("rl:school-verify", 3, 600);
 export const stepUpAttemptRateLimiter = createRateLimiter("rl:stepup", 5, 600);
 export const registryTokenRateLimiter = createRateLimiter("rl:registry-token", 60, 60);
 export const remoteAssetFetchRateLimiter = createRateLimiter("rl:remote-fetch", 120, 60);

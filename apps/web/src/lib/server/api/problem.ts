@@ -51,8 +51,10 @@ export function problemResponse(
   const out = new Headers(headers);
   out.set("content-type", "application/problem+json");
   if (status === 401) out.set("www-authenticate", 'Bearer realm="nojv"');
-  if (status === 429 && typeof body.retryAfterSec === "number") {
-    out.set("retry-after", String(body.retryAfterSec));
+  if (!out.has("cache-control")) out.set("cache-control", "no-store");
+  if (status === 429) {
+    const retryAfterSec = typeof body.retryAfterSec === "number" ? body.retryAfterSec : 60;
+    out.set("retry-after", String(retryAfterSec));
   }
   return new Response(JSON.stringify(body), { status, headers: out });
 }

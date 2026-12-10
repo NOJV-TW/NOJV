@@ -64,6 +64,7 @@ spec:
       annotations:
         checksum/config: {{ .Values.observability.collector.remoteWriteUrl | toString | sha256sum }}
     spec:
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
