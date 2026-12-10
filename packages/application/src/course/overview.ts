@@ -35,11 +35,13 @@ export async function listRecentAnnouncementsForCourse(
   courseId: string,
   limit: number,
   actor?: ActorRoleHint | null,
+  cursor?: string,
 ): Promise<OverviewAnnouncement[]> {
   const rows = await announcementDomain.listPublicAnnouncementsForCourse(
     courseId,
     actor,
     limit,
+    cursor,
   );
   return rows.map((row) => {
     const translations = row.translations;

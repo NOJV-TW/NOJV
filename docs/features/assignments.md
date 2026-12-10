@@ -71,7 +71,7 @@ Rules come from PRB-10 and PRB-11; data model in [Database](../architecture/DATA
 ### Revert to draft and delete draft
 
 - `revertAssignmentToDraft` works only on a published assignment with `opensAt > now`; otherwise `"Only published assignments can be reverted to draft."` or `"Cannot revert an assignment that has already opened."`.
-- `deleteAssignmentDraft` hard-deletes a draft (cascading `AssessmentProblem`); otherwise `"Only draft assignments can be deleted."`.
+- `deleteAssignmentDraft` hard-deletes a draft (cascading `AssessmentProblem`); otherwise 409 `"Only draft assignments can be deleted."`.
 
 ### Lifecycle audit log
 
@@ -95,7 +95,7 @@ Rules come from PRB-10 and PRB-11; data model in [Database](../architecture/DATA
 
 ### Attempt limits
 
-- `maxAttemptsPerDay` counts per `(student, assignment, problem)` from the window start at `attemptResetMinuteOfDay` Taipei time (fixed UTC+8). The count runs under a per-window advisory lock, so concurrent submits cannot exceed the cap.
+- `maxAttemptsPerDay` counts per `(student, assignment, problem)` from the window start at `attemptResetMinuteOfDay` Taipei time (fixed UTC+8). The count runs under a per-window advisory lock, so concurrent submits cannot exceed the cap. A refused submission is `429 daily_limit` with `Retry-After` set to the seconds until the next window.
 - Sample-only runs never count. `system_error` never counts, including submissions swept to `system_error` by the stale-submission sweeper (PRB-16).
 - A non-sample submission must come at least `SUBMIT_COOLDOWN_MIN_SEC` seconds after the student's previous submission to the same problem in the same assignment; otherwise `429 submit_cooldown` with `Retry-After` and `retryAfterSec` and no attempt is used (PRB-22).
 

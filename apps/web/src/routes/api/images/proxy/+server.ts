@@ -1,6 +1,7 @@
 import { error, redirect } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 
+import { problemResponse } from "#lib/server/api/problem.js";
 import { getActorContext } from "#lib/server/auth.js";
 import {
   RemoteImageError,
@@ -46,7 +47,11 @@ export const GET: RequestHandler = apiHandler(async (event) => {
 
   const canonicalUrl = remoteUrl.href;
   const rateLimit = await remoteAssetFetchRateLimiter.consume(`u:${actor.userId}`);
-  if (rateLimit === "limited") error(429, "Too many remote image requests");
+  if (rateLimit === "limited") {
+    return problemResponse(429, "Too many remote image requests.", {
+      retryAfterSec: remoteAssetFetchRateLimiter.duration,
+    });
+  }
   if (rateLimit === "unavailable") error(503, "Remote image service unavailable");
 
   let fetched: { body: Buffer; contentType: string };

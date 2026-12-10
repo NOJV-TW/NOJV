@@ -39,7 +39,15 @@ function isFormContentType(request: Request): boolean {
   return !type || FORM_CONTENT_TYPES.has(type);
 }
 
-function csrfForbidden(requestId: string): Response {
+function csrfForbidden(requestId: string, cleanPath: string): Response {
+  if (cleanPath.startsWith("/api/")) {
+    return problemResponse(
+      403,
+      "CSRF validation failed.",
+      { code: "csrf_failed" },
+      { "x-request-id": requestId },
+    );
+  }
   return new Response("CSRF validation failed", {
     status: 403,
     headers: { "x-request-id": requestId },
@@ -72,7 +80,7 @@ export function enforceCsrf(event: HandleEvent, cleanPath: string): Response | n
   // framework's checkOrigin treated as a mismatch). This is the whole guard for
   // page-route form actions and a defense-in-depth layer under the /api gate.
   if (isFormContentType(event.request) && origin !== event.url.origin) {
-    return csrfForbidden(event.locals.requestId);
+    return csrfForbidden(event.locals.requestId, cleanPath);
   }
 
   if (!cleanPath.startsWith("/api/")) {
@@ -80,7 +88,7 @@ export function enforceCsrf(event: HandleEvent, cleanPath: string): Response | n
   }
 
   if (origin && origin !== event.url.origin) {
-    return csrfForbidden(event.locals.requestId);
+    return csrfForbidden(event.locals.requestId, cleanPath);
   }
 
   if (!cleanPath.startsWith("/api/auth")) {

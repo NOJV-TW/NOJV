@@ -76,6 +76,7 @@ export const account = {
   uploadImage: a.uploadImage.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
     const { buffer, contentType } = await resolveImageUpload(input, context.event.url.hostname);
-    return { url: await uploadUserContentImage(actor.userId, buffer, contentType) };
+    const url = await uploadUserContentImage(actor.userId, buffer, contentType);
+    return { headers: { location: url }, body: { url } };
   }),
 };

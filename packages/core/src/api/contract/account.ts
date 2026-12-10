@@ -53,6 +53,8 @@ export const account = {
       path: "/uploads/image",
       tags,
       summary: "Upload an image, or copy one from an HTTPS URL, into your own storage",
+      successStatus: 201,
+      outputStructure: "detailed",
     })
     .input(
       z.object({
@@ -60,5 +62,10 @@ export const account = {
         url: z.string().trim().max(2048).optional(),
       }),
     )
-    .output(z.object({ url: z.string() })),
+    .output(
+      z.object({
+        headers: z.object({ location: z.string() }),
+        body: z.object({ url: z.string() }),
+      }),
+    ),
 };

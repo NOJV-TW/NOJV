@@ -11,7 +11,7 @@ import {
 import { adjustmentRulesSchema, type AssessmentUpdate } from "@nojv/core";
 
 import type { ActorContext } from "../shared/actor-context";
-import { NotFoundError, ValidationError } from "../shared/errors";
+import { ConflictError, NotFoundError, ValidationError } from "../shared/errors";
 import { getDomainOrchestration } from "../shared/orchestration";
 import { lockCourseForStaffMutation } from "../course/problem-library";
 import { stripUndefined } from "../shared/strip-undefined";
@@ -289,7 +289,7 @@ export async function deleteAssignmentDraft(
     const assignment = await requireManagedAssignment(tx, actor, assignmentId);
 
     if (assignment.status !== "draft") {
-      throw new ValidationError("Only draft assignments can be deleted.");
+      throw new ConflictError("Only draft assignments can be deleted.");
     }
 
     await assessmentAuditLogRepo.withTx(tx).create({
