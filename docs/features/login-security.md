@@ -23,6 +23,7 @@ Acceptance spec for security factors, the security-settings unlock, admin mode, 
 - No factor: verifying the account email OTP unlocks security settings for 10 minutes.
 - Existing factor: verifying TOTP or a passkey unlocks settings for 10 minutes.
 - While unlocked, the user may add, replace or remove factors and regenerate backup codes without a password or another code. Each mutation rebinds the remaining window to the new generation.
+- With a factor, linking or unlinking GitHub/Google and deleting the account require the unlock; without one they proceed without it.
 - TOTP replacement keeps the old factor until a code from the new QR succeeds, then commits the encrypted secret and backup codes atomically.
 - A regular account may remove its last factor; a super admin cannot, through the UI or server calls.
 

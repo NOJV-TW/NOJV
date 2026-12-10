@@ -132,6 +132,7 @@
         oauthBusy = false;
         if (result.type === "failure") {
           if (result.data?.error === "securityLocked") {
+            pendingSecurityMethod = null;
             unlockOpen = true;
             return;
           }
