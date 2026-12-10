@@ -332,10 +332,6 @@ export async function areSecuritySettingsUnlocked(
   );
 }
 
-export async function clearSecuritySettingsUnlock(sessionId: string): Promise<void> {
-  await getRedis().del(keys.securitySettingsGrant(sessionId));
-}
-
 export async function rebindSecuritySettingsAfterSecurityChange(
   sessionId: string,
   previousProof: SecurityGenerationProof,

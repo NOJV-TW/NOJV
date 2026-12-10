@@ -22,14 +22,14 @@ import {
 const require = createRequire(import.meta.url);
 
 export const TESTCASE_CACHE_LABEL = "nojv-testcase-cache";
-export const TESTCASE_KEY_LABEL = "nojv-testcase-key";
-export const TESTCASE_ROLE_LABEL = "nojv-testcase-role";
-export const TESTCASE_STATE_ANNOTATION = "nojv-testcase-state";
+const TESTCASE_KEY_LABEL = "nojv-testcase-key";
+const TESTCASE_ROLE_LABEL = "nojv-testcase-role";
+const TESTCASE_STATE_ANNOTATION = "nojv-testcase-state";
 export const TESTCASE_LAST_USED_ANNOTATION = "nojv-testcase-last-used";
 export const TESTCASE_CACHE_PREFIX = "tc-";
 export const TESTCASE_INDEX_NAME_LENGTH = TESTCASE_CACHE_PREFIX.length + 32;
-export const TESTCASE_LAYOUT_KEY = "layout.json";
-export const TESTCASE_TOUCH_INTERVAL_MS = 10 * 60_000;
+const TESTCASE_LAYOUT_KEY = "layout.json";
+const TESTCASE_TOUCH_INTERVAL_MS = 10 * 60_000;
 export const TESTCASE_TAKEOVER_MS = 120_000;
 const POLL_MS = 1_000;
 const ENSURE_TIMEOUT_MS = 5 * 60_000;

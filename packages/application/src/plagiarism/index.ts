@@ -12,7 +12,6 @@ export {
   findPlagiarismReport,
   getPlagiarismSourceCode,
   getPlagiarismTarget,
-  listAssignmentPlagiarismReports,
   listSubmissionsForCheck,
   markReportFailed,
   saveResults,

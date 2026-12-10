@@ -8,7 +8,6 @@ export {
 } from "./details";
 export {
   countAssignmentProblemAttemptsInWindow,
-  listAllSubmissionsPaged,
   listRejudgeLogsPaged,
   listProblemSubmissions,
   listWorkspaceSubmissions,

@@ -300,10 +300,3 @@ export async function getPlagiarismSourceCode(
   if (!top) return null;
   return { submissionId: top.id, files: await getSubmissionSources(top.id) };
 }
-
-export async function listAssignmentPlagiarismReports(
-  assignmentId: string,
-): Promise<PlagiarismReportSummary[]> {
-  const report = await plagiarismRepo.findByAssessmentId(assignmentId);
-  return report ? [report] : [];
-}
