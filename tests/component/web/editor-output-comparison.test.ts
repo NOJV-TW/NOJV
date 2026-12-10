@@ -232,6 +232,17 @@ it("shows the checker's verdict and team message for the selected case", async (
   expect(caseTwo?.getAttribute("aria-selected")).toBe("true");
   expect(target.textContent).toContain("Sum is off by one");
   expect(target.textContent).not.toContain("Valid pair");
+
+  expect(caseTwo?.tabIndex).toBe(0);
+  caseTwo?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  await tick();
+  const caseOne = [...target.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(
+    (button) => button.textContent.includes(m.editor_case({ index: 1 })),
+  );
+  expect(caseOne?.getAttribute("aria-selected")).toBe("true");
+  expect(document.activeElement).toBe(caseOne);
+  expect(caseTwo?.tabIndex).toBe(-1);
+  expect(target.textContent).toContain("Valid pair");
 });
 
 it("labels execution-only cases as executed rather than accepted", async () => {

@@ -123,7 +123,7 @@ Keyframes: `fade-up`, `fade-in`, `pulse-soft`, `shimmer`, `pulse-dot`, `marquee`
 
 - Split pane per [Frontend Surface](FRONTEND.md#shared-ui-contracts); solve pages fill the viewport and motion stays restrained (UI-14).
 - Action bar: Run is a bordered `rounded-full` pill; Submit is a `rounded-full` `bg-success` pill with `text-primary-foreground`; both are `h-8 text-body-sm`. Why either button is disabled is written in the one `role="status"` line beside them (never only a `title`). Autosave reads neutral "Saving…" while dirty and a green check once saved; only a failed save uses `warning`.
-- Test results: each case tab is a lucide `Check` / `X` / `Circle` in its `verdictTone`, and failing cases add the short code (`Case 2 TLE`).
+- Test results: each case tab is a lucide `Check` / `X` / `Circle` in its `verdictTone`, and failing cases add the short code (`Case 2 TLE`); the tabs follow the tablist pattern (roving focus, arrow keys).
 - Submission history: a new submission row slides in and the list reflows with `animate:flip`; pending rows use the `verdict-pending` badge; a row's verdict plays `verdict-pop` once when it turns final, never on first render (UI-14).
 - Problem editor: sticky `EditRail` section nav (Basic, Workspace for multi-file, Testcase, Judge, Reference solution) with the publish checklist and actions in the rail (UI-15).
 

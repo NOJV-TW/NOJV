@@ -96,8 +96,13 @@
     {/if}
   </div>
   <div class="flex min-w-0 items-center justify-end gap-2">
-    <p role="status" class="min-w-0 text-right text-caption leading-snug text-muted-foreground">
-      <span id={`${uid}-test-reason`}>{testReason ?? ""}</span>
+    <p
+      role="status"
+      class="flex min-w-0 flex-wrap justify-end gap-x-3 text-right text-caption leading-snug text-muted-foreground"
+    >
+      {#if testReason !== null}
+        <span id={`${uid}-test-reason`}>{testReason}</span>
+      {/if}
       {#if showSubmitReason}
         <span id={`${uid}-submit-reason`}>{submitReason}</span>
       {/if}

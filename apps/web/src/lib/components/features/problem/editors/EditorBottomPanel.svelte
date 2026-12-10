@@ -65,6 +65,19 @@
   let selectedCase = $state(0);
   let selectedResultCase = $state(0);
 
+  function onResultCaseKeydown(e: KeyboardEvent, count: number) {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const target =
+      e.key === "Home"
+        ? 0
+        : e.key === "End"
+          ? count - 1
+          : (selectedResultCase + (e.key === "ArrowRight" ? 1 : count - 1)) % count;
+    selectedResultCase = target;
+    document.getElementById(`${uid}-rcase-${target}`)?.focus();
+  }
+
   $effect(() => {
     void runResult;
     selectedResultCase = 0;
@@ -268,16 +281,25 @@
             </div>
 
             {#if runResult.caseResults && runResult.caseResults.length > 0}
-              <div class="mt-3 flex items-center gap-1" role="tablist">
+              <div
+                class="mt-3 flex items-center gap-1"
+                role="tablist"
+                aria-label={m.editor_testResult()}
+              >
                 {#each runResult.caseResults as cr, index (`rc-${index}`)}
                   <button
+                    id={`${uid}-rcase-${index}`}
                     class="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-caption font-medium transition-[background-color,color] duration-fast ease-out-soft {selectedResultCase ===
                     index
                       ? 'bg-muted text-foreground'
                       : 'text-muted-foreground hover:text-foreground'}"
                     role="tab"
                     aria-selected={selectedResultCase === index}
+                    aria-controls={`${uid}-rcase-panel`}
+                    tabindex={selectedResultCase === index ? 0 : -1}
                     onclick={() => (selectedResultCase = index)}
+                    onkeydown={(e) =>
+                      onResultCaseKeydown(e, runResult?.caseResults?.length ?? 1)}
                     type="button"
                   >
                     {#if cr.executionOnly}
@@ -299,7 +321,12 @@
                 {/each}
               </div>
 
-              <div class="mt-3 space-y-3">
+              <div
+                id={`${uid}-rcase-panel`}
+                role="tabpanel"
+                aria-labelledby={`${uid}-rcase-${selectedResultCase}`}
+                class="mt-3 space-y-3"
+              >
                 {#if selectedCaseResult?.executionOnly}
                   <p class="text-caption text-muted-foreground">{m.editor_executedNote()}</p>
                 {:else if selectedCaseResult?.judged && selectedCaseResult.verdict === "SE"}
