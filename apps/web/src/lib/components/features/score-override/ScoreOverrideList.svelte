@@ -67,11 +67,6 @@
     return sort.key === "score" ? row.overrideScore : row.updatedAt;
   }
 
-  function truncate(s: string, n: number): string {
-    if (s.length <= n) return s;
-    return `${s.slice(0, n)}…`;
-  }
-
   async function confirmDelete() {
     if (!pendingDeleteId || deleting) return;
     deleting = true;
@@ -159,7 +154,7 @@
             <td class="px-3 py-2">{problemTitle(row.problemId)}</td>
             <td class="px-3 py-2 text-right tabular-nums">{row.overrideScore}</td>
             <td class="px-3 py-2 text-muted-foreground" title={row.reason}>
-              {truncate(row.reason, 40)}
+              <span class="block max-w-[40ch] truncate">{row.reason}</span>
             </td>
             <td class="px-3 py-2 text-muted-foreground tabular-nums">
               {formatDateTime(row.updatedAt)}

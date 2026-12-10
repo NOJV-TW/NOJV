@@ -4,10 +4,6 @@ import { getLocale } from "#lib/paraglide/runtime.js";
 
 type DateInput = Date | string | number;
 
-function pad2(n: number): string {
-  return n < 10 ? `0${String(n)}` : String(n);
-}
-
 function toDate(value: DateInput): Date | null {
   const d = value instanceof Date ? value : new Date(value);
   return Number.isNaN(d.getTime()) ? null : d;
@@ -84,7 +80,7 @@ function formatPart(instant: Date): string {
   const date = taipeiWallDate(instant);
   const month = String(date.getUTCMonth() + 1);
   const day = String(date.getUTCDate());
-  return `${month}/${day} ${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())}`;
+  return `${month}/${day} ${String(date.getUTCHours()).padStart(2, "0")}:${String(date.getUTCMinutes()).padStart(2, "0")}`;
 }
 
 export function formatTimeRangeCompact(start: string | Date, end: string | Date): string {
@@ -132,6 +128,13 @@ export function serverClockNeedsRefresh(): boolean {
 export function diffMs(iso: string | Date, now: Date = new Date(serverNow())): number {
   const d = typeof iso === "string" ? new Date(iso) : iso;
   return d.getTime() - now.getTime();
+}
+
+export function formatClock(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  return [Math.floor(totalSec / 3600), Math.floor((totalSec % 3600) / 60), totalSec % 60]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
 }
 
 export interface CountdownParts {

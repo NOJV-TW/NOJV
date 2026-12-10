@@ -1,13 +1,17 @@
+import { z } from "zod";
+
 import type { GradedContext } from "../shared/graded-context";
 
-export interface SimilarityPair {
-  problemId: string;
-  userId1: string;
-  userId2: string;
-  similarity: number;
-  longest: number;
-  overlap: number;
-}
+const similarityPairSchema = z.object({
+  problemId: z.string(),
+  userId1: z.string(),
+  userId2: z.string(),
+  similarity: z.number(),
+  longest: z.number().catch(0),
+  overlap: z.number().catch(0),
+});
+
+export type SimilarityPair = z.infer<typeof similarityPairSchema>;
 
 export interface PlagiarismResults {
   pairs: SimilarityPair[];
@@ -34,29 +38,10 @@ export function plagiarismGradedContext(
 }
 
 export function parseSimilarityPairs(raw: unknown): SimilarityPair[] {
-  if (!raw || typeof raw !== "object") return [];
-  const pairs = (raw as { pairs?: unknown }).pairs;
-  if (!Array.isArray(pairs)) return [];
-  return pairs.flatMap((p: unknown): SimilarityPair[] => {
-    if (!p || typeof p !== "object") return [];
-    const o = p as Record<string, unknown>;
-    if (
-      typeof o.userId1 !== "string" ||
-      typeof o.userId2 !== "string" ||
-      typeof o.problemId !== "string" ||
-      typeof o.similarity !== "number"
-    ) {
-      return [];
-    }
-    return [
-      {
-        userId1: o.userId1,
-        userId2: o.userId2,
-        problemId: o.problemId,
-        similarity: o.similarity,
-        longest: typeof o.longest === "number" ? o.longest : 0,
-        overlap: typeof o.overlap === "number" ? o.overlap : 0,
-      },
-    ];
+  const pairs = z.object({ pairs: z.array(z.unknown()) }).safeParse(raw);
+  if (!pairs.success) return [];
+  return pairs.data.pairs.flatMap((pair) => {
+    const parsed = similarityPairSchema.safeParse(pair);
+    return parsed.success ? [parsed.data] : [];
   });
 }

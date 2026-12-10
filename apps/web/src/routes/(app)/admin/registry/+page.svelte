@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatBytes } from "#lib/utils/storage-budget-format.js";
   import { enhance, type SubmitFunction } from "$app/forms";
   import { Database, Trash2 } from "@lucide/svelte";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
@@ -42,17 +43,6 @@
     if (!digest) return "—";
     const hex = digest.includes(":") ? (digest.split(":")[1] ?? digest) : digest;
     return hex.slice(0, 12);
-  }
-
-  function formatSize(bytes: number | null): string {
-    if (bytes === null) return "—";
-    const KB = 1024;
-    const MB = KB * 1024;
-    const GB = MB * 1024;
-    if (bytes >= GB) return `${(bytes / GB).toFixed(2)} GB`;
-    if (bytes >= MB) return `${(bytes / MB).toFixed(1)} MB`;
-    if (bytes >= KB) return `${(bytes / KB).toFixed(0)} KB`;
-    return `${bytes} B`;
   }
 
   let pending = $state<{
@@ -219,7 +209,9 @@
                 {#each rows as t (t.tag)}
                   <tr class="border-b border-border-subtle last:border-b-0">
                     <td class="px-5 py-3 font-mono">{t.tag}</td>
-                    <td class="px-5 py-3 text-muted-foreground">{formatSize(t.size)}</td>
+                    <td class="px-5 py-3 text-muted-foreground">
+                      {t.size === null ? "—" : formatBytes(t.size)}
+                    </td>
                     <td class="px-5 py-3 font-mono text-caption text-muted-foreground">
                       {shortDigest(t.digest)}
                     </td>

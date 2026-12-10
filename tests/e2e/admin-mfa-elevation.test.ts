@@ -81,7 +81,7 @@ test("a regular admin reuses one verification when entering admin mode again", a
   await page.reload();
   await expect(totpInput).toBeVisible();
   await expect(page.getByRole("button", { name: "Recover account" })).toBeHidden();
-  await totpInput.fill(currentTotp(secret));
+  await totpInput.fill(await currentTotp(secret));
   await page.getByRole("button", { name: "Verify and continue" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 });

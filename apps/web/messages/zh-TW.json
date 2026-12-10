@@ -1618,7 +1618,6 @@
   "problemDetail_submissions": "提交紀錄",
   "problemDetail_testcaseSets": "測資群組",
   "problemDetail_timeLimit": "時間限制",
-  "problemSwitcher_closeLabel": "關閉",
   "problemSwitcher_drawerHeading": "題目列表",
   "problemSwitcher_progress": "{solved}/{total}",
   "problemSwitcher_triggerLabel": "題目",
