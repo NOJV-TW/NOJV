@@ -89,11 +89,11 @@ migrator:
   releaseWindow: true
 
 web:
-  replicas: 1
+  replicas: 2
   advancedImageAllowedRegistries: "registry.nojv.tw,ghcr.io,docker.io,quay.io,registry.gitlab.com,gcr.io,public.ecr.aws,mcr.microsoft.com,registry.k8s.io"
   hpa:
     enabled: true
-    min: 1
+    min: 2
     max: 3
     targetCPU: 70
   ingress:

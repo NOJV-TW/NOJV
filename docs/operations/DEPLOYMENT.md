@@ -375,7 +375,7 @@ apply ad-hoc down migrations.
 
 | Tier     | Single-machine                                     | GKE                                                                    |
 | -------- | -------------------------------------------------- | ---------------------------------------------------------------------- |
-| web      | HPA 1–3, CPU 70%, 384Mi / 1Gi memory               | HPA 2–15, CPU 70%, 384Mi / 1Gi memory                                  |
+| web      | HPA 2–3, CPU 70%, 384Mi / 1Gi memory               | HPA 2–15, CPU 70%, 384Mi / 1Gi memory                                  |
 | judge    | 1 replica, slots 2–8 by load, 1Gi / 3Gi memory     | 2 replicas × 2 slots                                                   |
 | platform | 1 replica                                          | 2 replicas                                                             |
 | registry | 1 replica                                          | 2 replicas                                                             |

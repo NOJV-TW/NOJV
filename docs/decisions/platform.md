@@ -308,3 +308,13 @@ Production pulls images over a slow uplink (OPS-20). The worker runtime stage in
 - Rule: the worker runtime stage copies `node_modules` only from the `prod-deps` stage; a package the worker needs at runtime is a `dependency` of the worker or of a workspace package it uses.
 - Rule: the image carries no Docker CLI; the Docker backend is for local development from the host.
 - Code: `infra/docker/worker.Dockerfile`
+
+### OPS-28 Single-machine web keeps at least two replicas
+
+**Decided:** 2026-12 · **Source:** this PR (codebase audit INFRA-05)
+
+Single-machine web ran one replica (HPA min 1), so one OOMKill, liveness restart or event-loop stall left cloudflared with no endpoint and took the whole site down, as in the 2026-09-29 web OOM incident. The HPA minimum is now 2. Measured on production on 2026-12-11, node requests were 3.2 of 10 CPU and 7.2 of 24 GiB; a second pod adds 250m CPU and 384Mi of requests, and with the judge sandbox at eight 300m/64Mi stages the node still sits near 59% CPU and 35% memory requests, so it does not take judge slots. The Postgres budget in OPS-26 already counts the HPA maximum of 3.
+
+- Rejected: one replica (a single web fault is a full outage); two replicas only around exams (a manual step that is easy to forget, and faults are not scheduled).
+- Rule: the web HPA minimum on single-machine stays at 2 or more; raising the maximum redoes the OPS-26 connection budget.
+- Code: `infra/charts/nojv/values-single-machine.yaml`, `tests/unit/infra/web-replicas.test.ts`

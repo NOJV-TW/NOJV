@@ -12,7 +12,7 @@ are in the [Deployment Guide](../../../docs/operations/DEPLOYMENT.md).
 | File                         | Use                                                                                                                        |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `values.yaml`                | Shared defaults                                                                                                            |
-| `values-single-machine.yaml` | k3s: GHCR images, CNPG with backups, in-cluster Redis/MinIO plus idle Versity, registry, cloudflared, metrics, web HPA 1–3 |
+| `values-single-machine.yaml` | k3s: GHCR images, CNPG with backups, in-cluster Redis/MinIO plus idle Versity, registry, cloudflared, metrics, web HPA 2–3 |
 | `values-gke.yaml`            | GKE: Cloud SQL proxy, Memorystore, GCS, GCE Ingress, PDBs, worker egress policy, web HPA 2–15                              |
 | `secret.example.yaml`        | Runtime Secret keys (documentation only; the chart never templates secret values)                                          |
 
