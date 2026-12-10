@@ -5,9 +5,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const RULES = [
   {
-    pattern: /(?<![\w-])text-(?:xs|sm|base)(?![\w-])/,
+    pattern: /(?<![\w-])text-(?:xs|sm|base|lg|[2-9]?xl)(?![\w-])/,
     message:
-      "use the type scale (text-caption, text-body-sm, text-body) instead of text-xs/sm/base",
+      "use the type scale (text-caption, text-body-sm, text-body, ...) instead of Tailwind's default text sizes",
   },
   {
     pattern: /(?<![\w-])text-\[(?:length:)?\d*\.?\d+(?:px|rem)\]/,

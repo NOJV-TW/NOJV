@@ -54,9 +54,9 @@ All colors are CSS custom properties in `app.css`, redefined under `.dark`. Comp
 
 Monaco uses JetBrains Mono at 12px with no minimap (`monaco-themes.ts`); read-only source views share the theme. `code`, `time`, `kbd` and `.font-mono` use tabular numerals.
 
-- Font sizes come only from the type scale (`text-micro` … `text-display-lg`). Tailwind's `text-xs` / `text-sm` / `text-base` and arbitrary `text-[Npx]` sizes are not used; anything below 12px is `text-micro`.
-- Small labels use one of two eyebrows. `.eyebrow` (caption size, weight 500, 0.025em tracking, no case change) is for every translated label, including table headers whose cells are words. `.eyebrow-mono` (mono, `text-micro`, uppercase, 0.08em tracking) is only for Latin or numeric codes such as month abbreviations, points (`100 pts`) and verdict codes. Chinese text is never `uppercase` or widely tracked (UI-19). Pills and badges keep their own size and drop `uppercase` and tracking when they show translated text.
-- `scripts/check-design-tokens.mjs` (`pnpm lint:design-tokens`, part of `pnpm lint:repo`) fails on `text-xs` / `text-sm` / `text-base`, arbitrary `text-[Npx]` / `text-[Nrem]` sizes, and inline `border-color: var(--border-subtle)` in `apps/web/src`.
+- Font sizes come only from the type scale (`text-micro` … `text-display-lg`). Tailwind's default sizes (`text-xs` … `text-9xl`) and arbitrary `text-[Npx]` sizes are not used; anything below 12px is `text-micro`. Type-scale classes set only the font size; line height is inherited (1.5 from the root) unless a `leading-*` class sets it.
+- Small labels use one of two eyebrows. `.eyebrow` (caption size, weight 500, 0.025em tracking, no case change) is for every translated label, including table headers whose cells are words. `.eyebrow-mono` (mono, `text-micro`, uppercase, 0.08em tracking) is only for Latin or numeric codes that never get translated, such as points (`100 pts`) and verdict codes; locale-formatted dates and months are translated text and use `.eyebrow`. Chinese text is never `uppercase` or widely tracked (UI-19). Pills and badges keep their own size and drop `uppercase` and tracking when they show translated text.
+- `scripts/check-design-tokens.mjs` (`pnpm lint:design-tokens`, part of `pnpm lint:repo`) fails on Tailwind's default `text-xs` … `text-9xl` sizes, arbitrary `text-[Npx]` / `text-[Nrem]` sizes, and inline `border-color: var(--border-subtle)` in `apps/web/src`.
 
 ## Semantic color map
 

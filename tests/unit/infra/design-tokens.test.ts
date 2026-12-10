@@ -12,6 +12,8 @@ describe("design token check", () => {
     '<p class="mt-1 text-xs text-destructive">',
     '<label class="text-sm font-medium">',
     '"flex h-10 text-base md:text-sm"',
+    '<h2 class="text-lg font-semibold">',
+    '<h1 class="text-2xl">',
     '<span class="text-[10px]">',
     '<span class="text-[length:0.625rem]">',
     '<div class="divide-y" style="border-color: var(--border-subtle);">',
@@ -32,7 +34,7 @@ describe("design token check", () => {
 
   it("reports the line of each violation", () => {
     expect(checkDesignTokens('<p class="text-caption">\n<p class="text-xs">')).toEqual([
-      { line: 2, message: expect.stringContaining("text-xs") as string },
+      { line: 2, message: expect.stringContaining("type scale") as string },
     ]);
   });
 
