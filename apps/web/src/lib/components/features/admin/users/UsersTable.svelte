@@ -16,6 +16,7 @@
 </script>
 
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { tick, untrack } from "svelte";
   import { enhance, type SubmitFunction } from "$app/forms";
   import { Ban, CircleCheck, Trash2, UserCog, X } from "@lucide/svelte";
@@ -614,19 +615,27 @@
                   }}
                 >
                   <input type="hidden" name="userId" value={user.id} />
-                  <button
-                    type="submit"
-                    class="inline-flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                    aria-label={user.disabled ? m.admin_usersEnable() : m.admin_usersDisable()}
-                    title={user.disabled ? m.admin_usersEnable() : m.admin_usersDisable()}
+                  <Tooltip
+                    content={user.disabled ? m.admin_usersEnable() : m.admin_usersDisable()}
                     onclick={(e) => maybeConfirmDisable(e, user)}
                   >
-                    {#if user.disabled}
-                      <CircleCheck aria-hidden="true" class="h-4 w-4" />
-                    {:else}
-                      <Ban aria-hidden="true" class="h-4 w-4" />
-                    {/if}
-                  </button>
+                    {#snippet child({ props })}
+                      <button
+                        {...props}
+                        type="submit"
+                        class="inline-flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                        aria-label={user.disabled
+                          ? m.admin_usersEnable()
+                          : m.admin_usersDisable()}
+                      >
+                        {#if user.disabled}
+                          <CircleCheck aria-hidden="true" class="h-4 w-4" />
+                        {:else}
+                          <Ban aria-hidden="true" class="h-4 w-4" />
+                        {/if}
+                      </button>
+                    {/snippet}
+                  </Tooltip>
                 </form>
                 <form
                   method="POST"
@@ -649,15 +658,21 @@
                   }}
                 >
                   <input type="hidden" name="userId" value={user.id} />
-                  <button
-                    type="submit"
-                    class="inline-flex size-8 items-center justify-center rounded-sm text-destructive transition-colors hover:bg-destructive/10"
-                    aria-label={m.admin_usersDeleteAccount()}
-                    title={m.admin_usersDeleteAccount()}
+                  <Tooltip
+                    content={m.admin_usersDeleteAccount()}
                     onclick={(e) => confirmDelete(e, user)}
                   >
-                    <Trash2 aria-hidden="true" class="h-4 w-4" />
-                  </button>
+                    {#snippet child({ props })}
+                      <button
+                        {...props}
+                        type="submit"
+                        class="inline-flex size-8 items-center justify-center rounded-sm text-destructive transition-colors hover:bg-destructive/10"
+                        aria-label={m.admin_usersDeleteAccount()}
+                      >
+                        <Trash2 aria-hidden="true" class="h-4 w-4" />
+                      </button>
+                    {/snippet}
+                  </Tooltip>
                 </form>
               </div>
             {:else}

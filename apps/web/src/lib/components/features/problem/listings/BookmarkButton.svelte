@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { Bookmark } from "@lucide/svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { api } from "#lib/services/api.js";
@@ -40,23 +41,29 @@
   }
 </script>
 
-<button
-  type="button"
-  data-tour="problem-bookmark"
+<Tooltip
+  content={active ? m.problems_bookmarkRemove() : m.problems_bookmarkAdd()}
   onclick={toggle}
-  disabled={pending}
-  aria-pressed={active}
-  aria-label={active ? m.problems_bookmarkRemove() : m.problems_bookmarkAdd()}
-  title={active ? m.problems_bookmarkRemove() : m.problems_bookmarkAdd()}
-  class={cn(
-    "inline-flex shrink-0 items-center justify-center rounded-full text-muted-foreground transition-[color,transform] duration-fast ease-out-soft hover:bg-transparent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50",
-    size === "md" ? "size-9" : "size-8",
-    active && "text-primary hover:text-primary",
-    className,
-  )}
 >
-  <Bookmark
-    class={cn(size === "md" ? "size-5" : "size-4", active && "fill-current")}
-    aria-hidden="true"
-  />
-</button>
+  {#snippet child({ props })}
+    <button
+      {...props}
+      type="button"
+      data-tour="problem-bookmark"
+      disabled={pending}
+      aria-pressed={active}
+      aria-label={active ? m.problems_bookmarkRemove() : m.problems_bookmarkAdd()}
+      class={cn(
+        "inline-flex shrink-0 items-center justify-center rounded-full text-muted-foreground transition-[color,transform] duration-fast ease-out-soft hover:bg-transparent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50",
+        size === "md" ? "size-9" : "size-8",
+        active && "text-primary hover:text-primary",
+        className,
+      )}
+    >
+      <Bookmark
+        class={cn(size === "md" ? "size-5" : "size-4", active && "fill-current")}
+        aria-hidden="true"
+      />
+    </button>
+  {/snippet}
+</Tooltip>

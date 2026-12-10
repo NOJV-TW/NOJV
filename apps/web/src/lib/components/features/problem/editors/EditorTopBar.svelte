@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { Maximize2, Minimize2, RotateCcw } from "@lucide/svelte";
   import type { Language, ProblemType, SubmissionContext } from "@nojv/core";
   import type { ProblemDetail } from "#lib/types/index.js";
@@ -77,27 +78,36 @@
         {m.editor_assignmentMode()}
       </span>
     {/if}
-    <button
-      aria-label={m.editor_reset()}
-      class="grid h-6 w-6 place-items-center rounded bg-transparent text-muted-foreground transition-colors duration-fast ease-out-soft hover:bg-transparent hover:text-foreground"
-      onclick={onReset}
-      title={m.editor_reset()}
-      type="button"
-    >
-      <RotateCcw aria-hidden="true" class="h-3.5 w-3.5" />
-    </button>
-    <button
-      aria-label={isFullscreen ? m.editor_exitFullscreen() : m.editor_fullscreen()}
-      class="grid h-6 w-6 place-items-center rounded bg-transparent text-muted-foreground transition-colors duration-fast ease-out-soft hover:bg-transparent hover:text-foreground"
+    <Tooltip content={m.editor_reset()} onclick={onReset}>
+      {#snippet child({ props })}
+        <button
+          {...props}
+          aria-label={m.editor_reset()}
+          class="grid h-6 w-6 place-items-center rounded bg-transparent text-muted-foreground transition-colors duration-fast ease-out-soft hover:bg-transparent hover:text-foreground"
+          type="button"
+        >
+          <RotateCcw aria-hidden="true" class="h-3.5 w-3.5" />
+        </button>
+      {/snippet}
+    </Tooltip>
+    <Tooltip
+      content={isFullscreen ? m.editor_exitFullscreen() : m.editor_fullscreen()}
       onclick={onToggleFullscreen}
-      title={isFullscreen ? m.editor_exitFullscreen() : m.editor_fullscreen()}
-      type="button"
     >
-      {#if isFullscreen}
-        <Minimize2 aria-hidden="true" class="h-3.5 w-3.5" />
-      {:else}
-        <Maximize2 aria-hidden="true" class="h-3.5 w-3.5" />
-      {/if}
-    </button>
+      {#snippet child({ props })}
+        <button
+          {...props}
+          aria-label={isFullscreen ? m.editor_exitFullscreen() : m.editor_fullscreen()}
+          class="grid h-6 w-6 place-items-center rounded bg-transparent text-muted-foreground transition-colors duration-fast ease-out-soft hover:bg-transparent hover:text-foreground"
+          type="button"
+        >
+          {#if isFullscreen}
+            <Minimize2 aria-hidden="true" class="h-3.5 w-3.5" />
+          {:else}
+            <Maximize2 aria-hidden="true" class="h-3.5 w-3.5" />
+          {/if}
+        </button>
+      {/snippet}
+    </Tooltip>
   </div>
 </div>

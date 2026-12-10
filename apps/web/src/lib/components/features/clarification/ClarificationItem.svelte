@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import Trash2 from "@lucide/svelte/icons/trash-2";
   import { Badge } from "#lib/components/primitives/ui/badge/index.js";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
@@ -83,18 +84,21 @@
       </Badge>
     {/if}
     {#if canAnswer}
-      <Button
-        variant="ghost"
-        size="icon"
-        type="button"
-        class="ml-auto text-destructive hover:bg-transparent hover:text-destructive"
-        disabled={deleting}
-        onclick={handleDelete}
-        aria-label={m.clarification_deleteBtn()}
-        title={m.clarification_deleteBtn()}
-      >
-        <Trash2 aria-hidden="true" class="size-4" />
-      </Button>
+      <Tooltip content={m.clarification_deleteBtn()} onclick={handleDelete}>
+        {#snippet child({ props })}
+          <Button
+            {...props}
+            variant="ghost"
+            size="icon"
+            type="button"
+            class="ml-auto text-destructive hover:bg-transparent hover:text-destructive"
+            disabled={deleting}
+            aria-label={m.clarification_deleteBtn()}
+          >
+            <Trash2 aria-hidden="true" class="size-4" />
+          </Button>
+        {/snippet}
+      </Tooltip>
     {/if}
   </header>
 

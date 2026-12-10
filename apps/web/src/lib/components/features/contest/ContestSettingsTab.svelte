@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { onMount } from "svelte";
   import { untrack } from "svelte";
   import type { problemDomain } from "@nojv/application";
@@ -392,18 +393,24 @@
                     aria-label={m.contestCreate_problemPointsLabel()}
                   />
                 {/if}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  class="hover:bg-transparent"
-                  disabled={!editableScoring || $form.problems.length <= 1}
+                <Tooltip
+                  content={m.contestCreate_problemRemove()}
                   onclick={() => removeProblem(i)}
-                  aria-label={m.contestCreate_problemRemove()}
-                  title={m.contestCreate_problemRemove()}
                 >
-                  <Trash2 aria-hidden="true" class="size-4" />
-                </Button>
+                  {#snippet child({ props })}
+                    <Button
+                      {...props}
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      class="hover:bg-transparent"
+                      disabled={!editableScoring || $form.problems.length <= 1}
+                      aria-label={m.contestCreate_problemRemove()}
+                    >
+                      <Trash2 aria-hidden="true" class="size-4" />
+                    </Button>
+                  {/snippet}
+                </Tooltip>
               </div>
             {/each}
             {#if editableScoring}

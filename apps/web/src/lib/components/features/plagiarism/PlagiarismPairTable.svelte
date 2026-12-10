@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import Eye from "@lucide/svelte/icons/eye";
   import { m } from "#lib/paraglide/messages.js";
   import { Button, LinkButton } from "#lib/components/primitives/ui/button/index.js";
@@ -98,16 +99,20 @@
           {problemLetter(pair.problemId)} · {problemTitle(pair.problemId)}
         </span>
         {#if diffHref}
-          <LinkButton
-            href={diffHref}
-            variant="ghost"
-            size="icon"
-            aria-label={m.plagiarism_openDiff()}
-            title={m.plagiarism_openDiff()}
-            class="hover:bg-transparent"
-          >
-            <Eye aria-hidden="true" class="size-4" />
-          </LinkButton>
+          <Tooltip content={m.plagiarism_openDiff()}>
+            {#snippet child({ props })}
+              <LinkButton
+                {...props}
+                href={diffHref}
+                variant="ghost"
+                size="icon"
+                aria-label={m.plagiarism_openDiff()}
+                class="hover:bg-transparent"
+              >
+                <Eye aria-hidden="true" class="size-4" />
+              </LinkButton>
+            {/snippet}
+          </Tooltip>
         {/if}
         {#if isHigh}
           <Button

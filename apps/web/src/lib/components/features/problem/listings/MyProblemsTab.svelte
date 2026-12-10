@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { cn } from "#lib/utils/css.js";
   import { m } from "#lib/paraglide/messages.js";
   import { goto } from "$app/navigation";
@@ -147,19 +148,25 @@
         {d === "all" ? m.problems_allDifficulties() : d.charAt(0).toUpperCase() + d.slice(1)}
       </button>
     {/each}
-    <button
-      class="ml-auto inline-flex items-center justify-center rounded-full border border-border bg-[color:var(--color-panel)] p-1.5 text-muted-foreground transition-[box-shadow,background-color,color] duration-fast ease-out-soft hover:bg-accent hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+    <Tooltip
+      content={sortDirection === "asc" ? m.problems_sortAsc() : m.problems_sortDesc()}
       onclick={toggleSort}
-      type="button"
-      aria-label={sortDirection === "asc" ? m.problems_sortAsc() : m.problems_sortDesc()}
-      title={sortDirection === "asc" ? m.problems_sortAsc() : m.problems_sortDesc()}
     >
-      {#if sortDirection === "asc"}
-        <ArrowUpNarrowWide class="size-4" aria-hidden="true" />
-      {:else}
-        <ArrowDownNarrowWide class="size-4" aria-hidden="true" />
-      {/if}
-    </button>
+      {#snippet child({ props })}
+        <button
+          {...props}
+          class="ml-auto inline-flex items-center justify-center rounded-full border border-border bg-[color:var(--color-panel)] p-1.5 text-muted-foreground transition-[box-shadow,background-color,color] duration-fast ease-out-soft hover:bg-accent hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+          type="button"
+          aria-label={sortDirection === "asc" ? m.problems_sortAsc() : m.problems_sortDesc()}
+        >
+          {#if sortDirection === "asc"}
+            <ArrowUpNarrowWide class="size-4" aria-hidden="true" />
+          {:else}
+            <ArrowDownNarrowWide class="size-4" aria-hidden="true" />
+          {/if}
+        </button>
+      {/snippet}
+    </Tooltip>
     <button
       class="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1.5 text-caption font-semibold text-primary transition-[box-shadow,background-color] duration-fast ease-out-soft hover:bg-primary/15 pointer-coarse:min-h-11"
       aria-pressed={showMineCardTags}
@@ -291,51 +298,68 @@
       </div>
       <div class="flex items-center gap-2">
         {#if problem.status !== "draft"}
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={m.rejudge_problem_admin_button()}
-            title={m.rejudge_problem_admin_button()}
-            class="hover:bg-transparent"
+          <Tooltip
+            content={m.rejudge_problem_admin_button()}
             onclick={() => (rejudgeProblemId = problem.id)}
           >
-            <RotateCcw class="size-4" aria-hidden="true" />
-          </Button>
+            {#snippet child({ props })}
+              <Button
+                {...props}
+                variant="ghost"
+                size="icon"
+                aria-label={m.rejudge_problem_admin_button()}
+                class="hover:bg-transparent"
+              >
+                <RotateCcw class="size-4" aria-hidden="true" />
+              </Button>
+            {/snippet}
+          </Tooltip>
         {/if}
         {#if problem.status === "draft"}
-          <LinkButton
-            href={`/problems/${problem.id}`}
-            variant="ghost"
-            size="icon"
-            aria-label={m.problemDetail_previewProblem()}
-            title={m.problemDetail_previewProblem()}
-            class="hover:bg-transparent"
-          >
-            <Eye class="size-4" aria-hidden="true" />
-          </LinkButton>
+          <Tooltip content={m.problemDetail_previewProblem()}>
+            {#snippet child({ props })}
+              <LinkButton
+                {...props}
+                href={`/problems/${problem.id}`}
+                variant="ghost"
+                size="icon"
+                aria-label={m.problemDetail_previewProblem()}
+                class="hover:bg-transparent"
+              >
+                <Eye class="size-4" aria-hidden="true" />
+              </LinkButton>
+            {/snippet}
+          </Tooltip>
         {/if}
-        <LinkButton
-          href={`/problems/${problem.id}/edit`}
-          variant="ghost"
-          size="icon"
-          aria-label={m.problemDetail_editProblem()}
-          title={m.problemDetail_editProblem()}
-          class="hover:bg-transparent"
-        >
-          <Pencil class="size-4" aria-hidden="true" />
-        </LinkButton>
+        <Tooltip content={m.problemDetail_editProblem()}>
+          {#snippet child({ props })}
+            <LinkButton
+              {...props}
+              href={`/problems/${problem.id}/edit`}
+              variant="ghost"
+              size="icon"
+              aria-label={m.problemDetail_editProblem()}
+              class="hover:bg-transparent"
+            >
+              <Pencil class="size-4" aria-hidden="true" />
+            </LinkButton>
+          {/snippet}
+        </Tooltip>
         {#if problem.status === "draft"}
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={m.common_delete()}
-            title={m.common_delete()}
-            class="text-destructive hover:bg-transparent hover:text-destructive"
-            disabled={isDeleting && deletingProblemId === problem.id}
-            onclick={() => onDeleteClick(problem.id)}
-          >
-            <Trash2 class="size-4" aria-hidden="true" />
-          </Button>
+          <Tooltip content={m.common_delete()} onclick={() => onDeleteClick(problem.id)}>
+            {#snippet child({ props })}
+              <Button
+                {...props}
+                variant="ghost"
+                size="icon"
+                aria-label={m.common_delete()}
+                class="text-destructive hover:bg-transparent hover:text-destructive"
+                disabled={isDeleting && deletingProblemId === problem.id}
+              >
+                <Trash2 class="size-4" aria-hidden="true" />
+              </Button>
+            {/snippet}
+          </Tooltip>
         {/if}
       </div>
     </Card>

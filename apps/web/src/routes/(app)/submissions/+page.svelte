@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Code2 } from "@lucide/svelte";
   import { languageLabel, languageSchema, submissionResultVerdicts } from "@nojv/core";
   import { goto } from "$app/navigation";
@@ -299,26 +300,35 @@
           class="mt-4 flex items-center justify-center gap-1"
           aria-label={m.problems_pagination()}
         >
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={m.submissions_first()}
-            title={m.submissions_first()}
-            disabled={currentPage === 1 || loadingPage}
-            onclick={() => void goToPage(1)}
-          >
-            <ChevronFirst class="size-4" aria-hidden="true" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={m.submissions_previous()}
-            title={m.submissions_previous()}
-            disabled={currentPage === 1 || loadingPage}
+          <Tooltip content={m.submissions_first()} onclick={() => void goToPage(1)}>
+            {#snippet child({ props })}
+              <Button
+                {...props}
+                variant="ghost"
+                size="icon-sm"
+                aria-label={m.submissions_first()}
+                disabled={currentPage === 1 || loadingPage}
+              >
+                <ChevronFirst class="size-4" aria-hidden="true" />
+              </Button>
+            {/snippet}
+          </Tooltip>
+          <Tooltip
+            content={m.submissions_previous()}
             onclick={() => void goToPage(currentPage - 1)}
           >
-            <ChevronLeft class="size-4" aria-hidden="true" />
-          </Button>
+            {#snippet child({ props })}
+              <Button
+                {...props}
+                variant="ghost"
+                size="icon-sm"
+                aria-label={m.submissions_previous()}
+                disabled={currentPage === 1 || loadingPage}
+              >
+                <ChevronLeft class="size-4" aria-hidden="true" />
+              </Button>
+            {/snippet}
+          </Tooltip>
           {#each pageNumbers as page}
             <Button
               variant={page === currentPage ? "secondary" : "ghost"}
@@ -331,26 +341,35 @@
               {page}
             </Button>
           {/each}
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={m.submissions_next()}
-            title={m.submissions_next()}
-            disabled={currentPage === totalPages || loadingPage}
+          <Tooltip
+            content={m.submissions_next()}
             onclick={() => void goToPage(currentPage + 1)}
           >
-            <ChevronRight class="size-4" aria-hidden="true" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={m.submissions_last()}
-            title={m.submissions_last()}
-            disabled={currentPage === totalPages || loadingPage}
-            onclick={() => void goToPage(totalPages)}
-          >
-            <ChevronLast class="size-4" aria-hidden="true" />
-          </Button>
+            {#snippet child({ props })}
+              <Button
+                {...props}
+                variant="ghost"
+                size="icon-sm"
+                aria-label={m.submissions_next()}
+                disabled={currentPage === totalPages || loadingPage}
+              >
+                <ChevronRight class="size-4" aria-hidden="true" />
+              </Button>
+            {/snippet}
+          </Tooltip>
+          <Tooltip content={m.submissions_last()} onclick={() => void goToPage(totalPages)}>
+            {#snippet child({ props })}
+              <Button
+                {...props}
+                variant="ghost"
+                size="icon-sm"
+                aria-label={m.submissions_last()}
+                disabled={currentPage === totalPages || loadingPage}
+              >
+                <ChevronLast class="size-4" aria-hidden="true" />
+              </Button>
+            {/snippet}
+          </Tooltip>
         </nav>
       {/if}
     {/if}

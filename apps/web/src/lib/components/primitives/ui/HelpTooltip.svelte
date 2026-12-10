@@ -1,35 +1,28 @@
 <script lang="ts">
-  import { Tooltip } from "bits-ui";
   import { CircleHelp } from "@lucide/svelte";
+  import { Tooltip } from "./tooltip/index.js";
 
   interface Props {
     text: string;
-    nowrap?: boolean;
+    nowrap?: boolean | undefined;
   }
 
   let { text, nowrap = false }: Props = $props();
-
-  const contentClass = $derived(nowrap ? "whitespace-pre" : "max-w-xs whitespace-pre-line");
 </script>
 
-<Tooltip.Provider delayDuration={200}>
-  <Tooltip.Root>
-    <Tooltip.Trigger
-      class="inline-flex cursor-help items-center align-middle text-muted-foreground hover:text-foreground transition-colors"
+<Tooltip
+  content={text}
+  contentClass={nowrap ? "max-w-none whitespace-pre" : "whitespace-pre-line"}
+  onclick={(e: MouseEvent) => e.preventDefault()}
+>
+  {#snippet child({ props })}
+    <button
+      {...props}
       type="button"
+      class="inline-flex cursor-help items-center align-middle text-muted-foreground transition-colors hover:text-foreground"
       aria-label={text}
-      onclick={(e: MouseEvent) => e.preventDefault()}
     >
       <CircleHelp class="size-3.5" aria-hidden="true" />
-    </Tooltip.Trigger>
-    <Tooltip.Portal>
-      <Tooltip.Content
-        class="z-50 {contentClass} rounded-lg border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md"
-        sideOffset={4}
-      >
-        {text}
-        <Tooltip.Arrow class="fill-popover stroke-border" />
-      </Tooltip.Content>
-    </Tooltip.Portal>
-  </Tooltip.Root>
-</Tooltip.Provider>
+    </button>
+  {/snippet}
+</Tooltip>

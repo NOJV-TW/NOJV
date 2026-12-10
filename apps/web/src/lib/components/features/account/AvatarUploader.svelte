@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { Trash2 } from "@lucide/svelte";
   import { refreshAll } from "$app/navigation";
   import { m } from "#lib/paraglide/messages.js";
@@ -143,16 +144,19 @@
   </button>
 
   {#if image}
-    <button
-      type="button"
-      class="inline-flex size-7 items-center justify-center rounded bg-transparent text-muted-foreground transition-colors duration-fast ease-out-soft hover:bg-transparent hover:text-destructive disabled:opacity-50"
-      onclick={removeAvatar}
-      disabled={busy}
-      aria-label={m.account_avatar_remove()}
-      title={m.account_avatar_remove()}
-    >
-      <Trash2 aria-hidden="true" class="size-4" />
-    </button>
+    <Tooltip content={m.account_avatar_remove()} onclick={removeAvatar}>
+      {#snippet child({ props })}
+        <button
+          {...props}
+          type="button"
+          class="inline-flex size-7 items-center justify-center rounded bg-transparent text-muted-foreground transition-colors duration-fast ease-out-soft hover:bg-transparent hover:text-destructive disabled:opacity-50"
+          disabled={busy}
+          aria-label={m.account_avatar_remove()}
+        >
+          <Trash2 aria-hidden="true" class="size-4" />
+        </button>
+      {/snippet}
+    </Tooltip>
   {/if}
 </div>
 

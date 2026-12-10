@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { untrack } from "svelte";
   import { refreshAll } from "$app/navigation";
   import { ChevronDown, ChevronRight, Pencil, Trash2 } from "@lucide/svelte";
@@ -144,22 +145,30 @@
     </span>
 
     <div class="ml-auto flex items-center gap-2">
-      <button
-        class="rounded p-1.5 text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-foreground"
-        onclick={startEditSet}
-        type="button"
-        title={m.testcases_editSet()}
-      >
-        <Pencil aria-hidden="true" class="size-3.5" />
-      </button>
-      <button
-        class="rounded p-1.5 text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
-        onclick={() => (confirmDelete = true)}
-        type="button"
-        title={m.testcases_deleteSet()}
-      >
-        <Trash2 aria-hidden="true" class="size-3.5" />
-      </button>
+      <Tooltip content={m.testcases_editSet()} onclick={startEditSet}>
+        {#snippet child({ props })}
+          <button
+            {...props}
+            aria-label={m.testcases_editSet()}
+            class="rounded p-1.5 text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-foreground"
+            type="button"
+          >
+            <Pencil aria-hidden="true" class="size-3.5" />
+          </button>
+        {/snippet}
+      </Tooltip>
+      <Tooltip content={m.testcases_deleteSet()} onclick={() => (confirmDelete = true)}>
+        {#snippet child({ props })}
+          <button
+            {...props}
+            aria-label={m.testcases_deleteSet()}
+            class="rounded p-1.5 text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
+            type="button"
+          >
+            <Trash2 aria-hidden="true" class="size-3.5" />
+          </button>
+        {/snippet}
+      </Tooltip>
     </div>
   </div>
 

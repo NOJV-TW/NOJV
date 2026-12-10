@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { page } from "$app/state";
   import { m } from "#lib/paraglide/messages.js";
   import { cn } from "#lib/utils/css.js";
@@ -550,14 +551,18 @@
           <span>{m.examDetail_rulesNoteLabel()}</span>
         </div>
         {#if writable}
-          <a
-            href={assessmentSubTabHref(new URL(page.url.href), "settings")}
-            class="inline-flex size-7 items-center justify-center rounded-md bg-transparent text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground"
-            aria-label={m.examDetail_managerEditButton()}
-            title={m.examDetail_managerEditButton()}
-          >
-            <Pencil aria-hidden="true" class="size-3" />
-          </a>
+          <Tooltip content={m.examDetail_managerEditButton()}>
+            {#snippet child({ props })}
+              <a
+                {...props}
+                href={assessmentSubTabHref(new URL(page.url.href), "settings")}
+                class="inline-flex size-7 items-center justify-center rounded-md bg-transparent text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground"
+                aria-label={m.examDetail_managerEditButton()}
+              >
+                <Pencil aria-hidden="true" class="size-3" />
+              </a>
+            {/snippet}
+          </Tooltip>
         {/if}
       </div>
       <p class="text-body-sm text-muted-foreground">

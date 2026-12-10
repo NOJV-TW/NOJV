@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { m } from "#lib/paraglide/messages.js";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
@@ -285,18 +286,24 @@
           {#if loggedIn}
             <div class="relative z-10 flex justify-end gap-1 sm:justify-center">
               {#if canFork}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={m.problems_fork()}
-                  title={m.problems_fork()}
-                  class="hover:bg-transparent"
-                  disabled={forkingProblemId !== null}
-                  loading={forkingProblemId === problem.id}
+                <Tooltip
+                  content={m.problems_fork()}
                   onclick={() => void forkProblem(problem.id)}
                 >
-                  <GitFork class="size-4" aria-hidden="true" />
-                </Button>
+                  {#snippet child({ props })}
+                    <Button
+                      {...props}
+                      variant="ghost"
+                      size="icon"
+                      aria-label={m.problems_fork()}
+                      class="hover:bg-transparent"
+                      disabled={forkingProblemId !== null}
+                      loading={forkingProblemId === problem.id}
+                    >
+                      <GitFork class="size-4" aria-hidden="true" />
+                    </Button>
+                  {/snippet}
+                </Tooltip>
               {/if}
               <BookmarkButton problemId={problem.id} bookmarked={problem.bookmarked} />
             </div>

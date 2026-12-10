@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { untrack } from "svelte";
   import { goto } from "$app/navigation";
   import { appSuperForm } from "#lib/utils/super-form.js";
@@ -491,17 +492,23 @@
                   aria-label={m.contestCreate_problemPointsLabel()}
                 />
               {/if}
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                class="hover:bg-transparent"
+              <Tooltip
+                content={m.contestCreate_problemRemove()}
                 onclick={() => removeProblem(i)}
-                aria-label={m.contestCreate_problemRemove()}
-                title={m.contestCreate_problemRemove()}
               >
-                <Trash2 aria-hidden="true" class="size-4" />
-              </Button>
+                {#snippet child({ props })}
+                  <Button
+                    {...props}
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    class="hover:bg-transparent"
+                    aria-label={m.contestCreate_problemRemove()}
+                  >
+                    <Trash2 aria-hidden="true" class="size-4" />
+                  </Button>
+                {/snippet}
+              </Tooltip>
             </div>
           {/if}
         {/each}
