@@ -187,7 +187,7 @@
         {m.testcases_confirmDeleteSet({ name: `#subtask${String(index)}` })}
       </span>
       <button
-        class="rounded-full bg-destructive px-4 py-1.5 text-caption font-semibold text-white transition-[transform,box-shadow,background-color] duration-fast ease-out-soft hover:-translate-y-0.5 disabled:opacity-70"
+        class="rounded-full bg-destructive px-4 py-1.5 text-caption font-semibold text-white transition-[box-shadow,background-color] duration-fast ease-out-soft hover:bg-destructive/90 disabled:opacity-70"
         onclick={deleteSet}
         disabled={saving}
         type="button"
@@ -195,7 +195,7 @@
         {saving ? m.testcases_deleting() : m.testcases_confirm()}
       </button>
       <button
-        class="rounded-full border border-border px-4 py-1.5 text-caption font-semibold transition-[transform,box-shadow,background-color] duration-fast ease-out-soft hover:-translate-y-0.5"
+        class="rounded-full border border-border px-4 py-1.5 text-caption font-semibold transition-[box-shadow,background-color] duration-fast ease-out-soft hover:bg-accent"
         onclick={() => (confirmDelete = false)}
         type="button"
       >

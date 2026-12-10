@@ -55,7 +55,7 @@
 
 <PageContainer width="form" class="space-y-6">
   <section
-    class="animate-in animate-in-1 rounded-xl border border-border-subtle bg-[color:var(--color-panel)] p-5 shadow-rest backdrop-blur-sm"
+    class="rounded-xl border border-border-subtle bg-[color:var(--color-panel)] p-5 shadow-rest backdrop-blur-sm"
   >
     <div class="mb-6 flex items-start gap-3.5">
       <span
@@ -210,7 +210,7 @@
   </section>
 
   <section
-    class="animate-in animate-in-2 rounded-xl border border-border-subtle bg-[color:var(--color-panel)] p-5 shadow-rest"
+    class="rounded-xl border border-border-subtle bg-[color:var(--color-panel)] p-5 shadow-rest"
   >
     {#if dangerBanner}
       <div

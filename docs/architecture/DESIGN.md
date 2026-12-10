@@ -97,17 +97,26 @@ Table column controls (UI-12):
 
 ## Utility classes (`app.css`)
 
-| Class                           | Effect                                                         |
-| ------------------------------- | -------------------------------------------------------------- |
-| `.glass`                        | `--panel` background, 12px backdrop blur, `--border` outline   |
-| `.hover-lift`                   | 160ms `ease-out-soft`; hover lifts 2px and adds `shadow-hover` |
-| `.fade-up`                      | `fade-up` keyframe, 700ms `ease-out-soft`                      |
-| `.live-dot`                     | Pulsing primary dot                                            |
-| `.verdict-ac/-wa/-tle/-pending` | Token-tinted verdict chips                                     |
-| `.eyebrow`                      | Caption size, weight 500, letter-spaced                        |
-| `.focus-ring`                   | 3px `ring` at 50% with offset                                  |
+| Class                           | Effect                                                                            |
+| ------------------------------- | --------------------------------------------------------------------------------- |
+| `.glass`                        | `--panel` background, 12px backdrop blur, `--border` outline                      |
+| `.hover-lift`                   | 160ms `ease-out-soft`; hover lifts 2px and adds `shadow-hover`                    |
+| `.fade-up`                      | `fade-up` keyframe (8px rise), `--duration-slow` `ease-out-soft`; first load only |
+| `.live-dot`                     | Pulsing primary dot                                                               |
+| `.verdict-ac/-wa/-tle/-pending` | Token-tinted verdict chips                                                        |
+| `.eyebrow`                      | Caption size, weight 500, letter-spaced                                           |
+| `.focus-ring`                   | 3px `ring` at 50% with offset                                                     |
 
-Keyframes: `fade-up`, `fade-in`, `pulse-soft`, `shimmer`, `pulse-dot`, `marquee`, `verdict-pop`. Cross-page view transitions use `--duration-fast`; the top bar is excluded. `prefers-reduced-motion` collapses animations and transitions (spinners keep spinning).
+Keyframes: `fade-up`, `fade-in`, `pulse-soft`, `shimmer`, `pulse-dot`, `marquee`, `verdict-pop`.
+
+## Motion
+
+- Cross-page navigation runs only the view transition (`--duration-fast`); the top bar is excluded and has no entrance animation. After the first client navigation the root layout sets `data-navigated` on `<html>`, which turns `.fade-up` off.
+- Hover lift (`.hover-lift`, interactive `Card`) is reserved for clickable cards and list rows. Buttons, tabs and chips change background or border only; `Button` keeps the pressed `scale-[0.98]`.
+- No staggered list entrances; rows render in place.
+- Svelte `transition:`, `in:`, `out:` and `animate:` take their timing from `#lib/utils/motion.js`: `duration.instant` / `fast` / `normal` / `slow` / `page` mirror the `--duration-*` tokens and `easeOutSoft` mirrors `--ease-out-soft`. Never write millisecond literals or `svelte/easing` curves.
+- Svelte transitions run through the Web Animations API, so the global `prefers-reduced-motion` CSS rule does not reach them. Movement (`fly`, `slide`, `flip`) wraps its duration in `motion(...)`, which returns 0 under reduced motion; opacity-only fades may use `duration.*` directly.
+- `prefers-reduced-motion` collapses CSS animations and transitions (spinners keep spinning).
 
 ## Surfaces and layout
 
@@ -153,7 +162,7 @@ Assignment, exam and contest pages share one grammar:
 6. Fonts are fixed: Manrope (+ Noto Sans TC) for UI, JetBrains Mono for code.
 7. Prefer Tailwind utilities; custom CSS lives only in `app.css`.
 8. Interactive elements set `type="button"` unless they submit; custom widgets carry `role` / `aria-*`; focus styles use the `ring` token.
-9. Motion is subtle: entrance ≤ 700ms `ease-out-soft`, hover lift 1–2px, respect reduced motion.
+9. Motion is subtle: entrance ≤ 700ms `ease-out-soft`, hover lift 1–2px on clickable cards only, respect reduced motion; JS transitions follow [Motion](#motion).
 
 ## Domain error handling
 

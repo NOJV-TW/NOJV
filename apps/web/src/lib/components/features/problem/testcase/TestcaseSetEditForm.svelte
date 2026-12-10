@@ -52,7 +52,7 @@
   </label>
   <div class="flex gap-2">
     <button
-      class="rounded-full bg-primary px-4 py-2 text-caption font-semibold text-white transition-[transform,box-shadow,background-color] duration-fast ease-out-soft hover:-translate-y-0.5 disabled:opacity-70"
+      class="rounded-full bg-primary px-4 py-2 text-caption font-semibold text-white transition-[box-shadow,background-color] duration-fast ease-out-soft hover:bg-primary/90 disabled:opacity-70"
       onclick={onSave}
       disabled={saving || !Number.isInteger(editWeight) || editWeight < 0}
       type="button"
@@ -60,7 +60,7 @@
       {saving ? m.admin_saving() : m.common_save()}
     </button>
     <button
-      class="rounded-full border border-border px-4 py-2 text-caption font-semibold transition-[transform,box-shadow,background-color] duration-fast ease-out-soft hover:-translate-y-0.5"
+      class="rounded-full border border-border px-4 py-2 text-caption font-semibold transition-[box-shadow,background-color] duration-fast ease-out-soft hover:bg-accent"
       onclick={onCancel}
       type="button"
     >

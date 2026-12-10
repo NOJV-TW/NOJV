@@ -83,7 +83,7 @@
 </script>
 
 <PageContainer width="form">
-  <form method="POST" use:enhance class="animate-in animate-in-1 space-y-6">
+  <form method="POST" use:enhance class="space-y-6">
     <FormError message={$formMessage?.kind === "error" ? $formMessage.text : null} />
 
     <div

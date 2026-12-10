@@ -140,10 +140,11 @@ Phones browse statements, lists, scoreboards, posts and dashboards, but the Mona
 
 **Decided:** 2026-06 · **Source:** [2026-06-02-ui-overhaul-animations](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-06-02-ui-overhaul-animations.md)
 
-Routes ending in `/problems/[problemId]` render immersive: `h-dvh`, no footer, no page scroll. Entrance animations take at most 700ms and hover transitions at most 160ms, and `prefers-reduced-motion` is respected globally. The earlier layout overflowed 100dvh, pushing the footer and clipping borders.
+Routes ending in `/problems/[problemId]` render immersive: `h-dvh`, no footer, no page scroll. Entrance animations take at most 700ms and hover transitions at most 160ms, and `prefers-reduced-motion` is respected, including Svelte transitions through `motion()` in `#lib/utils/motion.js`. Page changes run only the view transition; `.fade-up` plays on first load. The earlier layout overflowed 100dvh, pushing the footer and clipping borders.
 
 - Rejected: an output diff view (see SEC-12 in security.md). Draft storage is WEB-05 in web.md.
 - Rule: no magic-number `calc(100dvh-…)` heights.
+- Rule: hover lift is for clickable cards and list rows only; buttons, tabs and chips change background. No staggered list entrances.
 - Code: `apps/web/src/routes/(app)/+layout.svelte`, `apps/web/src/app.css`
 
 ### UI-15 The problem editor follows the author's mental model

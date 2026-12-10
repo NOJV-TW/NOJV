@@ -117,7 +117,7 @@
 </script>
 
 <PageContainer class="space-y-10">
-  <section class="animate-in animate-in-1 space-y-4">
+  <section class="space-y-4">
     <h2 class="text-title-sm font-semibold">{m.courseAnalytics_assessmentsTitle()}</h2>
     {#if analytics.assessmentSummaries.length === 0}
       <EmptyState
@@ -163,7 +163,7 @@
   </section>
 
   <div class="grid gap-8 lg:grid-cols-2">
-    <section class="animate-in animate-in-2 space-y-4">
+    <section class="space-y-4">
       <h2 class="text-title-sm font-semibold">{m.courseAnalytics_hardestTitle()}</h2>
       <p class="text-caption text-muted-foreground">
         {m.courseAnalytics_hardestSubtitle()}
@@ -202,7 +202,7 @@
       {/if}
     </section>
 
-    <section class="animate-in animate-in-2 space-y-4">
+    <section class="space-y-4">
       <h2 class="text-title-sm font-semibold">{m.courseAnalytics_verdictsTitle()}</h2>
       <p class="text-caption text-muted-foreground">
         {m.courseAnalytics_verdictsSubtitle()}
@@ -227,7 +227,7 @@
     </section>
   </div>
 
-  <section class="animate-in animate-in-3 space-y-4">
+  <section class="space-y-4">
     <h2 class="text-title-sm font-semibold">{m.courseAnalytics_atRiskTitle()}</h2>
     <p class="text-caption text-muted-foreground">
       {m.courseAnalytics_atRiskSubtitle()}

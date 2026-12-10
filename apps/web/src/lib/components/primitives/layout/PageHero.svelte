@@ -27,10 +27,7 @@
 <section
   data-slot="page-hero"
   data-variant={variant}
-  class={cn(
-    "animate-in border-b border-border-subtle",
-    variant === "hub" ? "pb-7 pt-8" : "pb-9 pt-2",
-  )}
+  class={cn("border-b border-border-subtle", variant === "hub" ? "pb-7 pt-8" : "pb-9 pt-2")}
 >
   <BreadcrumbBackLink href={breadcrumbHref} label={breadcrumbLabel} />
 

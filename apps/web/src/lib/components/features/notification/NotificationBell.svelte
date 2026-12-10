@@ -1,9 +1,8 @@
 <script lang="ts">
-  import { prefersReducedMotion } from "svelte/motion";
   import BellIcon from "@lucide/svelte/icons/bell";
   import { Popover } from "bits-ui";
   import { fly } from "svelte/transition";
-  import { cubicOut } from "svelte/easing";
+  import { duration, easeOutSoft, motion } from "#lib/utils/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { notifications } from "#lib/stores/notifications.svelte.js";
   import { cn } from "#lib/utils/css.js";
@@ -18,7 +17,7 @@
   <Popover.Trigger
     aria-label={m.notification_bell_ariaLabel()}
     class={cn(
-      "relative flex size-9 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-[color:var(--color-panel-strong)] text-foreground transition-[transform,box-shadow] duration-fast ease-out-soft hover:-translate-y-0.5 hover:shadow-hover",
+      "relative flex size-9 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-[color:var(--color-panel-strong)] text-foreground transition-[box-shadow] duration-fast ease-out-soft hover:shadow-hover",
       notifications.isAnimating && "bell-shake",
     )}
   >
@@ -45,8 +44,8 @@
               class="z-50 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-modal backdrop-blur-sm"
               transition:fly={{
                 y: -6,
-                duration: prefersReducedMotion.current ? 0 : 180,
-                easing: cubicOut,
+                duration: motion(duration.fast),
+                easing: easeOutSoft,
               }}
             >
               <NotificationDropdown />

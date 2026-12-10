@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { prefersReducedMotion } from "svelte/motion";
   import type { SubtaskResultItem } from "@nojv/core";
   import { ChevronRight } from "@lucide/svelte";
   import { slide } from "svelte/transition";
+  import { duration, motion } from "#lib/utils/motion.js";
   import { Badge } from "#lib/components/primitives/ui/badge/index.js";
   import { verdictBadgeVariant, formatVerdictLabel } from "#lib/utils/verdict-style.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -103,7 +103,7 @@
       {#if isExpanded && subtask.cases.length > 0}
         <div
           id={`subtask-panel-${index}`}
-          transition:slide={{ duration: prefersReducedMotion.current ? 0 : 200 }}
+          transition:slide={{ duration: motion(duration.normal) }}
           class="border-t {state === 'full'
             ? 'border-success/30'
             : state === 'partial'

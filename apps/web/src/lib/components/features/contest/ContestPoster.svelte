@@ -14,7 +14,6 @@
     score: number | null;
     totalPoints: number;
     showStatusIcon?: boolean;
-    delay?: number;
   }
 
   let {
@@ -28,7 +27,6 @@
     score,
     totalPoints,
     showStatusIcon = true,
-    delay = 0,
   }: Props = $props();
 
   const isLive = $derived(status === "live");
@@ -44,7 +42,6 @@
   {startsAt}
   {endsAt}
   {showStatusIcon}
-  {delay}
 >
   {#snippet timing()}
     {#if status !== "draft"}

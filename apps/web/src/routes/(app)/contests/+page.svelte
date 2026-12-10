@@ -84,7 +84,7 @@
 
     {#snippet posterGrid(items: typeof all)}
       <div class="grid gap-2">
-        {#each items as c, i (c.raw.id)}
+        {#each items as c (c.raw.id)}
           <ContestPoster
             href="/contests/{c.raw.id}"
             scoringLabel={c.raw.organizer}
@@ -96,7 +96,6 @@
             showStatusIcon={currentTab !== "all"}
             score={c.raw.score}
             totalPoints={c.raw.totalPoints}
-            delay={i * 80}
           />
         {/each}
       </div>
@@ -104,7 +103,7 @@
 
     {#snippet pastGrid(items: typeof all)}
       <div class="grid gap-2">
-        {#each items as c, i (c.raw.id)}
+        {#each items as c (c.raw.id)}
           <ContestRowPast
             href="/contests/{c.raw.id}"
             scoringLabel={c.raw.organizer}
@@ -114,7 +113,6 @@
             showStatusIcon={currentTab !== "all"}
             score={c.raw.score}
             totalPoints={c.raw.totalPoints}
-            delay={i * 60}
           />
         {/each}
       </div>

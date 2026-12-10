@@ -18,10 +18,9 @@
 </script>
 
 <script lang="ts">
-  import { prefersReducedMotion } from "svelte/motion";
   import { onMount, untrack } from "svelte";
   import { flip } from "svelte/animate";
-  import { cubicOut } from "svelte/easing";
+  import { duration, easeOutSoft, motion } from "#lib/utils/motion.js";
   import { Trophy } from "@lucide/svelte";
   import { invalidate } from "$app/navigation";
   import { page } from "$app/state";
@@ -296,8 +295,8 @@
             {#each displayEntries as r (r.username)}
               <tr
                 animate:flip={{
-                  duration: prefersReducedMotion.current ? 0 : 320,
-                  easing: cubicOut,
+                  duration: motion(duration.slow),
+                  easing: easeOutSoft,
                 }}
                 class="transition-colors {r.userId === myRow?.userId
                   ? rankPulse
@@ -406,8 +405,8 @@
             {#each displayEntries as r (r.username)}
               <tr
                 animate:flip={{
-                  duration: prefersReducedMotion.current ? 0 : 320,
-                  easing: cubicOut,
+                  duration: motion(duration.slow),
+                  easing: easeOutSoft,
                 }}
                 class="transition-colors {r.userId === myRow?.userId
                   ? rankPulse

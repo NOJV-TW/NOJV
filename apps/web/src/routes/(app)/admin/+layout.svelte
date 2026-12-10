@@ -27,7 +27,7 @@
 {:else}
   <PageContainer>
     <nav
-      class="animate-in animate-in-1 mb-6 flex flex-wrap gap-1 rounded-full border border-border-subtle bg-[color:var(--color-sidebar)] p-1"
+      class="mb-6 flex flex-wrap gap-1 rounded-full border border-border-subtle bg-[color:var(--color-sidebar)] p-1"
       aria-label={m.admin_panelTitle()}
     >
       {#each tabs as tab (tab.href)}

@@ -75,7 +75,7 @@
 </script>
 
 <PageContainer class="grid gap-10 lg:grid-cols-[3fr_2fr]">
-  <section class="order-2 animate-in animate-in-1">
+  <section class="order-2">
     <header class="mb-4 flex items-center justify-between gap-4">
       <h2 class="flex items-center gap-2.5 text-title font-medium tracking-[-0.01em]">
         <span class="text-primary" aria-hidden="true">
@@ -209,7 +209,7 @@
   </section>
 
   <div class="order-1 space-y-10">
-    <section class="animate-in animate-in-2">
+    <section>
       <header class="mb-4 flex items-center justify-between gap-4">
         <h2 class="flex items-center gap-2.5 text-title font-medium tracking-[-0.01em]">
           <span class="text-primary" aria-hidden="true">
@@ -289,7 +289,7 @@
       {/if}
     </section>
 
-    <section class="animate-in animate-in-3">
+    <section>
       <header class="mb-4 flex items-center justify-between gap-4">
         <h2 class="flex items-center gap-2.5 text-title font-medium tracking-[-0.01em]">
           <span class="text-primary" aria-hidden="true">

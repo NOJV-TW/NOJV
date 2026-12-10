@@ -16,7 +16,7 @@
   }
 </script>
 
-<PageContainer class="animate-in animate-in-2 space-y-5">
+<PageContainer class="space-y-5">
   <div>
     <h1 class="text-title-lg font-semibold">{m.navigation_assignments()}</h1>
     <p class="mt-1 text-body-sm text-muted-foreground">
@@ -27,7 +27,7 @@
     <EmptyState icon={ClipboardList} title={m.admin_contentEmpty()} />
   {:else}
     <div class="grid gap-2">
-      {#each data.assignments as assignment, index (assignment.id)}
+      {#each data.assignments as assignment (assignment.id)}
         <AssessmentRow
           href="/assignments/{assignment.id}"
           kind="assignment"
@@ -37,7 +37,6 @@
           status={pillStatus(assignment.status)}
           startsAt={assignment.opensAt}
           endsAt={assignment.closesAt}
-          delay={index * 30}
         />
       {/each}
     </div>

@@ -16,7 +16,7 @@
   }
 </script>
 
-<PageContainer class="animate-in animate-in-2 space-y-5">
+<PageContainer class="space-y-5">
   <div>
     <h1 class="text-title-lg font-semibold">{m.navigation_exams()}</h1>
     <p class="mt-1 text-body-sm text-muted-foreground">{m.admin_contentExamsDescription()}</p>
@@ -25,7 +25,7 @@
     <EmptyState icon={FileCheck} title={m.admin_contentEmpty()} />
   {:else}
     <div class="grid gap-2">
-      {#each data.exams as exam, index (exam.id)}
+      {#each data.exams as exam (exam.id)}
         <AssessmentRow
           href="/exams/{exam.id}"
           kind="exam"
@@ -35,7 +35,6 @@
           status={pillStatus(exam.status)}
           startsAt={exam.startsAt}
           endsAt={exam.endsAt}
-          delay={index * 30}
         />
       {/each}
     </div>

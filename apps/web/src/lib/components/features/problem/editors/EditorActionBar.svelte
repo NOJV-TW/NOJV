@@ -85,7 +85,7 @@
       {testDisabledReason ?? ""}
     </p>
     <button
-      class="shrink-0 rounded-full border border-border px-3 py-1 text-caption font-medium text-foreground transition-[transform,box-shadow,background-color] duration-fast ease-out-soft hover:-translate-y-0.5 hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+      class="shrink-0 rounded-full border border-border px-3 py-1 text-caption font-medium text-foreground transition-[box-shadow,background-color] duration-fast ease-out-soft hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
       disabled={isRunning || disabled || testDisabledReason !== null}
       aria-busy={isRunning || toolchainPercent !== null || preparingLabel !== null}
       aria-describedby={testDisabledReason !== null ? `${uid}-test-reason` : undefined}
@@ -104,7 +104,7 @@
       {/if}
     </button>
     <button
-      class="shrink-0 rounded-full bg-success px-3 py-1 text-caption font-semibold text-white transition-[transform,box-shadow,background-color] duration-fast ease-out-soft hover:-translate-y-0.5 hover:bg-success/90 disabled:cursor-not-allowed disabled:opacity-60"
+      class="shrink-0 rounded-full bg-success px-3 py-1 text-caption font-semibold text-white transition-[box-shadow,background-color] duration-fast ease-out-soft hover:bg-success/90 disabled:cursor-not-allowed disabled:opacity-60"
       disabled={isSubmitting || disabled || attemptsExhausted || cooldownRemaining > 0}
       aria-busy={isSubmitting}
       onclick={onSubmit}

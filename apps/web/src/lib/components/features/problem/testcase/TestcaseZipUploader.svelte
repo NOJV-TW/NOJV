@@ -336,7 +336,7 @@
       </div>
 
       <button
-        class="rounded-full bg-primary px-5 py-2.5 text-body-sm font-semibold text-white transition-[transform,box-shadow,background-color] duration-fast ease-out-soft hover:-translate-y-0.5 disabled:opacity-70"
+        class="rounded-full bg-primary px-5 py-2.5 text-body-sm font-semibold text-white transition-[box-shadow,background-color] duration-fast ease-out-soft hover:bg-primary/90 disabled:opacity-70"
         onclick={uploadSubtasks}
         disabled={uploadSaving || subtasks.length === 0}
         type="button"
