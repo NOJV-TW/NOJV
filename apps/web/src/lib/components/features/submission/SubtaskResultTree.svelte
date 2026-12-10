@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { prefersReducedMotion } from "svelte/motion";
   import type { SubtaskResultItem } from "@nojv/core";
   import { ChevronRight } from "@lucide/svelte";
   import { slide } from "svelte/transition";
@@ -15,18 +16,6 @@
   let { subtaskResults, showScore = true }: Props = $props();
 
   let expanded = $state<Record<number, boolean>>({});
-
-  let prefersReducedMotion = $state(false);
-  $effect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    prefersReducedMotion = mq.matches;
-    const handler = (e: MediaQueryListEvent) => {
-      prefersReducedMotion = e.matches;
-    };
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  });
 
   function earnedOf(s: SubtaskResultItem): number {
     return Math.round(s.rawScore ?? (s.passed ? s.weight : 0));
@@ -114,7 +103,7 @@
       {#if isExpanded && subtask.cases.length > 0}
         <div
           id={`subtask-panel-${index}`}
-          transition:slide={{ duration: prefersReducedMotion ? 0 : 200 }}
+          transition:slide={{ duration: prefersReducedMotion.current ? 0 : 200 }}
           class="border-t {state === 'full'
             ? 'border-success/30'
             : state === 'partial'

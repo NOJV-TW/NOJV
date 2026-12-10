@@ -57,6 +57,7 @@
 </script>
 
 <script lang="ts">
+  import { csvEscape, downloadBlob } from "#lib/utils/download.js";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import { cn } from "#lib/utils/css.js";
   import { toggleSort, type TableSort } from "#lib/utils/table-sort.js";
@@ -110,12 +111,6 @@
     return base;
   });
 
-  function csvEscape(value: string | number): string {
-    const s = String(value);
-    if (/[",\n]/.test(s)) return `"${s.replaceAll('"', '""')}"`;
-    return s;
-  }
-
   function exportCsv() {
     const header = [
       labels.student(),
@@ -128,15 +123,7 @@
       const cells = matrix.problems.map((_p, idx) => row.cells[idx]?.score ?? "");
       lines.push([row.displayName, row.handle, ...cells, row.total].map(csvEscape).join(","));
     }
-    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = csvDownloadName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    downloadBlob([lines.join("\n")], csvDownloadName, "text/csv;charset=utf-8");
   }
 </script>
 

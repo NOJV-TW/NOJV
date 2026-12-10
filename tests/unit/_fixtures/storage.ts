@@ -34,9 +34,16 @@ export function createInMemoryStorage() {
         throw err;
       }
       const content = store.get(key) ?? "";
-      const body = (async function* () {
-        yield Buffer.from(content, "utf-8");
-      })();
+      const bytes = Buffer.from(content, "utf-8");
+      const body = Object.assign(
+        (async function* () {
+          yield bytes;
+        })(),
+        {
+          transformToByteArray: () => Promise.resolve(new Uint8Array(bytes)),
+          transformToString: () => Promise.resolve(content),
+        },
+      );
       return { Body: body };
     }
     if (name === "CopyObjectCommand") {

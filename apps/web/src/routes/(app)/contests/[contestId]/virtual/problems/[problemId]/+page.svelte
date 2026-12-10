@@ -2,7 +2,7 @@
   import { goto } from "$app/navigation";
   import ProblemSolveView from "#lib/components/features/problem/views/ProblemSolveView.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { serverNow } from "#lib/utils/datetime.js";
+  import { formatClock, serverNow } from "#lib/utils/datetime.js";
 
   let { data } = $props();
 
@@ -23,15 +23,6 @@
       void goto(`/contests/${data.contestId}/virtual`);
     }
   });
-
-  function formatDuration(ms: number): string {
-    if (ms <= 0) return "00:00:00";
-    const totalSec = Math.floor(ms / 1000);
-    const h = Math.floor(totalSec / 3600);
-    const mm = Math.floor((totalSec % 3600) / 60);
-    const s = totalSec % 60;
-    return `${String(h).padStart(2, "0")}:${String(mm).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-  }
 </script>
 
 <div
@@ -58,7 +49,7 @@
         ? 'text-destructive'
         : 'text-foreground'}"
     >
-      {formatDuration(remainingMs)}
+      {formatClock(remainingMs)}
     </span>
   </div>
 </div>

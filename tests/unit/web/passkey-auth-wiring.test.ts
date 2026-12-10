@@ -67,8 +67,8 @@ vi.mock("@nojv/application", () => ({
 
 vi.mock("#lib/server/super-admin-password-proof.js", () => ({
   consumeSuperAdminPasswordProof: vi.fn(),
-  passwordProofTicketFromCookieHeader: vi.fn(() => null),
   readSuperAdminPasswordProof: vi.fn(),
+  SUPER_ADMIN_PASSWORD_PROOF_COOKIE: "nojv.super_admin_password",
 }));
 
 vi.mock("@nojv/db", () => ({

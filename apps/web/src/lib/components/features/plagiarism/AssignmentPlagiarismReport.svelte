@@ -1,12 +1,7 @@
 <script lang="ts" module>
-  export interface PlagiarismReportPair {
-    userId1: string;
-    userId2: string;
-    problemId: string;
-    similarity: number;
-    longest: number;
-    overlap: number;
-  }
+  import type { PlagiarismReportPair } from "#lib/utils/plagiarism-pairs.js";
+
+  export type { PlagiarismReportPair };
 
   export interface PlagiarismReportData {
     status: "pending" | "running" | "completed" | "failed";
@@ -46,6 +41,7 @@
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import { fetchWithCsrf } from "#lib/services/http.js";
   import { formatDateTime } from "#lib/utils/datetime.js";
+  import { parsePlagiarismPairs } from "#lib/utils/plagiarism-pairs.js";
   import { m } from "#lib/paraglide/messages.js";
   import { cn } from "#lib/utils/css.js";
   import PlagiarismFlagPanel from "./PlagiarismFlagPanel.svelte";
@@ -159,35 +155,7 @@
   const problemsById = $derived(new Map(problems.map((p) => [p.problemId, p])));
   const studentsById = $derived(new Map(students.map((s) => [s.userId, s])));
 
-  function parsePairs(raw: unknown): PlagiarismReportPair[] {
-    if (!raw || typeof raw !== "object") return [];
-    const obj = raw as { pairs?: unknown };
-    if (!Array.isArray(obj.pairs)) return [];
-    return obj.pairs
-      .map((p: unknown): PlagiarismReportPair | null => {
-        if (!p || typeof p !== "object") return null;
-        const o = p as Record<string, unknown>;
-        if (
-          typeof o.userId1 !== "string" ||
-          typeof o.userId2 !== "string" ||
-          typeof o.problemId !== "string" ||
-          typeof o.similarity !== "number"
-        ) {
-          return null;
-        }
-        return {
-          userId1: o.userId1,
-          userId2: o.userId2,
-          problemId: o.problemId,
-          similarity: o.similarity,
-          longest: typeof o.longest === "number" ? o.longest : 0,
-          overlap: typeof o.overlap === "number" ? o.overlap : 0,
-        };
-      })
-      .filter((p): p is PlagiarismReportPair => p !== null);
-  }
-
-  const pairs = $derived(report ? parsePairs(report.results) : []);
+  const pairs = $derived(report ? parsePlagiarismPairs(report.results) : []);
   const sortedPairs = $derived.by(() => {
     const copy = [...pairs];
     copy.sort((a, b) => b.similarity - a.similarity);

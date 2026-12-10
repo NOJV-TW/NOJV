@@ -39,8 +39,8 @@ import {
 import { STEP_UP_HANDOFF_COOKIE } from "#lib/server/step-up-handoff.js";
 import {
   consumeSuperAdminPasswordProof,
-  passwordProofTicketFromCookieHeader,
   readSuperAdminPasswordProof,
+  SUPER_ADMIN_PASSWORD_PROOF_COOKIE,
 } from "#lib/server/super-admin-password-proof.js";
 
 const internalFactorMutationPaths = new Set<FactorMutationPath>(
@@ -404,9 +404,7 @@ function createAuth() {
               ) {
                 authenticatedAt = new Date(session.session.createdAt).toISOString();
               } else {
-                const ticket = passwordProofTicketFromCookieHeader(
-                  ctx.headers?.get("cookie") ?? null,
-                );
+                const ticket = ctx.getCookie(SUPER_ADMIN_PASSWORD_PROOF_COOKIE);
                 const passwordProof = ticket ? await readSuperAdminPasswordProof(ticket) : null;
                 if (
                   !ticket ||
@@ -484,9 +482,7 @@ function createAuth() {
             },
           });
           if (user) {
-            const ticket = passwordProofTicketFromCookieHeader(
-              ctx.headers?.get("cookie") ?? null,
-            );
+            const ticket = ctx.getCookie(SUPER_ADMIN_PASSWORD_PROOF_COOKIE);
             if (user.isSuperAdmin && ticket) {
               await consumeSuperAdminPasswordProof(ticket, user.id);
             }

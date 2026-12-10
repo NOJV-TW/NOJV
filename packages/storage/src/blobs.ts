@@ -8,34 +8,19 @@ import type { S3Client } from "@aws-sdk/client-s3";
 
 import { getStorageEnv } from "./env";
 
-let cachedBucket: string | undefined;
-function BUCKET(): string {
-  cachedBucket ??= getStorageEnv().S3_BUCKET;
-  return cachedBucket;
-}
-
 const DELETE_BATCH_SIZE = 1000;
 
-async function getObject(client: S3Client, key: string): Promise<Buffer> {
+export async function getText(client: S3Client, key: string): Promise<string> {
   const response = await client.send(
     new GetObjectCommand({
-      Bucket: BUCKET(),
+      Bucket: getStorageEnv().S3_BUCKET,
       Key: key,
     }),
   );
-  const body = response.Body;
-  if (!body) {
+  if (!response.Body) {
     throw new Error(`No body returned for object ${key}`);
   }
-  const chunks: Uint8Array[] = [];
-  for await (const chunk of body as AsyncIterable<Uint8Array>) {
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks);
-}
-
-export async function getText(client: S3Client, key: string): Promise<string> {
-  return (await getObject(client, key)).toString("utf-8");
+  return response.Body.transformToString("utf-8");
 }
 
 export async function listByPrefix(
@@ -49,7 +34,7 @@ export async function listByPrefix(
   do {
     const response = await client.send(
       new ListObjectsV2Command({
-        Bucket: BUCKET(),
+        Bucket: getStorageEnv().S3_BUCKET,
         Prefix: prefix,
         ContinuationToken: continuationToken,
       }),
@@ -71,7 +56,7 @@ export async function listByPrefix(
 export async function deleteBlob(client: S3Client, key: string): Promise<void> {
   await client.send(
     new DeleteObjectCommand({
-      Bucket: BUCKET(),
+      Bucket: getStorageEnv().S3_BUCKET,
       Key: key,
     }),
   );
@@ -83,7 +68,7 @@ export async function deleteBlobsByPrefix(client: S3Client, prefix: string): Pro
   do {
     const listResponse = await client.send(
       new ListObjectsV2Command({
-        Bucket: BUCKET(),
+        Bucket: getStorageEnv().S3_BUCKET,
         Prefix: prefix,
         ContinuationToken: continuationToken,
       }),
@@ -98,7 +83,7 @@ export async function deleteBlobsByPrefix(client: S3Client, prefix: string): Pro
       const batch = keys.slice(i, i + DELETE_BATCH_SIZE);
       await client.send(
         new DeleteObjectsCommand({
-          Bucket: BUCKET(),
+          Bucket: getStorageEnv().S3_BUCKET,
           Delete: {
             Objects: batch.map((key) => ({ Key: key })),
             Quiet: true,

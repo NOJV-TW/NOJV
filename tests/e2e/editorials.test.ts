@@ -1,3 +1,5 @@
+import { setTimeout as sleep } from "node:timers/promises";
+
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 
 import { adminAuth, apiWriteHeaders, studentAuth, teacherAuth } from "./_shared";
@@ -43,7 +45,7 @@ async function submitAcAndAwait(
     const body = (await poll.json()) as { status: string };
     lastStatus = body.status;
     if (!["queued", "compiling", "running"].includes(lastStatus)) break;
-    await new Promise((r) => setTimeout(r, 1500));
+    await sleep(1500);
   }
   return lastStatus;
 }

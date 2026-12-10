@@ -5,12 +5,6 @@ import type { S3Client } from "@aws-sdk/client-s3";
 
 import { getStorageEnv } from "./env";
 
-let cachedBucket: string | undefined;
-function bucket(): string {
-  cachedBucket ??= getStorageEnv().S3_BUCKET;
-  return cachedBucket;
-}
-
 export interface StorageObjectPointer {
   [key: string]: number | string;
   key: string;
@@ -90,7 +84,7 @@ export async function putObjectIfAbsent(
   try {
     await client.send(
       new PutObjectCommand({
-        Bucket: bucket(),
+        Bucket: getStorageEnv().S3_BUCKET,
         Key: key,
         Body: body,
         ContentLength: body.byteLength,
@@ -122,7 +116,7 @@ export async function getVerifiedObject(
   const pointer = assertStorageObjectPointer(rawPointer);
   const response = await client.send(
     new GetObjectCommand({
-      Bucket: bucket(),
+      Bucket: getStorageEnv().S3_BUCKET,
       Key: pointer.key,
     }),
     options.abortSignal ? { abortSignal: options.abortSignal } : undefined,

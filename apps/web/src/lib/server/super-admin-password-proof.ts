@@ -33,17 +33,6 @@ export async function issueSuperAdminPasswordProof(
   cookies.set(SUPER_ADMIN_PASSWORD_PROOF_COOKIE, ticket, cookieOptions());
 }
 
-export function passwordProofTicketFromCookieHeader(
-  cookieHeader: string | null,
-): string | null {
-  if (!cookieHeader) return null;
-  for (const pair of cookieHeader.split(";")) {
-    const [name, ...value] = pair.trim().split("=");
-    if (name === SUPER_ADMIN_PASSWORD_PROOF_COOKIE) return value.join("=") || null;
-  }
-  return null;
-}
-
 export async function readSuperAdminPasswordProof(
   ticket: string,
 ): Promise<SuperAdminPasswordProof | null> {

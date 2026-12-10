@@ -10,12 +10,6 @@ import {
 } from "./object";
 import { listByPrefix } from "./blobs";
 
-let cachedBucket: string | undefined;
-function BUCKET(): string {
-  cachedBucket ??= getStorageEnv().S3_BUCKET;
-  return cachedBucket;
-}
-
 export interface StoredImage {
   body: Buffer;
   contentType: string;
@@ -36,7 +30,7 @@ async function readObject(
 ): Promise<StoredImage> {
   const response = await client.send(
     new GetObjectCommand({
-      Bucket: BUCKET(),
+      Bucket: getStorageEnv().S3_BUCKET,
       Key: key,
     }),
     abortSignal ? { abortSignal } : undefined,
