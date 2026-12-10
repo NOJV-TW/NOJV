@@ -168,9 +168,11 @@ admission, transfer and cleanup.
 
 A batch or single rejudge commits its pinned executions and a `prepared: true`
 `submission.rejudge.dispatch` row in one transaction; the row's handler only marks
-it succeeded, and progress and cancellation read the executions. Rows without
-`prepared: true` predate durable execution: they report their cached terminal
-progress and are otherwise not found.
+it succeeded, and progress and cancellation read the executions. While it runs, the
+Submission keeps its old verdict and the active execution is what marks it pending in
+submission operations, pending lists and history. Rows without `prepared: true`
+predate durable execution: they report their cached terminal progress, are otherwise
+not found, and never mark a submission pending.
 
 ## Queue priority and capacity
 

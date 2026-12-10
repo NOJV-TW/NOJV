@@ -4,7 +4,7 @@ import { dispatchNextJudgeExecutions, reconcileJudgeExecutions } from "./judge-r
 import { findOneForRejudge, listForRejudge } from "./judge-context";
 import { randomUUID } from "node:crypto";
 
-import type { RejudgeInput, RejudgeProgress, RejudgeTrackingProgress } from "@nojv/core";
+import type { RejudgeInput, RejudgeProgress } from "@nojv/core";
 import { submissionOperationStatusSchema } from "@nojv/core";
 import {
   assessmentRepo,
@@ -68,14 +68,6 @@ const terminalProgressSchema = z.object({
   status: z.enum(["completed", "failed", "cancelled"]),
   completed: z.number().int().nonnegative(),
   total: z.number().int().nonnegative(),
-});
-const terminalTrackingProgressSchema = terminalProgressSchema.extend({
-  targets: z
-    .array(
-      z.object({ submissionId: z.string(), judgeGeneration: z.number().int().nonnegative() }),
-    )
-    .nullable()
-    .optional(),
 });
 
 export function assertRejudgeWorkflowId(workflowId: string): void {
@@ -179,60 +171,6 @@ export async function listActiveRejudges(
     }
   }
   return { items };
-}
-
-export async function queuedRejudges(input: {
-  submissionIds?: string[];
-  userId?: string;
-  context?: { type: "assignment" | "exam" | "contest"; id: string };
-}) {
-  const rows = await durableWorkRepo.listQueuedRejudges(input);
-  const queued = new Map<string, { pending: boolean; updatedAt: Date }>();
-  const progressByWorkflow = new Map<string, RejudgeTrackingProgress | null>();
-  const targetsByWorkflow = new Map<string, Map<string, number>>();
-  for (const row of rows) {
-    const parsed = rejudgeDispatchPayloadSchema.parse(row.payload);
-    if (queued.has(row.submissionId)) continue;
-    let progress = progressByWorkflow.get(parsed.workflowId);
-    if (progress === undefined) {
-      progress = (() => {
-        if (row.status === "pending" && row.attempt === 0)
-          return { status: "queued", completed: 0, total: 0 } as const;
-        if (row.status === "cancelled" || row.status === "dead")
-          return {
-            status: row.status === "dead" ? "failed" : "cancelled",
-            completed: 0,
-            total: 0,
-          } as const;
-        const terminal = terminalTrackingProgressSchema.safeParse(row.result);
-        if (terminal.success) {
-          const { targets, ...counts } = terminal.data;
-          return { ...counts, ...(targets === undefined ? {} : { targets }) };
-        }
-        return null;
-      })();
-      progressByWorkflow.set(parsed.workflowId, progress);
-    }
-    let pending =
-      progress?.status === "queued" ||
-      progress?.status === "running" ||
-      (!progress && (row.status === "pending" || row.status === "leased"));
-    if (parsed.input.mode === "batch" && pending && progress?.targets) {
-      let targets = targetsByWorkflow.get(parsed.workflowId);
-      if (!targets) {
-        targets = new Map(
-          progress.targets.map((target) => [target.submissionId, target.judgeGeneration]),
-        );
-        targetsByWorkflow.set(parsed.workflowId, targets);
-      }
-      pending = targets.get(row.submissionId) === row.submissionGeneration;
-    }
-    queued.set(row.submissionId, {
-      pending,
-      updatedAt: new Date(Math.max(row.updatedAt.getTime(), row.submissionUpdatedAt.getTime())),
-    });
-  }
-  return queued;
 }
 
 export async function cancelRejudge(

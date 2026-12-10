@@ -95,7 +95,7 @@ describe("DB-backed read model", () => {
   it("requests every visible homepage announcement", async () => {
     await listAnnouncements({ platformRole: "student" });
 
-    expect(listPublished).toHaveBeenCalledWith(["all", "students"]);
+    expect(listPublished).toHaveBeenCalledWith(["all", "students"], "zh-TW");
   });
 
   it("surfaces persisted public problems in the practice catalog", async () => {

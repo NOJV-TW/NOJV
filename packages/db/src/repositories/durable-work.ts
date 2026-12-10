@@ -247,61 +247,6 @@ function createDurableWorkRepository(client: DurableWorkClient) {
       });
     },
 
-    listQueuedRejudges(input: {
-      submissionIds?: string[];
-      userId?: string;
-      context?: { type: "assignment" | "exam" | "contest"; id: string };
-    }): Promise<
-      (DurableWorkRow & {
-        submissionId: string;
-        submissionGeneration: number;
-        submissionUpdatedAt: Date;
-      })[]
-    > {
-      if (input.submissionIds?.length === 0) return Promise.resolve([]);
-      return client.$queryRaw(Prisma.sql`
-        SELECT work.*, submission.id AS "submissionId",
-          submission."judgeGeneration" AS "submissionGeneration",
-          submission."updatedAt" AS "submissionUpdatedAt"
-        FROM "DurableWork" AS work
-        JOIN "Submission" AS submission ON (
-          (work.payload #>> '{input,mode}' = 'single'
-            AND submission.id = work.payload #>> '{input,submissionId}'
-            AND work."createdAt" >= submission."updatedAt")
-          OR (work.payload #>> '{input,mode}' = 'batch'
-            AND submission."problemId" = work.payload #>> '{input,problemId}'
-            AND submission."sampleOnly" = false AND submission."isReferenceSolution" = false
-            AND (work.payload #>> '{input,contestId}' IS NULL
-              OR submission."contestId" = work.payload #>> '{input,contestId}')
-            AND (work.payload #>> '{input,assessmentId}' IS NULL
-              OR submission."assessmentId" = work.payload #>> '{input,assessmentId}')
-            AND (work.payload #>> '{input,examId}' IS NULL
-              OR submission."examId" = work.payload #>> '{input,examId}')
-            AND (work.payload #> '{input,userIds}' IS NULL
-              OR work.payload #> '{input,userIds}' = '[]'::jsonb
-              OR work.payload #> '{input,userIds}' @> jsonb_build_array(submission."userId"))
-            AND (work.payload #>> '{input,since}' IS NULL
-              OR submission."createdAt" >= (work.payload #>> '{input,since}')::timestamptz)
-            AND (work.payload #>> '{input,until}' IS NULL
-              OR submission."createdAt" <= (work.payload #>> '{input,until}')::timestamptz))
-        )
-        WHERE work.kind = 'submission.rejudge.dispatch'
-          AND COALESCE(work.payload ->> 'prepared', 'false') <> 'true'
-          AND work.status IN ('pending', 'leased', 'succeeded', 'cancelled', 'dead')
-          AND submission.status NOT IN ('pending_upload', 'queued', 'compiling', 'running')
-          AND (work.payload #>> '{input,mode}' = 'single'
-            OR (work.status IN ('pending', 'leased', 'succeeded')
-              AND COALESCE(work.result ->> 'status', '') NOT IN ('completed', 'failed', 'cancelled'))
-            OR submission."updatedAt" <= work."updatedAt")
-          ${input.submissionIds ? Prisma.sql`AND submission.id IN (${Prisma.join(input.submissionIds)})` : Prisma.empty}
-          ${input.userId ? Prisma.sql`AND submission."userId" = ${input.userId}` : Prisma.empty}
-          ${input.context?.type === "assignment" ? Prisma.sql`AND submission."assessmentId" = ${input.context.id}` : Prisma.empty}
-          ${input.context?.type === "exam" ? Prisma.sql`AND submission."examId" = ${input.context.id}` : Prisma.empty}
-          ${input.context?.type === "contest" ? Prisma.sql`AND submission."contestId" = ${input.context.id}` : Prisma.empty}
-        ORDER BY work."createdAt" DESC, work.id DESC
-      `);
-    },
-
     async enqueue(input: DurableWorkEnqueueInput): Promise<DurableWorkRow> {
       const { maxAttempts, availableAt } = validatedEnqueueInput(input);
       await client.durableWork.createMany({

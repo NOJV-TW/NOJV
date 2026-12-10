@@ -1,9 +1,6 @@
-import { randomUUID } from "node:crypto";
-
 import { describe, expect, it } from "vitest";
 
 import { submissionDomain, type ActorContext } from "@nojv/application";
-import { durableWorkRepo } from "@nojv/db";
 
 import {
   createTestContest,
@@ -82,23 +79,5 @@ describe("contest context submissions", () => {
     });
 
     expect(page.items.map((item) => item.id)).toEqual([newer.id, older.id]);
-  });
-
-  it("matches queued rejudges to the contest's submissions only", async () => {
-    const { contest, newer } = await createFixture();
-    const elsewhere = await createTestSubmission();
-    for (const submissionId of [newer.id, elsewhere.id]) {
-      await durableWorkRepo.enqueue({
-        kind: "submission.rejudge.dispatch",
-        dedupeKey: `rejudge-${randomUUID()}`,
-        payload: { input: { mode: "single", submissionId }, workflowId: submissionId },
-      });
-    }
-
-    const queued = await durableWorkRepo.listQueuedRejudges({
-      context: { type: "contest", id: contest.id },
-    });
-
-    expect(queued.map((row) => row.submissionId)).toEqual([newer.id]);
   });
 });

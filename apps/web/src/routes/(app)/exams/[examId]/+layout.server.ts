@@ -9,7 +9,7 @@ import {
 
 import type { LayoutServerLoad, LayoutServerLoadEvent } from "./$types";
 import { m } from "#lib/paraglide/messages.js";
-import { isCourseManager, requireAuth } from "#lib/server/auth.js";
+import { isCourseManager, isCourseMember, requireAuth } from "#lib/server/auth.js";
 import { isExamEntryAttempt } from "#lib/server/exam-lock.js";
 import { getClientIp } from "#lib/server/shared/client-ip.js";
 import { handleLoad } from "#lib/server/shared/load-wrapper.js";
@@ -35,6 +35,9 @@ export const load: LayoutServerLoad = handleLoad(async (event: LayoutServerLoadE
   const isManager = isCourseManager(actor, course);
 
   if (!isManager) {
+    if (!isCourseMember(actor, course)) {
+      throw new ForbiddenError("You are not a member of this course.");
+    }
     const cachedGate = event.locals.examGate;
     const verdict =
       cachedGate?.entityId === examId
@@ -51,8 +54,9 @@ export const load: LayoutServerLoad = handleLoad(async (event: LayoutServerLoadE
       switch (verdict.reason) {
         case "not_found":
         case "not_published":
-        case "not_enrolled":
           throw new NotFoundError("Exam not found.");
+        case "not_enrolled":
+          throw new ForbiddenError("You are not a member of this course.");
         case "course_archived":
           throw new ForbiddenError("This course has been archived.");
         case "ip_whitelist":

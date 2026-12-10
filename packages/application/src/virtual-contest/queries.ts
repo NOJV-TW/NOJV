@@ -8,7 +8,6 @@ import {
 
 import { ForbiddenError, NotFoundError } from "../shared/errors";
 import { toProblemSubmissionEntry } from "../submission/history";
-import { applyQueuedRejudges } from "../submission/operations";
 import {
   buildScoreboard,
   type ParticipantRow,
@@ -263,5 +262,5 @@ export async function listVirtualContestProblemSubmissions(
     participationId,
   });
 
-  return (await applyQueuedRejudges(submissions)).map(toProblemSubmissionEntry);
+  return submissions.map(toProblemSubmissionEntry);
 }

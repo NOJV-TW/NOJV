@@ -103,18 +103,15 @@ describe("submission history database scopes", () => {
     });
     expect(mock.count.mock.calls[1]?.[0].where.AND[0]).toEqual(query.where.AND[0]);
   });
-  it("uses queued rejudge identities in the same filter for rows and counts", async () => {
+  it("applies the status filter in the same filter for rows and counts", async () => {
     await submissionRepo.listHistoryPage({
       userId: "owner",
       filters: { status: "queued", search: "student" },
-      queuedRejudgeIds: ["previously-accepted"],
       page: 1,
       limit: 50,
     });
     const query = mock.many.mock.calls[0]?.[0];
-    expect(query.where.AND[0].AND[1].AND).toEqual([
-      { OR: [{ status: "queued" }, { id: { in: ["previously-accepted"] } }] },
-    ]);
+    expect(query.where.AND[0].AND[1]).toMatchObject({ status: "queued" });
     expect(query.where.AND[0].AND[1].OR).toHaveLength(4);
     expect(mock.count.mock.calls[0]?.[0].where).toEqual(query.where);
   });
@@ -148,22 +145,6 @@ describe("submission history database scopes", () => {
         { createdAt: { lt: boundary.createdAt } },
         { createdAt: boundary.createdAt, id: { lte: boundary.id } },
       ],
-    });
-    expect(mock.count.mock.calls[0]?.[0].where).toEqual(query.where);
-  });
-
-  it("excludes queued rejudges from their retained previous verdict filter", async () => {
-    await submissionRepo.listHistoryPage({
-      userId: "owner",
-      filters: { status: "accepted" },
-      queuedRejudgeIds: ["previously-accepted"],
-      page: 1,
-      limit: 50,
-    });
-    const query = mock.many.mock.calls[0]?.[0];
-    expect(query.where.AND[0].AND[1]).toMatchObject({
-      status: "accepted",
-      id: { notIn: ["previously-accepted"] },
     });
     expect(mock.count.mock.calls[0]?.[0].where).toEqual(query.where);
   });

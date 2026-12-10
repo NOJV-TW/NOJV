@@ -11,19 +11,6 @@ import {
   userFacingSubmissionWhere,
 } from "./shared";
 
-function historyStatusWhere(
-  status: SubmissionStatus | undefined,
-  queuedRejudgeIds: string[] | undefined,
-): Prisma.SubmissionWhereInput {
-  if (status === "queued") {
-    return {
-      AND: [{ OR: [{ status: "queued" }, { id: { in: queuedRejudgeIds ?? [] } }] }],
-    };
-  }
-  if (status) return { status, id: { notIn: queuedRejudgeIds ?? [] } };
-  return {};
-}
-
 export interface SubmissionContext {
   type: "assignment" | "exam" | "contest";
   id: string;
@@ -36,7 +23,7 @@ function submissionContextWhere(context: SubmissionContext): Prisma.SubmissionWh
 }
 
 export const submissionHistory = {
-  async listPendingForUser(input: { userId: string; cursor?: string; queuedIds: string[] }) {
+  async listPendingForUser(input: { userId: string; cursor?: string }) {
     const scope = {
       ...userFacingSubmissionWhere(input.userId, true),
       sampleOnly: false,
@@ -55,7 +42,6 @@ export const submissionHistory = {
           {
             OR: [
               { status: { in: ["pending_upload", "queued", "compiling", "running"] } },
-              { id: { in: input.queuedIds } },
               { judgeExecutions: { some: { state: { notIn: ["completed", "cancelled"] } } } },
             ],
           },
@@ -82,7 +68,6 @@ export const submissionHistory = {
     context?: SubmissionContext;
     filters: SubmissionHistoryFilters;
     sort?: SubmissionHistorySort;
-    queuedRejudgeIds?: string[];
     page: number;
     limit: number;
     snapshot?: SubmissionHistoryBoundary;
@@ -101,7 +86,7 @@ export const submissionHistory = {
         scope,
         {
           ...(filters.problemId ? { problemId: filters.problemId } : {}),
-          ...historyStatusWhere(filters.status, input.queuedRejudgeIds),
+          ...(filters.status ? { status: filters.status } : {}),
           ...(filters.language ? { language: filters.language } : {}),
           ...(filters.contextType === "practice"
             ? { assessmentId: null, examId: null, contestId: null, participationId: null }

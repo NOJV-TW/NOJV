@@ -124,6 +124,7 @@ Durable decisions for NOJV, grouped by area. Each entry records what was decided
 - WEB-07 Public profiles are opt-in and hidden ones 404
 - WEB-08 Admin mode routes content navigation to the global admin lists
 - WEB-09 SvelteKit v3 uses native imports and runtime proxy origin
+- WEB-10 Course-scoped resources answer 403 to non-members and 404 to members who cannot see them
 
 ## [Product and UI](product-ui.md)
 

@@ -10,24 +10,8 @@ import { NotFoundError, ValidationError } from "../shared/errors";
 import { getJudgeExecutionViews } from "./judge-execution";
 import { canOperateOnSubmission } from "./permissions";
 import { getSubmissionForActor, readVerdictDetail } from "./details";
-import { queuedRejudges } from "./rejudge-control";
-import { submissionSummaryResult, type SubmissionStateRow } from "./operation-state";
+import { submissionSummaryResult } from "./operation-state";
 import { sanitizeStudentResult } from "./scoring";
-
-export async function applyQueuedRejudges<T extends SubmissionStateRow>(
-  rows: T[],
-  existing?: Awaited<ReturnType<typeof queuedRejudges>>,
-): Promise<T[]> {
-  if (rows.length === 0) return rows;
-  const queued =
-    existing ?? (await queuedRejudges({ submissionIds: rows.map((row) => row.id) }));
-  return rows.map((row) => {
-    const work = queued.get(row.id);
-    return work && !isSubmissionPending(row.status) && work.updatedAt >= row.updatedAt
-      ? { ...row, status: work.pending ? "queued" : row.status, updatedAt: work.updatedAt }
-      : row;
-  });
-}
 
 async function authorizeOperation(actor: ActorContext, id: string) {
   try {
@@ -71,10 +55,8 @@ export async function getSubmissionOperation(
   includeStaffFeedback = false,
 ): Promise<SubmissionOperation> {
   const original = await authorizeOperation(actor, id);
-  const [effective] = await applyQueuedRejudges([original]);
-  if (!effective) throw new NotFoundError("Submission not found.");
-  const executions = await getJudgeExecutionViews([effective]);
-  const operation = await operationSummary(effective, executions.get(id) ?? null);
+  const executions = await getJudgeExecutionViews([original]);
+  const operation = await operationSummary(original, executions.get(id) ?? null);
   if (
     !includeDetail ||
     isSubmissionPending(operation.status) ||
@@ -83,13 +65,11 @@ export async function getSubmissionOperation(
   )
     return operation;
   const detail = await readVerdictDetail(original.verdictDetailStorage);
-  const current = await authorizeOperation(actor, id);
-  const [latest] = await applyQueuedRejudges([current]);
-  if (!latest) throw new NotFoundError("Submission not found.");
+  const latest = await authorizeOperation(actor, id);
   if (
-    latest.judgeGeneration !== effective.judgeGeneration ||
-    latest.updatedAt.getTime() !== effective.updatedAt.getTime() ||
-    latest.status !== effective.status
+    latest.judgeGeneration !== original.judgeGeneration ||
+    latest.updatedAt.getTime() !== original.updatedAt.getTime() ||
+    latest.status !== original.status
   )
     return operationSummary(latest, (await getJudgeExecutionViews([latest])).get(id) ?? null);
   if (detail.verdict !== operation.status) return operation;
@@ -152,21 +132,18 @@ export async function listSubmissionOperations(actor: ActorContext, ids: string[
     }
   }
 
-  const effective = await applyQueuedRejudges(available);
-  const executions = await getJudgeExecutionViews(effective);
+  const executions = await getJudgeExecutionViews(available);
   return {
     items: await Promise.all(
-      effective.map((row) => operationSummary(row, executions.get(row.id) ?? null)),
+      available.map((row) => operationSummary(row, executions.get(row.id) ?? null)),
     ),
     unavailableIds: uniqueIds.filter((id) => !availableIds.has(id)),
   };
 }
 
 export async function listPendingSubmissionOperations(actor: ActorContext, cursor?: string) {
-  const queued = await queuedRejudges({ userId: actor.userId });
   const rows = await submissionRepo.listPendingForUser({
     userId: actor.userId,
-    queuedIds: [...queued].filter(([, work]) => work.pending).map(([id]) => id),
     ...(cursor ? { cursor } : {}),
   });
   if (!rows) throw new ValidationError("Invalid submission cursor.");
@@ -183,10 +160,9 @@ export async function listPendingSubmissionOperations(actor: ActorContext, curso
     }
     visible.push(row);
   }
-  const effective = await applyQueuedRejudges(visible, queued);
-  const executions = await getJudgeExecutionViews(effective);
+  const executions = await getJudgeExecutionViews(visible);
   const authorized = await Promise.all(
-    effective.map((row) => operationSummary(row, executions.get(row.id) ?? null)),
+    visible.map((row) => operationSummary(row, executions.get(row.id) ?? null)),
   );
 
   return { items: authorized, nextCursor: rows.length > 50 ? (page.at(-1)?.id ?? null) : null };

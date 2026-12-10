@@ -332,14 +332,17 @@ describe("exam reads for students and outsiders", () => {
     expect(create.status).toBe(403);
   }, 60_000);
 
-  it("hides exams from users outside the course", async () => {
+  it("tells users outside the course they are not members", async () => {
     const f = await setup();
     const exam = await createTestExam({ courseId: f.course.id });
+    const draft = await createTestExam({ courseId: f.course.id, status: "draft" });
 
-    const detail = await call(f.tokens.outsider, `/api/exams/${exam.id}`);
-    expect(detail.status).toBe(404);
+    for (const id of [exam.id, draft.id]) {
+      const detail = await call(f.tokens.outsider, `/api/exams/${id}`);
+      expect(detail.status).toBe(403);
+    }
     const results = await call(f.tokens.outsider, `/api/exams/${exam.id}/results`);
-    expect(results.status).toBe(404);
+    expect(results.status).toBe(403);
     const list = await call(f.tokens.outsider, "/api/exams");
     await expect(list.json()).resolves.toEqual({ items: [], nextCursor: null });
     const courseList = await call(f.tokens.outsider, `/api/exams?courseId=${f.course.id}`);

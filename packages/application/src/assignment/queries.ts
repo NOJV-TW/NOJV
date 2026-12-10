@@ -24,7 +24,7 @@ export async function getAssignmentAccess(actor: CourseAuthorityActor, assignmen
   const membership = course.memberships.find((m) => m.userId === actor.userId) ?? null;
   const isManager = isCourseManager(actor.platformRole, membership);
   if (!isManager && membership?.status !== "active") {
-    throw new NotFoundError("Assignment not found.");
+    throw new ForbiddenError("You are not a member of this course.");
   }
   if (!isManager) {
     if (assignment.status !== "published") throw new NotFoundError("Assignment not found.");
