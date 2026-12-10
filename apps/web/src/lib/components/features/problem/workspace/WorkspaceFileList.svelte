@@ -22,7 +22,7 @@
   class="flex h-full min-h-[240px] flex-col gap-1 rounded-md border border-border-subtle bg-[color:var(--color-panel)] p-2"
 >
   <div class="mb-1 flex items-center justify-between px-2 pt-1">
-    <span class="text-caption font-semibold uppercase tracking-wide text-muted-foreground">
+    <span class="eyebrow text-muted-foreground">
       {m.admin_files()}
     </span>
     <Tooltip content={m.admin_addFile()} onclick={onadd}>

@@ -420,7 +420,7 @@
                 <GripVertical class="size-4" aria-hidden="true" />
               </span>
               <span
-                class="w-6 shrink-0 text-center font-mono text-sm font-semibold text-muted-foreground"
+                class="w-6 shrink-0 text-center font-mono text-body-sm font-semibold text-muted-foreground"
               >
                 {problemLetter(i + 1)}
               </span>
@@ -467,7 +467,7 @@
           {/if}
         {/each}
         {#if typeof $errors.problems === "string" || Array.isArray($errors.problems)}
-          <p class="mt-1 text-xs text-destructive">{m.contestCreate_problemsInvalid()}</p>
+          <p class="mt-1 text-caption text-destructive">{m.contestCreate_problemsInvalid()}</p>
         {/if}
       </div>
 

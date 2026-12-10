@@ -225,13 +225,13 @@
   }
 
   const settingLinkClass =
-    "group flex items-center justify-between gap-3 rounded-md border border-border px-4 py-3 text-body-sm font-medium transition-colors duration-fast ease-out-soft hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30";
+    "group flex items-center justify-between gap-3 rounded-md border border-border px-4 py-3 text-body-sm font-medium transition-colors duration-fast ease-out-soft hover:bg-accent focus-ring";
   const settingChevronClass =
     "h-4 w-4 text-muted-foreground transition-transform duration-fast ease-out-soft group-hover:translate-x-0.5";
   const methodRowClass =
     "flex items-center justify-between gap-3 px-4 py-3 text-body-sm font-medium";
   const methodBtnClass =
-    "shrink-0 rounded-md border border-border px-3 py-1.5 text-caption font-medium transition-colors duration-fast ease-out-soft hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30";
+    "shrink-0 rounded-md border border-border px-3 py-1.5 text-caption font-medium transition-colors duration-fast ease-out-soft hover:bg-accent focus-ring";
 </script>
 
 <PageContainer width="form">
@@ -253,9 +253,7 @@
         <div class="overflow-hidden rounded-md border border-border">
           <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div class="flex min-w-0 flex-col gap-1">
-              <span
-                class="flex items-center gap-2 text-caption uppercase tracking-wide text-muted-foreground"
-              >
+              <span class="flex items-center gap-2 eyebrow text-muted-foreground">
                 <Mail aria-hidden="true" class="h-3.5 w-3.5" />
                 {m.account_securityEmail_label()}
               </span>

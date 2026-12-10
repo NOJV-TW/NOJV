@@ -180,7 +180,7 @@
           <div class="mt-3">
             <p class="text-caption text-muted-foreground">{caseInputLabel}</p>
             <textarea
-              class="mt-1 w-full rounded-md bg-muted px-3 py-2 font-mono text-body-sm text-foreground outline-none transition-[box-shadow] duration-fast ease-out-soft focus:ring-1 focus:ring-border"
+              class="mt-1 w-full rounded-md bg-muted px-3 py-2 font-mono text-body-sm text-foreground outline-none transition-[box-shadow] duration-fast ease-out-soft focus-ring"
               oninput={(e) => {
                 const val = (e.target as HTMLTextAreaElement).value;
                 runCases = runCases.map((tc, i) =>
@@ -221,7 +221,7 @@
               <textarea
                 aria-label={m.editor_expectLabel()}
                 disabled={runCases[selectedCase]?.expectedOutput === undefined}
-                class="mt-1 w-full rounded-md bg-muted px-3 py-2 font-mono text-body-sm text-foreground outline-none transition-[box-shadow] duration-fast ease-out-soft focus:ring-1 focus:ring-border"
+                class="mt-1 w-full rounded-md bg-muted px-3 py-2 font-mono text-body-sm text-foreground outline-none transition-[box-shadow] duration-fast ease-out-soft focus-ring"
                 oninput={(e) => {
                   const val = (e.target as HTMLTextAreaElement).value;
                   runCases = runCases.map((tc, i) =>

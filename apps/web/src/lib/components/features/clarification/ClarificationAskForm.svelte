@@ -50,7 +50,7 @@
       <select
         bind:value={selectedProblemId}
         disabled={busy}
-        class="w-full rounded-md border border-input bg-background px-3 py-2 text-body focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        class="w-full rounded-md border border-input bg-background px-3 py-2 text-body focus-ring focus-visible:border-ring"
       >
         <option value="">{m.clarification_ask_problemGeneral()}</option>
         {#each problems as p (p.id)}
@@ -68,7 +68,7 @@
       bind:value={questionText}
       rows={4}
       maxlength={QUESTION_MAX}
-      class="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-body focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      class="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-body focus-ring focus-visible:border-ring"
       disabled={busy}></textarea>
     <div class="flex items-center justify-between text-caption">
       <span class="text-muted-foreground tabular-nums">

@@ -63,7 +63,7 @@
     </Dialog.Header>
 
     <div class="mt-2 rounded-lg bg-muted p-2">
-      <div class="mb-2 font-mono text-micro uppercase tracking-wider text-muted-foreground">
+      <div class="mb-2 eyebrow text-muted-foreground">
         {m.examStartModal_checklistHeading()}
       </div>
       <ul class="space-y-1.5 text-body-sm">

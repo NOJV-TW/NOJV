@@ -24,7 +24,7 @@
   </h3>
   <div class="space-y-4">
     <div>
-      <label class="text-sm font-medium" for="settings-title">
+      <label class="text-body-sm font-medium" for="settings-title">
         {m.examDetail_settingsTitleLabel()}
       </label>
       <input
@@ -36,12 +36,12 @@
         aria-invalid={$errors.title ? "true" : undefined}
       />
       {#if $errors.title}
-        <p class="mt-1 text-xs text-destructive">{$errors.title}</p>
+        <p class="mt-1 text-caption text-destructive">{$errors.title}</p>
       {/if}
     </div>
 
     <div>
-      <label class="text-sm font-medium" for="settings-summary">
+      <label class="text-body-sm font-medium" for="settings-summary">
         {m.examDetail_settingsSummaryLabel()}
       </label>
       <textarea

@@ -56,7 +56,7 @@
   }
 
   const inputClass =
-    "w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-body-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30";
+    "w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-body-sm focus-ring focus-visible:border-ring";
 
   const courseId = $derived(data.form.data.courseId ?? "");
 

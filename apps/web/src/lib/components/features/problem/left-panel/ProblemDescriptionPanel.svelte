@@ -40,9 +40,7 @@
         dailyAttempts.max == null ? null : Math.max(0, dailyAttempts.max - dailyAttempts.used)}
       <div class="ml-auto flex shrink-0 flex-col items-end gap-1">
         <div class="flex items-center gap-2">
-          <span
-            class="text-caption font-semibold uppercase tracking-wide text-muted-foreground"
-          >
+          <span class="eyebrow text-muted-foreground">
             {m.problemDetail_dailyAttemptsTitle()}
           </span>
           <span

@@ -84,7 +84,7 @@
     </span>
   </span>
   <div class="flex items-center gap-2">
-    <span class="text-caption font-semibold uppercase tracking-wide text-muted-foreground">
+    <span class="eyebrow text-muted-foreground">
       {m.problemDetail_problemTypeTitle()}
     </span>
     <span class="rounded-full px-2.5 py-0.5 text-caption font-medium {problemColor}">
@@ -94,7 +94,7 @@
   </div>
   {#if showJudgeMethod}
     <div class="flex items-center gap-2">
-      <span class="text-caption font-semibold uppercase tracking-wide text-muted-foreground">
+      <span class="eyebrow text-muted-foreground">
         {m.problemDetail_judgeMethodTitle()}
       </span>
       <span class="rounded-full px-2.5 py-0.5 text-caption font-medium {judgeColor}">

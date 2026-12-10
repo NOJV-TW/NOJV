@@ -46,9 +46,7 @@
 
   <div class="glass rounded-xl shadow-rest p-5 flex flex-wrap items-center gap-6">
     <div class="flex-1 min-w-0">
-      <div
-        class="flex items-center gap-2 text-micro font-mono uppercase tracking-[0.2em] text-muted-foreground"
-      >
+      <div class="flex items-center gap-2 eyebrow text-muted-foreground">
         <Dumbbell aria-hidden="true" class="size-3.5" />
         <span>{m.contestUpsolve_eyebrow()}</span>
       </div>
@@ -62,7 +60,7 @@
 
     <div class="grid grid-cols-3 gap-5 text-center">
       <div>
-        <div class="font-mono text-micro uppercase tracking-wider text-muted-foreground">
+        <div class="eyebrow text-muted-foreground">
           {m.contestUpsolve_statusSolved()}
         </div>
         <div class="mt-1 text-title font-semibold tabular-nums" style="color: var(--success);">
@@ -70,7 +68,7 @@
         </div>
       </div>
       <div>
-        <div class="font-mono text-micro uppercase tracking-wider text-muted-foreground">
+        <div class="eyebrow text-muted-foreground">
           {m.contestUpsolve_statusAttempted()}
         </div>
         <div class="mt-1 text-title font-semibold tabular-nums" style="color: var(--warning);">
@@ -78,7 +76,7 @@
         </div>
       </div>
       <div>
-        <div class="font-mono text-micro uppercase tracking-wider text-muted-foreground">
+        <div class="eyebrow text-muted-foreground">
           {m.contestUpsolve_statusUntouched()}
         </div>
         <div class="mt-1 text-title font-semibold tabular-nums text-muted-foreground">
@@ -89,10 +87,7 @@
   </div>
 
   <GlassPanel class="overflow-hidden">
-    <div
-      class="flex items-center justify-between px-6 py-4 border-b"
-      style="border-color: var(--border-subtle);"
-    >
+    <div class="flex items-center justify-between px-6 py-4 border-b border-border-subtle">
       <h2 class="text-title font-semibold">{m.contestUpsolve_listHeading()}</h2>
       <div class="text-caption text-muted-foreground">
         {m.contestUpsolve_listMeta({ count: view.problems.length })}
@@ -106,7 +101,7 @@
         description={m.contestUpsolve_emptyDescription()}
       />
     {:else}
-      <div class="divide-y" style="border-color: var(--border-subtle);">
+      <div class="divide-y divide-border-subtle">
         {#each view.problems as p (p.problemId)}
           <a
             href="/problems/{p.problemId}"
@@ -117,23 +112,17 @@
             </div>
             <div class="min-w-0">
               <div class="font-medium truncate">{p.title}</div>
-              <div
-                class="mt-1 text-micro font-mono uppercase tracking-wider text-muted-foreground tabular-nums"
-              >
+              <div class="mt-1 eyebrow text-muted-foreground tabular-nums">
                 {m.contestUpsolve_pointsLabel({ count: p.points })}
               </div>
             </div>
             <div class="hidden sm:flex justify-start">
-              <span
-                class="text-micro font-mono uppercase tracking-wider px-2.5 py-1 rounded-sm"
-                style={statusStyle(p.status)}
-              >
+              <span class="text-micro px-2.5 py-1 rounded-sm" style={statusStyle(p.status)}>
                 {statusLabel(p.status)}
               </span>
             </div>
             <span
-              class="text-caption font-medium px-3 py-1.5 rounded-md border text-muted-foreground"
-              style="border-color: var(--border-subtle);"
+              class="text-caption font-medium px-3 py-1.5 rounded-md border text-muted-foreground border-border-subtle"
             >
               {m.contestUpsolve_practiceCta()}
             </span>

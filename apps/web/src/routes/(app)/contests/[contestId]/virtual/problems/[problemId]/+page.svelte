@@ -29,7 +29,7 @@
       &larr; {data.virtual.contestTitle}
     </a>
     <span
-      class="rounded-sm px-2 py-0.5 text-micro font-mono uppercase tracking-wider"
+      class="rounded-sm px-2 py-0.5 text-micro"
       style="background: color-mix(in oklab, var(--primary) 16%, transparent); color: var(--primary);"
     >
       {m.virtualContest_badge()}

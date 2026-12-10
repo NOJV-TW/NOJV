@@ -36,7 +36,7 @@
   );
 
   const leadDaysClass =
-    "w-16 rounded-md border border-border bg-background px-2 py-1 text-body-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50";
+    "w-16 rounded-md border border-border bg-background px-2 py-1 text-body-sm focus-ring focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50";
 </script>
 
 <Dialog.Root bind:open>
@@ -53,7 +53,7 @@
       class="flex flex-col gap-6"
     >
       <section class="flex flex-col gap-3">
-        <h3 class="text-caption uppercase tracking-wide text-muted-foreground">
+        <h3 class="eyebrow text-muted-foreground">
           {m.account_notifications_groupAssignments()}
         </h3>
         <div class="flex items-center justify-between gap-4">
@@ -94,7 +94,7 @@
       </section>
 
       <section class="flex flex-col gap-3">
-        <h3 class="text-caption uppercase tracking-wide text-muted-foreground">
+        <h3 class="eyebrow text-muted-foreground">
           {m.account_notifications_groupExams()}
         </h3>
         <div class="flex flex-col gap-2">
@@ -125,7 +125,7 @@
       </section>
 
       <section class="flex flex-col gap-3">
-        <h3 class="text-caption uppercase tracking-wide text-muted-foreground">
+        <h3 class="eyebrow text-muted-foreground">
           {m.account_notifications_groupContests()}
         </h3>
         <div class="flex flex-col gap-2">
@@ -156,7 +156,7 @@
       </section>
 
       <section class="flex flex-col gap-3">
-        <h3 class="text-caption uppercase tracking-wide text-muted-foreground">
+        <h3 class="eyebrow text-muted-foreground">
           {m.account_notifications_groupAnnouncements()}
         </h3>
         <div class="flex items-center justify-between gap-4">
@@ -182,7 +182,7 @@
       </section>
 
       <section class="flex flex-col gap-3">
-        <h3 class="text-caption uppercase tracking-wide text-muted-foreground">
+        <h3 class="eyebrow text-muted-foreground">
           {m.account_notifications_groupOther()}
         </h3>
         <div class="flex items-center justify-between gap-4">
@@ -220,7 +220,7 @@
       <Dialog.Footer>
         <button
           type="button"
-          class="inline-flex items-center justify-center rounded-full border border-border px-5 py-2.5 text-sm font-medium transition hover:bg-muted"
+          class="inline-flex items-center justify-center rounded-full border border-border px-5 py-2.5 text-body-sm font-medium transition hover:bg-muted"
           onclick={() => (open = false)}
           disabled={$submitting}
         >
@@ -228,7 +228,7 @@
         </button>
         <button
           type="submit"
-          class="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70"
+          class="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-body-sm font-semibold text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70"
           disabled={$submitting}
         >
           {$submitting ? m.common_saving() : m.common_save()}

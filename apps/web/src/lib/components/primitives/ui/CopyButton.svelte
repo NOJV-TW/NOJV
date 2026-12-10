@@ -36,7 +36,7 @@
       {...props}
       type="button"
       class={cn(
-        "inline-flex size-7 items-center justify-center rounded bg-transparent p-1 focus-visible:outline-2 focus-visible:outline-ring text-muted-foreground transition-colors duration-fast ease-out-soft hover:bg-transparent hover:text-foreground",
+        "inline-flex size-7 items-center justify-center rounded bg-transparent p-1 focus-ring text-muted-foreground transition-colors duration-fast ease-out-soft hover:bg-transparent hover:text-foreground",
         className,
       )}
       aria-label={copied ? m.common_copied() : (label ?? m.common_copy())}

@@ -468,7 +468,7 @@
           />
         {/if}
         <div class="flex flex-col gap-1">
-          <span class="text-caption uppercase tracking-wide text-muted-foreground">
+          <span class="eyebrow text-muted-foreground">
             {m.account_2fa_manualKey()}
           </span>
           <code class="break-all rounded bg-muted px-2 py-1 text-body-sm">{manualKey}</code>

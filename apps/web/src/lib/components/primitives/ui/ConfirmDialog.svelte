@@ -36,7 +36,7 @@
     <Dialog.Header>
       <Dialog.Title>{title}</Dialog.Title>
     </Dialog.Header>
-    <p class="text-sm text-muted-foreground">{message}</p>
+    <p class="text-body-sm text-muted-foreground">{message}</p>
     <Dialog.Footer>
       <Dialog.Close class={buttonVariants({ variant: "outline" })}>
         {cancelText}

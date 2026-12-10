@@ -138,10 +138,7 @@
 
 <GlassPanel class="p-6">
   <div class="mb-3 flex flex-wrap items-end justify-between gap-3">
-    <h3
-      id="scoreboard-chart-heading"
-      class="font-mono text-micro uppercase tracking-wider text-muted-foreground"
-    >
+    <h3 id="scoreboard-chart-heading" class="eyebrow text-muted-foreground">
       {m.contestScoreboard_chartHeading({ username: selectedChartSeries?.username ?? "—" })}
     </h3>
     <div class="flex items-center gap-2 text-caption text-muted-foreground">
@@ -186,7 +183,7 @@
           x="34"
           y={tick.position + 4}
           text-anchor="end"
-          class="fill-muted-foreground font-mono text-[10px]"
+          class="fill-muted-foreground font-mono text-micro"
         >
           {tick.label}
         </text>
@@ -204,7 +201,7 @@
           x={tick.position}
           y="280"
           text-anchor="middle"
-          class="fill-muted-foreground font-mono text-[10px]"
+          class="fill-muted-foreground font-mono text-micro"
         >
           {tick.label}
         </text>

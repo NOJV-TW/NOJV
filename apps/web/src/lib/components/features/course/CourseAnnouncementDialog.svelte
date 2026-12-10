@@ -96,7 +96,7 @@
           id="ann-content"
           name="content"
           required
-          class="flex min-h-32 w-full min-w-0 rounded-sm border border-input bg-background px-3 py-2 text-body shadow-rest outline-none transition-[border-color,box-shadow] duration-fast ease-out-soft placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          class="flex min-h-32 w-full min-w-0 rounded-sm border border-input bg-background px-3 py-2 text-body shadow-rest outline-none transition-[border-color,box-shadow] duration-fast ease-out-soft placeholder:text-muted-foreground focus-ring focus-visible:border-ring"
           placeholder={m.admin_announcementsFieldContent()}
           bind:value={content}
         />
@@ -122,7 +122,7 @@
       <Dialog.Footer>
         <button
           type="button"
-          class="inline-flex items-center justify-center rounded-full border border-border px-5 py-2.5 text-sm font-medium transition hover:bg-muted"
+          class="inline-flex items-center justify-center rounded-full border border-border px-5 py-2.5 text-body-sm font-medium transition hover:bg-muted"
           onclick={() => {
             open = false;
           }}
@@ -132,7 +132,7 @@
         </button>
         <button
           type="submit"
-          class="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70"
+          class="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-body-sm font-semibold text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70"
           disabled={submitting}
         >
           {submitting

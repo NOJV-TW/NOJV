@@ -13,7 +13,7 @@
 <div class="overflow-hidden rounded-lg border border-border">
   <div class="flex items-center justify-between bg-muted/60 px-4 py-2">
     {#if language}
-      <span class="text-xs font-medium text-muted-foreground">{language}</span>
+      <span class="text-caption font-medium text-muted-foreground">{language}</span>
     {:else}
       <span></span>
     {/if}

@@ -89,7 +89,7 @@
           {/if}
         </div>
         <div class={cn(next && "flex flex-col pb-5")}>
-          <div class="font-mono text-micro uppercase tracking-wider text-muted-foreground">
+          <div class="eyebrow text-muted-foreground">
             {point.label}
           </div>
           <div class="mt-0.5 font-mono text-body-sm tabular-nums text-foreground">

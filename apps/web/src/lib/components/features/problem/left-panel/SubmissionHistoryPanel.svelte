@@ -277,7 +277,7 @@
         </div>
         {#if entry.id}
           <div class="mt-3">
-            <p class="text-caption uppercase tracking-wide text-muted-foreground">
+            <p class="eyebrow text-muted-foreground">
               {m.submission_id()}
             </p>
             <SubmissionId id={entry.id} />
@@ -343,7 +343,7 @@
 
         {#if entry.id}
           <div class="mt-3">
-            <p class="text-caption uppercase tracking-wide text-muted-foreground">
+            <p class="eyebrow text-muted-foreground">
               {m.submission_id()}
             </p>
             <SubmissionId id={entry.id} />

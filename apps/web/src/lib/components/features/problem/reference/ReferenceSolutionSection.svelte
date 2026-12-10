@@ -375,9 +375,7 @@
   {:else if visibleFiles.length > 0}
     <div class="grid min-h-[440px] gap-3 md:grid-cols-[220px_minmax(0,1fr)]">
       <div class="rounded-lg border border-border-subtle p-2">
-        <p
-          class="px-2 py-1 text-caption font-semibold uppercase tracking-wide text-muted-foreground"
-        >
+        <p class="px-2 py-1 eyebrow text-muted-foreground">
           {m.admin_files()}
         </p>
         <div class="space-y-1">

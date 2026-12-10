@@ -303,7 +303,7 @@
           <table class="w-full text-body-sm">
             <thead>
               <tr
-                class="border-b border-border-subtle bg-muted/40 text-left text-caption uppercase tracking-wider text-muted-foreground"
+                class="border-b border-border-subtle bg-muted/40 text-left eyebrow text-muted-foreground"
               >
                 <th class="px-3 py-2 font-medium">{m.admin_overviewTime()}</th>
                 <th class="px-3 py-2 font-medium">{m.admin_overviewProblem()}</th>

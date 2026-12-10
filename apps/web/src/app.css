@@ -576,6 +576,10 @@
     font-weight: 500;
     letter-spacing: 0.025em;
   }
+
+  .eyebrow-mono {
+    @apply font-mono text-micro uppercase tracking-[0.08em];
+  }
 }
 
 :is(.dark) body {

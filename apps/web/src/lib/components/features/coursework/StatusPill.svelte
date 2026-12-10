@@ -114,7 +114,7 @@
 
 <span
   class={cn(
-    "inline-flex min-w-20 items-center justify-center gap-1.5 rounded-full border px-2.5 py-1 text-micro font-mono uppercase tracking-wider",
+    "inline-flex min-w-20 items-center justify-center gap-1.5 rounded-full border px-2.5 py-1 text-micro",
     def.cls,
     className,
   )}

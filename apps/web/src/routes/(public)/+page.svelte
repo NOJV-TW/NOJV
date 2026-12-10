@@ -132,7 +132,7 @@
       class="flex items-center justify-center text-center animate-[fade-up_700ms_var(--ease-out-soft)_200ms_both] lg:h-[clamp(28rem,60svh,36rem)]"
     >
       <div>
-        <p class="text-caption font-semibold uppercase tracking-[0.24em] text-muted-foreground">
+        <p class="eyebrow text-muted-foreground">
           {m.hero_eyebrow()}
         </p>
         <h1
@@ -173,7 +173,7 @@
           {#each assessmentGroups as group (group.key)}
             <section class="space-y-3" data-assessment-group={group.key}>
               <h3
-                class="sticky top-0 z-10 bg-[color:var(--color-panel)] py-2 text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground backdrop-blur-sm"
+                class="sticky top-0 z-10 bg-[color:var(--color-panel)] py-2 eyebrow text-muted-foreground backdrop-blur-sm"
               >
                 {group.key === "active"
                   ? m.home_activeAssessments()
@@ -188,9 +188,7 @@
                   <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0 flex-1">
                       {#if assessment.courseTitle}
-                        <p
-                          class="text-caption font-semibold uppercase tracking-[0.24em] text-muted-foreground"
-                        >
+                        <p class="eyebrow text-muted-foreground">
                           {assessment.courseTitle}
                         </p>
                       {/if}

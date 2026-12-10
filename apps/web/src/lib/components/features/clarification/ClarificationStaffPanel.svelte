@@ -63,7 +63,7 @@
 </script>
 
 <div class="space-y-3">
-  <div class="text-caption font-medium uppercase tracking-wide text-muted-foreground">
+  <div class="eyebrow text-muted-foreground">
     {m.clarification_staff_cannedLabel()}
   </div>
   <div class="flex flex-wrap gap-2">
@@ -113,7 +113,7 @@
       bind:value={answerText}
       rows={3}
       maxlength={ANSWER_MAX}
-      class="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-body focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      class="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-body focus-ring focus-visible:border-ring"
       disabled={busy}></textarea>
     <div class="text-caption text-muted-foreground tabular-nums">
       {charCount} / {ANSWER_MAX}

@@ -244,9 +244,7 @@
       {:else if activeSubTab === "settings"}
         {#if contest.inviteCode}
           <div class="mb-5 rounded-lg border border-border-subtle p-4">
-            <div
-              class="mb-2 font-mono text-micro uppercase tracking-wider text-muted-foreground"
-            >
+            <div class="mb-2 eyebrow text-muted-foreground">
               {m.contestDetail_inviteCode()}
             </div>
             <div class="select-all font-mono text-body">{contest.inviteCode}</div>
@@ -315,7 +313,7 @@
         {#if (isLive || isPast) && data.topEntries.length > 0}
           <GlassPanel class="p-5">
             <div class="flex items-center justify-between mb-3">
-              <div class="font-mono text-micro uppercase tracking-wider text-muted-foreground">
+              <div class="eyebrow text-muted-foreground">
                 {m.contestDetail_topRankingsHeading()}
               </div>
               <a
@@ -360,7 +358,7 @@
 
     {#if data.clarification.canView}
       <GlassPanel class="p-6">
-        <div class="font-mono text-micro uppercase tracking-wider text-muted-foreground mb-3">
+        <div class="eyebrow text-muted-foreground mb-3">
           {m.contestDetail_subTabClarifications()}
         </div>
         <ClarificationTab

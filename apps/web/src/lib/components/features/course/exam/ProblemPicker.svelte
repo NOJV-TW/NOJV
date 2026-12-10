@@ -104,9 +104,7 @@
 
 {#if showSelected && selectedDetails.length > 0}
   <div class="mt-4">
-    <div
-      class="flex items-center justify-between px-1 pb-2 text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground"
-    >
+    <div class="flex items-center justify-between px-1 pb-2 eyebrow text-muted-foreground">
       <span>{m.examCreate_selectedProblemsCount({ count: selectedDetails.length })}</span>
     </div>
     <div class="space-y-2">
@@ -141,11 +139,7 @@
               {problem.displayId == null ? m.common_problemDraft() : `#${problem.displayId}`}
             </div>
           </div>
-          <span
-            class="text-micro font-semibold uppercase tracking-[0.08em] {difficultyTextClass(
-              problem.difficulty,
-            )}"
-          >
+          <span class="text-micro font-semibold {difficultyTextClass(problem.difficulty)}">
             {problem.difficulty}
           </span>
           <Tooltip
@@ -170,7 +164,7 @@
 {/if}
 
 {#if errorText}
-  <p id={errorId} role="alert" class="mt-2 text-xs text-destructive">{errorText}</p>
+  <p id={errorId} role="alert" class="mt-2 text-caption text-destructive">{errorText}</p>
 {/if}
 
 <ProblemSelectDialog

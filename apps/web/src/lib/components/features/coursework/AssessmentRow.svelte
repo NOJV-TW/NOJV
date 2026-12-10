@@ -139,7 +139,7 @@
           <div
             class="flex min-w-[3rem] flex-col items-center justify-center rounded-md border border-border bg-[color:var(--color-panel)]/60 px-2 py-1 text-center leading-none"
           >
-            <span class="text-micro font-semibold uppercase tracking-[0.08em] text-primary">
+            <span class="eyebrow font-semibold text-primary">
               {startDate.month}
             </span>
             <span class="mt-0.5 text-title-sm font-semibold tabular-nums">{startDate.day}</span>
@@ -163,7 +163,7 @@
           <div
             class="flex min-w-[3rem] flex-col items-center justify-center rounded-md border border-border bg-[color:var(--color-panel)]/60 px-2 py-1 text-center leading-none"
           >
-            <span class="text-micro font-semibold uppercase tracking-[0.08em] text-primary">
+            <span class="eyebrow font-semibold text-primary">
               {endDate.month}
             </span>
             <span class="mt-0.5 text-title-sm font-semibold tabular-nums">{endDate.day}</span>
@@ -178,9 +178,7 @@
 
   <div class="min-w-0 flex-1 basis-[14rem]">
     <div class="truncate font-medium">{title}</div>
-    <div
-      class="mt-0.5 truncate text-caption font-mono uppercase tracking-wider text-muted-foreground"
-    >
+    <div class="mt-0.5 truncate eyebrow text-muted-foreground">
       {typeLabel}{context ? ` · ${context}` : ""}
     </div>
   </div>

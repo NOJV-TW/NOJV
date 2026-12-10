@@ -121,7 +121,7 @@
       {#if value.trim()}
         <MarkdownRenderer content={value} />
       {:else}
-        <p class="text-sm text-muted-foreground italic">{m.imageUpload_preview()}…</p>
+        <p class="text-body-sm text-muted-foreground italic">{m.imageUpload_preview()}…</p>
       {/if}
     </div>
   {/if}
@@ -146,7 +146,7 @@
         disabled={isUploading}
         aria-label={isPreviewing ? m.imageUpload_write() : m.imageUpload_preview()}
         aria-pressed={isPreviewing}
-        class="absolute top-2.5 right-3 inline-flex items-center justify-center rounded-full p-1.5 text-muted-foreground opacity-40 transition-[opacity,color,background-color] duration-fast ease-out-soft hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary group-focus-within/imgzone:opacity-100 group-hover/imgzone:opacity-100"
+        class="absolute top-2.5 right-3 inline-flex items-center justify-center rounded-full p-1.5 text-muted-foreground opacity-40 transition-[opacity,color,background-color] duration-fast ease-out-soft hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-ring group-focus-within/imgzone:opacity-100 group-hover/imgzone:opacity-100"
       >
         {#if isPreviewing}
           <Pencil class="h-4 w-4" aria-hidden="true" />
@@ -166,7 +166,7 @@
           disabled={isUploading}
           aria-label={m.imageUpload_fromUrl()}
           aria-expanded={showUrlImport}
-          class="absolute bottom-2.5 right-11 inline-flex items-center justify-center rounded-full p-1.5 text-muted-foreground opacity-40 transition-[opacity,color,background-color] duration-fast ease-out-soft hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary group-focus-within/imgzone:opacity-100 group-hover/imgzone:opacity-100"
+          class="absolute bottom-2.5 right-11 inline-flex items-center justify-center rounded-full p-1.5 text-muted-foreground opacity-40 transition-[opacity,color,background-color] duration-fast ease-out-soft hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-ring group-focus-within/imgzone:opacity-100 group-hover/imgzone:opacity-100"
         >
           <Link class="h-4 w-4" aria-hidden="true" />
         </button>
@@ -179,7 +179,7 @@
           type="button"
           disabled={isUploading}
           aria-label={m.imageUpload_button()}
-          class="absolute bottom-2.5 right-3 inline-flex items-center justify-center rounded-full p-1.5 text-muted-foreground opacity-40 transition-[opacity,color,background-color] duration-fast ease-out-soft hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary group-focus-within/imgzone:opacity-100 group-hover/imgzone:opacity-100"
+          class="absolute bottom-2.5 right-3 inline-flex items-center justify-center rounded-full p-1.5 text-muted-foreground opacity-40 transition-[opacity,color,background-color] duration-fast ease-out-soft hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-ring group-focus-within/imgzone:opacity-100 group-hover/imgzone:opacity-100"
         >
           <ImagePlus class="h-4 w-4" aria-hidden="true" />
         </button>
@@ -191,7 +191,7 @@
     <div
       class="absolute inset-0 flex items-center justify-center rounded-md bg-background/60 pointer-events-none"
     >
-      <span class="text-sm text-muted-foreground">{m.common_uploading()}</span>
+      <span class="text-body-sm text-muted-foreground">{m.common_uploading()}</span>
     </div>
   {/if}
 
@@ -203,7 +203,7 @@
     <div
       class="absolute inset-0 flex items-center justify-center rounded-md border-2 border-dashed border-primary bg-primary/5 pointer-events-none"
     >
-      <span class="text-sm text-primary">{m.common_dropToUpload()}</span>
+      <span class="text-body-sm text-primary">{m.common_dropToUpload()}</span>
     </div>
   {/if}
 </div>

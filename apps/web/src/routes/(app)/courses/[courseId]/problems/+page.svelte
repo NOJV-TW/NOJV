@@ -115,7 +115,7 @@
       bind:value={search}
       aria-label={m.course_problemLibrarySearch()}
       placeholder={m.course_problemLibrarySearch()}
-      class="min-w-0 flex-1 rounded-sm bg-transparent text-body-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      class="min-w-0 flex-1 rounded-sm bg-transparent text-body-sm placeholder:text-muted-foreground focus-ring"
     />
     <span class="text-caption tabular-nums text-muted-foreground">
       {problems.length} / {library.problems.length}

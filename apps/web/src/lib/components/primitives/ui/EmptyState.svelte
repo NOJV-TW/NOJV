@@ -44,12 +44,12 @@
     <div class="flex h-16 w-16 items-center justify-center rounded-lg bg-primary/10">
       <Icon class="h-8 w-8 text-primary" />
     </div>
-    <h3 class="text-[length:var(--text-title-lg)] leading-tight mt-5 [text-wrap:balance]">
+    <h3 class="text-title-lg leading-tight mt-5 [text-wrap:balance]">
       {title}
     </h3>
     {#if description}
       <p
-        class="mt-2 max-w-lg whitespace-pre-line text-[length:var(--text-body)] text-muted-foreground [text-wrap:pretty]"
+        class="mt-2 max-w-lg whitespace-pre-line text-body text-muted-foreground [text-wrap:pretty]"
       >
         {description}
       </p>
@@ -65,7 +65,7 @@
     {/if}
     {#if tips && tips.length > 0}
       <ul
-        class="mt-6 flex flex-col gap-2 text-left text-[length:var(--text-body-sm)] text-muted-foreground max-w-md"
+        class="mt-6 flex flex-col gap-2 text-left text-body-sm text-muted-foreground max-w-md"
       >
         {#each tips as tip (tip)}
           <li class="flex items-start gap-2">
@@ -81,12 +81,12 @@
     <div class="flex h-14 w-14 items-center justify-center rounded-lg bg-muted/60">
       <Icon class="h-7 w-7 text-muted-foreground/70" />
     </div>
-    <h3 class="text-[length:var(--text-title)] leading-tight mt-4 [text-wrap:balance]">
+    <h3 class="text-title leading-tight mt-4 [text-wrap:balance]">
       {title}
     </h3>
     {#if description}
       <p
-        class="mt-1 max-w-sm whitespace-pre-line text-[length:var(--text-body-sm)] text-muted-foreground [text-wrap:pretty]"
+        class="mt-1 max-w-sm whitespace-pre-line text-body-sm text-muted-foreground [text-wrap:pretty]"
       >
         {description}
       </p>

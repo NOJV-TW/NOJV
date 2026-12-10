@@ -247,7 +247,7 @@
           </p>
           <input
             type="text"
-            class="w-full rounded-md border border-border bg-background px-3 py-2 font-mono text-body-sm outline-none transition-[border-color,box-shadow] duration-fast ease-out-soft focus:border-primary"
+            class="w-full rounded-md border border-border bg-background px-3 py-2 font-mono text-body-sm outline-none transition-[border-color,box-shadow] duration-fast ease-out-soft focus-ring focus-visible:border-ring"
             placeholder="CONVERT"
             bind:value={convertConfirmText}
             disabled={converting}

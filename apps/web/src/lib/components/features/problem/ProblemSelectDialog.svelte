@@ -190,9 +190,7 @@
       {:else}
         {#each filteredSections as section (section.key)}
           <section class="mb-4 last:mb-0">
-            <h3
-              class="px-3 pb-2 pt-1 text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground"
-            >
+            <h3 class="px-3 pb-2 pt-1 eyebrow text-muted-foreground">
               {section.label}
             </h3>
             <div class="space-y-1">
@@ -203,7 +201,7 @@
                   role="checkbox"
                   aria-checked={checked}
                   class={cn(
-                    "flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                    "flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-3 text-left transition-colors focus-ring",
                     checked ? "bg-primary/8" : "hover:bg-muted",
                   )}
                   onclick={() => toggleProblem(problem.id)}
@@ -214,7 +212,7 @@
                       checked
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border-strong bg-background",
-                      "peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2",
+                      "peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background",
                     )}
                     aria-hidden="true"
                   >

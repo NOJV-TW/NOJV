@@ -155,7 +155,7 @@
         </h3>
         <div class="space-y-4">
           <div>
-            <div class="text-sm font-medium">
+            <div class="text-body-sm font-medium">
               {m.assignmentDetail_settingsLanguagesLabel()}
             </div>
             <div class="mt-2 flex flex-wrap gap-2">
@@ -176,7 +176,7 @@
           </div>
 
           <div>
-            <label class="text-sm font-medium" for="settings-maxAttempts">
+            <label class="text-body-sm font-medium" for="settings-maxAttempts">
               {m.assignmentDetail_settingsMaxAttemptsLabel()}
             </label>
             <input
@@ -189,12 +189,12 @@
               bind:value={$form.maxAttemptsPerDay}
             />
             {#if $errors.maxAttemptsPerDay}
-              <p class="mt-1 text-xs text-destructive">{$errors.maxAttemptsPerDay}</p>
+              <p class="mt-1 text-caption text-destructive">{$errors.maxAttemptsPerDay}</p>
             {/if}
           </div>
 
           <div>
-            <label class="text-sm font-medium" for="settings-resetTime">
+            <label class="text-body-sm font-medium" for="settings-resetTime">
               {m.assignmentDetail_settingsResetTimeLabel()}
             </label>
             <input
@@ -205,7 +205,7 @@
               oninput={(e) =>
                 ($form.attemptResetMinuteOfDay = hhmmToMinutes(e.currentTarget.value))}
             />
-            <p class="mt-1 text-xs text-muted-foreground">
+            <p class="mt-1 text-caption text-muted-foreground">
               {m.assignmentDetail_settingsResetTimeDesc()}
             </p>
           </div>

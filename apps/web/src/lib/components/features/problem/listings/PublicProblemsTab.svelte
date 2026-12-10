@@ -196,7 +196,7 @@
 
       {#if allProblems.length > 0}
         <div
-          class="hidden border border-transparent px-4 text-caption font-medium uppercase tracking-wide text-muted-foreground sm:col-span-full sm:grid sm:grid-cols-subgrid sm:items-center"
+          class="hidden border border-transparent px-4 eyebrow text-muted-foreground sm:col-span-full sm:grid sm:grid-cols-subgrid sm:items-center"
         >
           <span>{m.problems_columnProblem()}</span>
           <span class="min-w-24 text-center">{m.problemDetail_problemTypeTitle()}</span>

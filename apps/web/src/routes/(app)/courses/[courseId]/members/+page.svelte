@@ -109,7 +109,7 @@
 
   <div class="overflow-x-auto">
     <table class="w-full text-body-sm" aria-label={m.members_title()}>
-      <thead class="font-mono text-micro uppercase tracking-wider text-muted-foreground">
+      <thead class="eyebrow text-muted-foreground">
         <tr>
           <th scope="col" class="px-4 py-3 text-left align-middle font-medium">
             <TableTextColumnFilter

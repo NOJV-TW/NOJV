@@ -101,7 +101,7 @@
           ? m.latePenalty_flatDeductLabel()
           : m.latePenalty_dailyPerDayLabel()}
       />
-      <span class="mt-2 text-sm text-muted-foreground" aria-hidden="true">%</span>
+      <span class="mt-2 text-body-sm text-muted-foreground" aria-hidden="true">%</span>
     </div>
   {/if}
 </div>

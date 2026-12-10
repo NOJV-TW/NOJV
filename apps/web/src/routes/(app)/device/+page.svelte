@@ -78,7 +78,7 @@
                 required
                 autocomplete="off"
                 placeholder="ABCD-EFGH"
-                class="rounded-md border border-border bg-background px-3 py-2 font-mono text-body uppercase tracking-widest focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+                class="rounded-md border border-border bg-background px-3 py-2 font-mono text-body uppercase tracking-widest focus-ring focus-visible:border-ring"
               />
             </label>
             <Button type="submit">{m.device_continue()}</Button>

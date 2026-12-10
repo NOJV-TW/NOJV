@@ -57,7 +57,7 @@
     {/if}
 
     <div>
-      <label class="text-sm font-medium" for="settings-ipViolationMode">
+      <label class="text-body-sm font-medium" for="settings-ipViolationMode">
         {m.examDetail_settingsIpViolationModeLabel()}
         <HelpTooltip text={m.examProctoring_violationModeHelp()} />
       </label>

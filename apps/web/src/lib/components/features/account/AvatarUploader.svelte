@@ -123,7 +123,7 @@
     type="button"
     onclick={pickFile}
     aria-label={m.account_avatar_change()}
-    class="group relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border-subtle bg-primary text-title font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+    class="group relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border-subtle bg-primary text-title font-semibold text-primary-foreground transition hover:opacity-90 focus-ring"
   >
     {#if image && !imageBroken}
       <img
