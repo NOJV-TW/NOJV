@@ -1,9 +1,31 @@
-import { NojvApiError } from "../lib/client";
-
 export const EXIT = { ok: 0, error: 1, usage: 2, auth: 3, limited: 4 } as const;
 
-export class UsageError extends Error {
-  readonly exitCode = EXIT.usage;
+interface ProblemDetails {
+  type?: string;
+  title?: string;
+  status: number;
+  detail?: string;
+  code: string;
+  message?: string;
+  [key: string]: unknown;
+}
+
+export class NojvApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly problem: ProblemDetails;
+  readonly retryAfterSec: number | null;
+
+  constructor(problem: ProblemDetails, retryAfterSec: number | null) {
+    super(
+      problem.detail ?? problem.message ?? problem.title ?? `HTTP ${String(problem.status)}`,
+    );
+    this.name = "NojvApiError";
+    this.status = problem.status;
+    this.code = problem.code;
+    this.problem = problem;
+    this.retryAfterSec = retryAfterSec;
+  }
 }
 
 export class CliError extends Error {
@@ -16,8 +38,13 @@ export class CliError extends Error {
   }
 }
 
+export class UsageError extends CliError {
+  constructor(message: string) {
+    super(message, EXIT.usage, "invalid_usage");
+  }
+}
+
 export function exitCodeFor(error: unknown): number {
-  if (error instanceof UsageError) return EXIT.usage;
   if (error instanceof CliError) return error.exitCode;
   if (error instanceof NojvApiError) {
     if (error.status === 401 || error.status === 403) return EXIT.auth;
@@ -31,8 +58,6 @@ export function errorBody(error: unknown): Record<string, unknown> {
   if (error instanceof NojvApiError) {
     return { error: { ...error.problem, retryAfterSec: error.retryAfterSec ?? undefined } };
   }
-  if (error instanceof UsageError)
-    return { error: { code: "invalid_usage", message: error.message } };
   if (error instanceof CliError) return { error: { code: error.code, message: error.message } };
   return {
     error: {

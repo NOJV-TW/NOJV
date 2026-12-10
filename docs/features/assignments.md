@@ -110,7 +110,7 @@ Rules come from PRB-10 and PRB-11; data model in [Database](../architecture/DATA
 ### Grading after close
 
 - While `closesAt > now` the matrix offers course staff no grading entry: `canSetScoreOverride` applies the same close gate as the writes. Admins can open it at any time. In an archived course nobody gets a grading entry.
-- After close, a matrix cell opens the drawer with a score override (staff-only reason) and a student-visible feedback comment, keyed by `(course membership, problemId, assessmentId)`.
+- After close, a matrix cell opens the drawer with a score override (staff-only reason) and a student-visible feedback comment, keyed by `(course membership, problemId, assessmentId)`. The override is an integer from 0 to the problem's raw maximum; any other value fails with `ValidationError` (400).
 - Non-admin override or feedback writes before close fail with `ConflictError("This context is still open; grading is only available after it closes.")` via `assertContextClosed`; platform admins bypass (ASM-18).
 - Pending (unlinked) roster students can receive manual scores and feedback after close.
 - Students get feedback only after close, on the assignment detail page and the submission detail page.
@@ -132,4 +132,10 @@ Rules come from PRB-10 and PRB-11; data model in [Database](../architecture/DATA
 
 ## CLI
 
-Course staff manage assignments with `nojv assignments create|update|problems|extend|publish|unpublish|delete|matrix`, grades with `nojv grades [--course] [--csv out.csv]`, `nojv overrides set|clear`, `nojv feedback set|clear` and rejudges with `nojv rejudges start|watch|cancel`. The commands call the `assignments`, `courses`, `overrides`, `feedback` and `rejudges` contract operations, so the web rules above apply unchanged. Destructive commands do nothing without `--yes`.
+Course staff manage assignments with `nojv assignments create|update|problems|extend|publish|unpublish|delete|matrix`, grades with `nojv grades [--course <courseId>] [--out <file>]` (`--out` writes the gradebook CSV; a student gets their own row), `nojv overrides list|set|clear`, `nojv feedback list|set|clear` and rejudges with `nojv rejudges start|list|watch|cancel`. The commands call the `assignments`, `courses`, `overrides`, `feedback` and `rejudges` contract operations, so the web rules above apply unchanged. Destructive commands do nothing without `--yes`.
+
+- `create` and `update` take `--opens`, `--due`, `--closes`, `--languages <lang,...>`, `--max-attempts <n>` (per student per day), `--attempt-reset <HH:MM>` (local time the daily count resets) and `--late-penalty none|flat:<pct>|daily:<pct>`. `create` also takes the initial `--problem <problem>[:<points>]` list (100 points by default) and `--publish`.
+- `nojv assignments problems <assignmentId>` lists the problems; with `--problem` repeated it replaces them in order. `<problem>` is a problem ID or `<assignmentId>/<letter>`.
+- Publishing (`create --publish` or `publish`) needs allowed languages; without them the CLI exits 2 and names `--languages`.
+- `overrides set|clear` and `feedback set|clear` take `<username> <problem>` with `--assignment` or `--exam`, where `<problem>` is a letter, problem ID or display ID in that activity. `overrides set --score <score>` is on the problem's raw scale, under the same 0-to-raw-maximum rule, and the CLI prints the resulting activity points.
+- `rejudges start|list --problem <problem>` take the same context flags and problem forms; `rejudges start --user <username>` limits a batch to those students.

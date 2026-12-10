@@ -13215,6 +13215,145 @@
         ]
       }
     },
+    "/api/problems/editable": {
+      "get": {
+        "operationId": "problems.listEditable",
+        "summary": "Problems you can edit, including drafts and private problems",
+        "tags": [
+          "Problems"
+        ],
+        "parameters": [
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string",
+              "default": "asc"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "displayId": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "difficulty": {
+                            "enum": [
+                              "easy",
+                              "medium",
+                              "hard"
+                            ],
+                            "type": "string"
+                          },
+                          "tags": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "type": {
+                            "enum": [
+                              "full_source",
+                              "multi_file",
+                              "special_env"
+                            ],
+                            "type": "string"
+                          },
+                          "judgeType": {
+                            "enum": [
+                              "standard",
+                              "checker",
+                              "interactive"
+                            ],
+                            "type": "string"
+                          },
+                          "status": {
+                            "enum": [
+                              "draft",
+                              "published"
+                            ],
+                            "type": "string"
+                          },
+                          "visibility": {
+                            "enum": [
+                              "public",
+                              "private"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "displayId",
+                          "title",
+                          "difficulty",
+                          "tags",
+                          "type",
+                          "judgeType",
+                          "status",
+                          "visibility"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
     "/api/problems/{id}": {
       "get": {
         "operationId": "problems.get",
@@ -13401,6 +13540,34 @@
                     "bookmarked": {
                       "type": "boolean"
                     },
+                    "compare": {
+                      "type": "object",
+                      "properties": {
+                        "caseSensitive": {
+                          "type": "boolean"
+                        },
+                        "floatTolerance": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "caseSensitive",
+                        "floatTolerance"
+                      ]
+                    },
+                    "advancedRequiredPaths": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
                     "workspaceFiles": {
                       "type": "array",
                       "items": {
@@ -13453,6 +13620,8 @@
                     "starterByLanguage",
                     "allowedLanguages",
                     "bookmarked",
+                    "compare",
+                    "advancedRequiredPaths",
                     "workspaceFiles"
                   ]
                 }
@@ -13922,6 +14091,225 @@
                 },
                 "required": [
                   "judgeConfig"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "not": {}
+                    },
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      }
+    },
+    "/api/problems/{id}/advanced-config": {
+      "get": {
+        "operationId": "problems.getAdvancedConfig",
+        "summary": "Read an Advanced-mode problem's images, network, max score and required paths, and whether an accepted test run covers them",
+        "tags": [
+          "Problem authoring"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "config": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "runImageRef": {
+                              "type": "string"
+                            },
+                            "gradeImageRef": {
+                              "type": "string"
+                            },
+                            "networkMode": {
+                              "enum": [
+                                "none",
+                                "service"
+                              ],
+                              "type": "string"
+                            },
+                            "serviceImageRef": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "maxScore": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "requiredPaths": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "runImageRef",
+                            "gradeImageRef",
+                            "networkMode",
+                            "serviceImageRef",
+                            "maxScore",
+                            "requiredPaths"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "verified": {
+                      "type": "boolean"
+                    },
+                    "allowedRegistries": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "registryNamespace": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "config",
+                    "verified",
+                    "allowedRegistries",
+                    "registryNamespace"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-cli-credential": true,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
+      },
+      "put": {
+        "operationId": "problems.setAdvancedConfig",
+        "summary": "Replace an Advanced-mode draft's digest-pinned images, network, max score and required paths",
+        "tags": [
+          "Problem authoring"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "runImageRef": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "gradeImageRef": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "networkMode": {
+                    "enum": [
+                      "none",
+                      "service"
+                    ],
+                    "type": "string",
+                    "default": "none"
+                  },
+                  "serviceImageRef": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "maxScore": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000,
+                    "default": 100
+                  },
+                  "requiredPaths": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "items": {
+                      "type": "string"
+                    },
+                    "default": []
+                  }
+                },
+                "required": [
+                  "runImageRef",
+                  "gradeImageRef"
                 ]
               }
             }
@@ -14872,6 +15260,7 @@
       "get": {
         "operationId": "problems.getTestcase",
         "summary": "Read one test case (up to 1 MiB per side)",
+        "description": "Browser session only: a CLI credential is rejected with `credential_not_accepted`.",
         "tags": [
           "Problem authoring"
         ],
@@ -14928,13 +15317,7 @@
             }
           }
         },
-        "x-cli-credential": true,
-        "security": [
-          {
-            "CliCredential": []
-          },
-          {}
-        ]
+        "x-cli-credential": false
       },
       "patch": {
         "operationId": "problems.updateTestcase",
@@ -16641,8 +17024,7 @@
     "/api/submissions/history": {
       "get": {
         "operationId": "submissions.history",
-        "summary": "Paged submission table",
-        "description": "Browser session only: a CLI credential is rejected with `credential_not_accepted`.",
+        "summary": "Paged submission table; with context and id, every submission in an activity you manage",
         "tags": [
           "Submissions"
         ],
@@ -16884,6 +17266,65 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "user": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "username": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "username",
+                                  "name"
+                                ],
+                                "additionalProperties": {}
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "problem": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "displayId": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayId",
+                              "title"
+                            ],
+                            "additionalProperties": {}
                           }
                         },
                         "required": [
@@ -16943,7 +17384,13 @@
             }
           }
         },
-        "x-cli-credential": false
+        "x-cli-credential": true,
+        "security": [
+          {
+            "CliCredential": []
+          },
+          {}
+        ]
       }
     },
     "/api/submissions/pending": {

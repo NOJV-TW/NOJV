@@ -17,9 +17,10 @@ import {
   problemStatusSchema,
   problemTags,
   problemTypes,
+  problemVisibilitySchema,
   supportedLanguages,
 } from "../../types";
-import { cli, cursorParam, idParam, limitParam, page } from "../base";
+import { cli, cursorParam, idParam, limitParam, op, page } from "../base";
 
 const tags = ["Problems"];
 const authoringTags = ["Problem authoring"];
@@ -73,6 +74,8 @@ export const problemSchema = z.object({
   starterByLanguage: z.record(z.string(), z.string()),
   allowedLanguages: z.array(z.enum(supportedLanguages)),
   bookmarked: z.boolean(),
+  compare: z.object({ caseSensitive: z.boolean(), floatTolerance: z.number().nullable() }),
+  advancedRequiredPaths: z.array(z.string()),
   workspaceFiles: z.array(
     z.object({
       language: z.string(),
@@ -81,6 +84,45 @@ export const problemSchema = z.object({
       visibility: z.enum(["editable", "readonly"]),
     }),
   ),
+});
+
+export const editableProblemSchema = z.object({
+  id: z.string(),
+  displayId: z.number().nullable(),
+  title: z.string(),
+  difficulty,
+  tags: z.array(z.string()),
+  type: z.enum(problemTypes),
+  judgeType: z.enum(judgeTypes),
+  status: problemStatusSchema,
+  visibility: problemVisibilitySchema,
+});
+
+const imageRef = z.string().trim().min(1).max(500);
+
+export const advancedConfigBodySchema = z.object({
+  runImageRef: imageRef,
+  gradeImageRef: imageRef,
+  networkMode: z.enum(["none", "service"]).default("none"),
+  serviceImageRef: imageRef.optional(),
+  maxScore: z.number().int().min(1).max(100_000).default(100),
+  requiredPaths: z.array(z.string()).max(50).default([]),
+});
+
+export const advancedConfigViewSchema = z.object({
+  config: z
+    .object({
+      runImageRef: z.string(),
+      gradeImageRef: z.string(),
+      networkMode: z.enum(["none", "service"]),
+      serviceImageRef: z.string().nullable(),
+      maxScore: z.number().int(),
+      requiredPaths: z.array(z.string()),
+    })
+    .nullable(),
+  verified: z.boolean(),
+  allowedRegistries: z.array(z.string()),
+  registryNamespace: z.string().nullable(),
 });
 
 const problemRef = z.string().trim().min(1).max(128);
@@ -187,6 +229,15 @@ export const problems = {
           .nullable(),
       }),
     ),
+  listEditable: cli
+    .route({
+      method: "GET",
+      path: "/problems/editable",
+      tags,
+      summary: "Problems you can edit, including drafts and private problems",
+    })
+    .input(z.object({ sort: z.enum(["asc", "desc"]).default("asc") }))
+    .output(page(editableProblemSchema)),
   get: cli
     .route({
       method: "GET",
@@ -277,6 +328,27 @@ export const problems = {
       }),
     )
     .output(z.void()),
+  getAdvancedConfig: cli
+    .route({
+      method: "GET",
+      path: "/problems/{id}/advanced-config",
+      tags: authoringTags,
+      summary:
+        "Read an Advanced-mode problem's images, network, max score and required paths, and whether an accepted test run covers them",
+    })
+    .input(idParam)
+    .output(advancedConfigViewSchema),
+  setAdvancedConfig: cli
+    .route({
+      method: "PUT",
+      path: "/problems/{id}/advanced-config",
+      tags: authoringTags,
+      summary:
+        "Replace an Advanced-mode draft's digest-pinned images, network, max score and required paths",
+      successStatus: 204,
+    })
+    .input(idParam.extend(advancedConfigBodySchema.shape))
+    .output(z.void()),
   getChecker: checkerOps.get,
   setChecker: checkerOps.set,
   getInteractor: interactorOps.get,
@@ -343,7 +415,7 @@ export const problems = {
     })
     .input(idParam.extend({ setId: childId }))
     .output(z.void()),
-  getTestcase: cli
+  getTestcase: op
     .route({
       method: "GET",
       path: "/problems/{id}/testcases/{testcaseId}",

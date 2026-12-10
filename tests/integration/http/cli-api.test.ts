@@ -74,7 +74,7 @@ describe("CLI credentials on /api", () => {
     await expect(old.json()).resolves.toMatchObject({ code: "upgrade_required" });
 
     const webOnly = await callRoute({
-      path: "/api/submissions/history",
+      path: "/api/submissions/pending",
       module: catchAll,
       headers: cli(token),
     });

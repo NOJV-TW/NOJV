@@ -8,6 +8,7 @@ import { isClientVersionSupported } from "@nojv/core/api";
 
 import { cacheDir } from "../lib/config";
 import { CliError, EXIT } from "../lib/errors";
+import { npmCommand } from "../lib/npm";
 import type { LocalEngine } from "./engine";
 
 export const WASM_OJ_SERVER_VERSION = "0.2.6";
@@ -49,16 +50,6 @@ export function assertNodeVersion(actual = process.versions.node): void {
 
 function exe(name: string): string {
   return process.platform === "win32" ? `${name}.exe` : name;
-}
-
-function npmCommand(): [string, string[]] {
-  if (process.platform === "win32") {
-    return [
-      process.execPath,
-      [path.join(path.dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js")],
-    ];
-  }
-  return ["npm", []];
 }
 
 function execute(command: string, args: string[], cwd: string, missing: string): Promise<void> {

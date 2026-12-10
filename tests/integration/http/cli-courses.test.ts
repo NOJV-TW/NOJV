@@ -446,6 +446,20 @@ describe("nojv grades, overrides and feedback", () => {
       ).status,
     ).toBe(403);
 
+    const aboveMax = await call(teacher, "POST", "/api/overrides", {
+      context: { type: "assignment", assignmentId },
+      courseMembershipId: membership.id,
+      problemId: problem.id,
+      overrideScore: 101,
+      reason: "Too generous",
+    });
+    expect(aboveMax.status).toBe(400);
+    expect(aboveMax.json?.detail).toContain("between 0 and 100");
+    expect(
+      (await call(teacher, "PATCH", `/api/overrides/${overrideId}`, { overrideScore: 101 }))
+        .status,
+    ).toBe(400);
+
     const overrides = await call(teacher, "GET", `/api/overrides?assignmentId=${assignmentId}`);
     expect(overrides.json?.items).toEqual([
       expect.objectContaining({ id: overrideId, username: student.user.username }),
@@ -499,6 +513,48 @@ describe("nojv grades, overrides and feedback", () => {
     expect(
       (await call(teacher, "DELETE", `/api/feedback/${String(feedback.json?.id)}`)).status,
     ).toBe(204);
+  });
+});
+
+describe("nojv submissions list for staff", () => {
+  it("lists every submission in a managed activity and refuses students", async () => {
+    const { teacher, student, ta, outsider, courseId } = await courseWithRoster();
+    const { problem, assignmentId } = await publishedAssignment(teacher, courseId);
+    const submission = await createTestSubmission({
+      userId: student.user.id,
+      problemId: problem.id,
+      assessmentId: assignmentId,
+      courseId,
+      score: 100,
+    });
+    const query = `/api/submissions/history?context=assignment&id=${assignmentId}`;
+
+    for (const staff of [teacher, ta]) {
+      const listed = await call(staff, "GET", query);
+      expect(listed.status, listed.text).toBe(200);
+      expect(listed.json).toMatchObject({ totalCount: 1, page: 1 });
+      expect(listed.json?.items).toEqual([
+        expect.objectContaining({
+          id: submission.id,
+          user: expect.objectContaining({ username: student.user.username }),
+          problem: expect.objectContaining({ id: problem.id, title: problem.title }),
+        }),
+      ]);
+    }
+    const filtered = await call(
+      teacher,
+      "GET",
+      `${query}&userSearch=${encodeURIComponent(teacher.user.username ?? "")}`,
+    );
+    expect(filtered.json?.totalCount).toBe(0);
+
+    for (const denied of [student, outsider]) {
+      const res = await call(denied, "GET", query);
+      expect(res.status).toBe(403);
+    }
+    const own = await call(student, "GET", "/api/submissions/history");
+    expect(own.status).toBe(200);
+    expect(own.json?.items).toEqual([expect.objectContaining({ id: submission.id })]);
   });
 });
 

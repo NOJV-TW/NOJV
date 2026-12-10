@@ -93,6 +93,13 @@ vi.mock("@nojv/db", () => ({
     create: auditCreate,
   },
   durableWorkRepo: { withTx: () => ({ enqueue: durableWorkEnqueue }) },
+  problemRepo: {
+    findScoringInputsByIds: vi.fn((ids: string[]) =>
+      Promise.resolve(
+        ids.map((id) => ({ id, type: "standard", testcaseSets: [{ weight: 100 }] })),
+      ),
+    ),
+  },
   runTransaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> =>
     fn({ $queryRaw: gradingLock }),
 }));

@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { requiredPathsSchema, type AdvancedConfig } from "@nojv/core";
+import { advancedConfigSchema, requiredPathsSchema, type AdvancedConfig } from "@nojv/core";
+import { problemDomain, registryDomain } from "@nojv/application";
+import type { CompletedActorContext } from "./auth";
 import { getWebEnv } from "./env";
 
 export function allowedImageRegistries(): string[] {
@@ -112,4 +114,43 @@ export function buildAdvancedConfigFromInput(input: AdvancedImageConfigInput): A
     network,
     maxScore: input.maxScore,
   };
+}
+
+export async function applyAdvancedImageConfig(
+  actor: CompletedActorContext,
+  problemId: string,
+  input: unknown,
+): Promise<{ error: string } | null> {
+  const registryCredential = await registryDomain.getRegistryCredentialStatus(actor.userId);
+  const currentProblem = await problemDomain.getProblemRowById(problemId);
+  const currentConfig = advancedConfigSchema.safeParse(currentProblem?.advancedConfig);
+  const existingImageRefs = currentConfig.success
+    ? [
+        currentConfig.data.run.imageRef,
+        currentConfig.data.grade.imageRef,
+        ...(currentConfig.data.network.service
+          ? [currentConfig.data.network.service.imageRef]
+          : []),
+      ]
+    : [];
+  const parsed = createAdvancedImageConfigInputSchema({
+    allowAnyPlatformRegistryNamespace: actor.platformRole === "admin",
+    platformRegistryHost: getWebEnv().REGISTRY_PUBLIC_HOST,
+    platformRegistryNamespace: registryCredential?.username ?? null,
+    existingImageRefs,
+  }).safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues.map((issue) => issue.message).join(" ") };
+  }
+
+  await problemDomain.updateAdvancedJudgeConfiguration(actor, problemId, {
+    config: buildAdvancedConfigFromInput(parsed.data),
+    requiredPaths: parsed.data.requiredPaths,
+    retainedImageRefs: [
+      parsed.data.runImageRef,
+      parsed.data.gradeImageRef,
+      parsed.data.serviceImageRef,
+    ].filter((ref): ref is string => ref !== undefined && existingImageRefs.includes(ref)),
+  });
+  return null;
 }

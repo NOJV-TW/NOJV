@@ -82,21 +82,16 @@ export type JudgeProgram =
   | { type: "checker"; artifact: BuildArtifact }
   | { type: "interactive"; artifact: BuildArtifact };
 
-export async function compileSolution(
+async function compile(
   engine: LocalEngine,
-  pchHeader: string,
-  { language, source, name }: { language: Language; source: string; name: string },
+  input: { language: Language; name: string } & Record<string, unknown>,
 ): Promise<CompileOutcome> {
-  const entry = entryFileNameFor(language);
   const build = await engine.compile(
     {
-      language,
-      ...localCompileOptions(language),
+      ...input,
+      ...localCompileOptions(input.language),
       target: "wasip1",
       optimization: "release",
-      entry,
-      files: localSolutionFiles(language, { [entry]: source }, pchHeader),
-      name,
     },
     { cache: true },
   );
@@ -105,24 +100,34 @@ export async function compileSolution(
     : { ok: false, diagnostics: localCompileFeedback(build) };
 }
 
+export async function compileSolution(
+  engine: LocalEngine,
+  pchHeader: string,
+  {
+    language,
+    source,
+    files = {},
+    name,
+  }: { language: Language; source: string; files?: Record<string, string>; name: string },
+): Promise<CompileOutcome> {
+  const entry = entryFileNameFor(language);
+  return compile(engine, {
+    language,
+    entry,
+    files: localSolutionFiles(language, { ...files, [entry]: source }, pchHeader),
+    name,
+  });
+}
+
 export async function compileJudgeProgram(
   engine: LocalEngine,
   pchHeader: string,
   program: { role: "checker" | "interactor"; language: JudgeScriptLanguage; source: string },
 ): Promise<CompileOutcome> {
-  const build = await engine.compile(
-    {
-      ...judgeProgramCompileInput(program, pchHeader),
-      ...localCompileOptions(program.language),
-      target: "wasip1",
-      optimization: "release",
-      name: `nojv ${program.role}`,
-    },
-    { cache: true },
-  );
-  return build.success && build.artifact
-    ? { ok: true, artifact: build.artifact }
-    : { ok: false, diagnostics: localCompileFeedback(build) };
+  return compile(engine, {
+    ...judgeProgramCompileInput(program, pchHeader),
+    name: `nojv ${program.role}`,
+  });
 }
 
 export async function judgeCases(

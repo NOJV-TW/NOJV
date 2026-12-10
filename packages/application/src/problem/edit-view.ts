@@ -2,7 +2,7 @@ import type { JudgeScriptLanguage } from "@nojv/core";
 
 import { getRegistryCredentialStatus } from "../registry/credentials";
 import type { ActorContext } from "../shared/actor-context";
-import { NotFoundError } from "../shared/errors";
+import { ConflictError, NotFoundError } from "../shared/errors";
 import { getProblemReferenceSolution } from "../submission/details";
 import { hydrateValidatorScripts, hydrateWorkspaceFiles, summarizeTestcaseSets } from "./blobs";
 import {
@@ -11,7 +11,7 @@ import {
   getProblemTestcaseSets,
   listProblemWorkspaceFiles,
 } from "./details";
-import { parsePersistedJudgeConfig } from "./judge-config";
+import { parsePersistedAdvancedConfig, parsePersistedJudgeConfig } from "./judge-config";
 import { hasVerifiedAdvancedJudgeRun } from "./mutations/publishing";
 import {
   assertProblemContentReadAccess,
@@ -49,6 +49,24 @@ export async function getProblemJudgeScript(
     role === "checker" ? { checkerStorage: storage } : { interactorStorage: storage },
   );
   return { language, content: role === "checker" ? checkerScript : interactorScript };
+}
+
+export async function getAdvancedJudgeConfiguration(actor: ActorContext, problemId: string) {
+  const problem = await assertProblemContentReadAccess(actor, problemId);
+  if (problem.type !== "special_env") {
+    throw new ConflictError("Advanced judge configuration requires an Advanced-mode problem.");
+  }
+  const config = parsePersistedAdvancedConfig(problem.advancedConfig, problem.id);
+  return {
+    config,
+    requiredPaths: problem.advancedRequiredPaths,
+    verified: await hasVerifiedAdvancedJudgeRun(
+      problem.id,
+      config,
+      problem.advancedRequiredPaths,
+      { totalTimeMs: problem.timeLimitMs, memoryMb: problem.memoryLimitMb },
+    ),
+  };
 }
 
 export async function getProblemEditPageView(actor: ActorContext, problemId: string) {

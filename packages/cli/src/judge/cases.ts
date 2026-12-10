@@ -30,6 +30,7 @@ export interface SourceFile {
   file: string;
   language: Language;
   source: string;
+  files?: Record<string, string>;
 }
 
 export interface JudgeProgramFile {
@@ -60,24 +61,11 @@ async function readOptional(file: string): Promise<string | undefined> {
   }
 }
 
-async function listFiles(dir: string): Promise<string[]> {
+async function listEntries(dir: string, kind: "file" | "directory"): Promise<string[]> {
   try {
     const entries = await readdir(dir, { withFileTypes: true });
     return entries
-      .filter((e) => e.isFile())
-      .map((e) => e.name)
-      .sort(byName);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw error;
-  }
-}
-
-async function listDirectories(dir: string): Promise<string[]> {
-  try {
-    const entries = await readdir(dir, { withFileTypes: true });
-    return entries
-      .filter((e) => e.isDirectory())
+      .filter((e) => (kind === "file" ? e.isFile() : e.isDirectory()))
       .map((e) => e.name)
       .sort(byName);
   } catch (error) {
@@ -97,7 +85,7 @@ export async function workspaceCases(
     expected: sample.output,
   }));
   const testsDir = path.join(root, "tests");
-  for (const file of await listFiles(testsDir)) {
+  for (const file of await listEntries(testsDir, "file")) {
     if (path.extname(file) !== ".in") continue;
     const base = file.slice(0, -3);
     cases.push({
@@ -146,11 +134,11 @@ export async function readBundleDirectory(
   solutionFiles: readonly string[],
 ): Promise<BundleDirectory> {
   const cases: JudgeCase[] = [];
-  for (const index of await listDirectories(path.join(dir, "testcases"))) {
+  for (const index of await listEntries(path.join(dir, "testcases"), "directory")) {
     if (!/^\d+$/.test(index)) continue;
     const caseDir = path.join(dir, "testcases", index);
     const input = await readOptional(path.join(caseDir, "input.txt"));
-    if (!input) continue;
+    if (input === undefined) continue;
     cases.push({
       index: cases.length + 1,
       name: `testcases/${index}`,
@@ -169,7 +157,7 @@ export async function readBundleDirectory(
     solutionFiles.length > 0
       ? await Promise.all(solutionFiles.map((file) => readSolution(path.resolve(file), file)))
       : await Promise.all(
-          (await listFiles(path.join(dir, "solutions")))
+          (await listEntries(path.join(dir, "solutions"), "file"))
             .filter((file) => languageForFile(file) !== null)
             .map((file) =>
               readSolution(path.join(dir, "solutions", file), path.join("solutions", file)),

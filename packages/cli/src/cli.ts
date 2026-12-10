@@ -4,9 +4,8 @@ import { parseArgs } from "node:util";
 import { version } from "../package.json";
 import { commands } from "./commands";
 import { Context, type Command, type Values } from "./lib/command";
-import { errorBody, exitCodeFor, UsageError } from "./lib/errors";
+import { errorBody, exitCodeFor, NojvApiError, UsageError } from "./lib/errors";
 import { notifyIfOutdated } from "./lib/update-check";
-import { NojvApiError } from "./lib/client";
 
 const GLOBAL_HELP = `nojv ${version}: the NOJV online judge from your terminal
 
@@ -21,22 +20,55 @@ Global options:
 
 Exit codes: 0 ok, 1 error, 2 invalid input, 3 unauthenticated or forbidden, 4 rate-limited`;
 
+function usageLine(command: Command): string {
+  return `Usage: nojv ${command.path.join(" ")} ${command.usage ?? ""}`.trimEnd();
+}
+
+function placeholder(command: Command, name: string): string {
+  const usageText = command.usage ?? "";
+  const start = new RegExp(`--${name} `).exec(usageText);
+  if (!start) return "<value>";
+  let depth = 0;
+  let shown = "";
+  for (const char of usageText.slice(start.index + start[0].length)) {
+    if (char === "<" || char === "[") depth++;
+    else if (char === ">" || char === "]") depth--;
+    if (depth < 0 || (depth === 0 && (char === " " || char === ")"))) break;
+    shown += char;
+  }
+  return shown.replace(/\.\.\.$/, "");
+}
+
 function usage(command: Command): string {
-  const options = Object.entries(command.options ?? {})
-    .map(([name, o]) => `  --${name}${o.type === "string" ? " <value>" : ""}`)
-    .join("\n");
+  const options = Object.entries(command.options ?? {}).map(([name, o]) => [
+    `--${name}${o.type === "string" ? ` ${placeholder(command, name)}` : ""}${o.multiple ? "..." : ""}`,
+    o.description ?? "",
+  ]);
+  const width = Math.max(0, ...options.map(([flag = ""]) => flag.length));
   return [
-    `Usage: nojv ${command.path.join(" ")} ${command.usage ?? ""}`.trimEnd(),
+    usageLine(command),
     "",
     command.summary,
-    options ? `\nOptions:\n${options}` : "",
+    ...(options.length > 0
+      ? [
+          "",
+          "Options:",
+          ...options.map(([flag = "", text = ""]) =>
+            `  ${flag.padEnd(width)}  ${text}`.trimEnd(),
+          ),
+        ]
+      : []),
+    "",
+    "Global options (--json, --profile, --url) are listed under `nojv --help`.",
   ].join("\n");
 }
 
+function matching(prefix: string[]): Command[] {
+  return commands.filter((c) => prefix.every((p, i) => c.path[i] === p));
+}
+
 function commandList(prefix: string[] = []): string {
-  const rows = commands
-    .filter((c) => prefix.every((p, i) => c.path[i] === p))
-    .map((c) => [c.path.join(" "), c.summary] as const);
+  const rows = matching(prefix).map((c) => [c.path.join(" "), c.summary] as const);
   const width = Math.max(...rows.map(([name]) => name.length));
   return rows.map(([name, summary]) => `  ${name.padEnd(width)}  ${summary}`).join("\n");
 }
@@ -50,22 +82,26 @@ function takeGlobal(argv: string[]) {
     profile: undefined as string | undefined,
     url: undefined as string | undefined,
   };
+  let problem: string | undefined;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i] ?? "";
     if (arg === "--") {
       rest.push(...argv.slice(i));
       break;
     }
+    const [flag = "", inline] = arg.split(/=(.*)/s);
     if (arg === "--json") global.json = true;
     else if (arg === "-h" || arg === "--help") global.help = true;
     else if (arg === "-v" || arg === "--version") global.version = true;
-    else if (arg === "--profile" || arg === "--url")
-      global[arg.slice(2) as "profile" | "url"] = argv[++i];
-    else if (arg.startsWith("--profile=")) global.profile = arg.slice(10);
-    else if (arg.startsWith("--url=")) global.url = arg.slice(6);
-    else rest.push(arg);
+    else if (flag === "--profile" || flag === "--url") {
+      const next = argv[i + 1];
+      const value = inline ?? (next?.startsWith("-") ? undefined : next);
+      if (inline === undefined && value !== undefined) i++;
+      if (value) global[flag === "--profile" ? "profile" : "url"] = value;
+      else problem ??= `${flag} needs a value.`;
+    } else rest.push(arg);
   }
-  return { global, rest };
+  return { global, rest, problem };
 }
 
 function findCommand(words: string[]): { command: Command; consumed: number } | null {
@@ -79,52 +115,78 @@ function findCommand(words: string[]): { command: Command; consumed: number } | 
   return best;
 }
 
+function knownPrefix(words: string[]): string[] {
+  let prefix: string[] = [];
+  for (const word of words) {
+    const next = [...prefix, word];
+    if (matching(next).length === 0) break;
+    prefix = next;
+  }
+  return prefix;
+}
+
+function parseOptions(command: Command, args: string[]) {
+  try {
+    return parseArgs({
+      args,
+      options: command.options ?? {},
+      allowPositionals: true,
+      strict: true,
+    });
+  } catch (error) {
+    throw new UsageError(`${(error as Error).message}\n\n${usageLine(command)}`);
+  }
+}
+
+let json = false;
+
 async function main(): Promise<number> {
-  const { global, rest } = takeGlobal(process.argv.slice(2));
+  const { global, rest, problem } = takeGlobal(process.argv.slice(2));
+  json = global.json;
+  if (problem) throw new UsageError(problem);
   if (global.version) {
-    process.stdout.write(global.json ? `${JSON.stringify({ version })}\n` : `${version}\n`);
+    process.stdout.write(json ? `${JSON.stringify({ version })}\n` : `${version}\n`);
+    return 0;
+  }
+  if (rest.length === 0) {
+    process.stdout.write(`${GLOBAL_HELP}\n\nCommands:\n${commandList()}\n`);
     return 0;
   }
   const found = findCommand(rest);
   if (!found) {
-    const known = rest.length > 0 && commands.some((c) => c.path[0] === rest[0]);
-    if (global.help || rest.length === 0 || known) {
-      process.stdout.write(
-        known
-          ? `Commands under nojv ${rest[0] ?? ""}:\n${commandList([rest[0] ?? ""])}\n`
-          : `${GLOBAL_HELP}\n\nCommands:\n${commandList()}\n`,
-      );
-      return rest.length === 0 || global.help ? 0 : 2;
+    const prefix = knownPrefix(rest);
+    if (prefix.length === 0) {
+      throw new UsageError(`Unknown command: nojv ${rest.join(" ")}. Run \`nojv --help\`.`);
     }
-    throw new UsageError(`Unknown command: ${rest.join(" ")}. Run \`nojv --help\`.`);
+    const listing = `Commands under nojv ${prefix.join(" ")}:\n${commandList(prefix)}`;
+    if (prefix.length === rest.length && (!json || global.help)) {
+      process.stdout.write(`${listing}\n`);
+      return 0;
+    }
+    throw new UsageError(
+      `${prefix.length === rest.length ? "Incomplete" : "Unknown"} command: nojv ${rest.join(" ")}.\n\n${listing}`,
+    );
   }
   const { command, consumed } = found;
   if (global.help) {
     process.stdout.write(`${usage(command)}\n`);
     return 0;
   }
-  let parsed;
-  try {
-    parsed = parseArgs({
-      args: rest.slice(consumed),
-      options: command.options ?? {},
-      allowPositionals: true,
-      strict: true,
-    });
-  } catch (error) {
-    throw new UsageError(`${(error as Error).message}\n\n${usage(command)}`);
+  const parsed = parseOptions(command, rest.slice(consumed));
+  const extra = parsed.positionals.slice(command.positionals ?? 0);
+  if (extra.length > 0) {
+    throw new UsageError(`Unexpected argument: ${extra.join(" ")}\n\n${usageLine(command)}`);
   }
   const ctx = new Context(
-    global.json,
+    json,
     global.profile ?? process.env.NOJV_PROFILE ?? "default",
     global.url,
   );
   const result = await command.run(ctx, parsed.values as Values, parsed.positionals);
-  if (global.json) process.stdout.write(`${JSON.stringify(result ?? null, null, 2)}\n`);
+  if (json) process.stdout.write(`${JSON.stringify(result ?? null, null, 2)}\n`);
   return ctx.exitCode;
 }
 
-const json = process.argv.includes("--json");
 main()
   .then(async (code) => {
     await notifyIfOutdated();
@@ -136,6 +198,12 @@ main()
     } else if (error instanceof NojvApiError) {
       const retry = error.retryAfterSec ? ` Retry after ${String(error.retryAfterSec)}s.` : "";
       process.stderr.write(`error [${error.code}]: ${error.message}${retry}\n`);
+      const issues = error.problem.issues;
+      if (Array.isArray(issues)) {
+        for (const issue of issues as { path?: (string | number)[]; message: string }[]) {
+          process.stderr.write(`  ${issue.path?.join(".") ?? ""}: ${issue.message}\n`);
+        }
+      }
     } else {
       process.stderr.write(
         `error: ${error instanceof Error ? error.message : String(error)}\n`,

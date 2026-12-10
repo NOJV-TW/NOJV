@@ -18,13 +18,15 @@ nojv submit                                # submit and wait for the verdict
 nojv status                                # best score and attempts
 ```
 
-`nojv test` judges locally with [WASM-OJ](https://github.com/wasm-oj). Its first run installs the runtime into the cache directory and builds it with Rust's `cargo`, which takes a few minutes; install Rust from <https://rustup.rs> first.
+`nojv test` judges locally with [WASM-OJ](https://github.com/wasm-oj), with the problem's checker or interactor when it has one, or else its comparison options (ignoring case, float tolerance). It needs Node.js 24.18 or newer and Rust: its first run installs the runtime into the cache directory and builds it with `cargo`, which takes a few minutes; install Rust from <https://rustup.rs> first. Your own cases go in `tests/NAME.in` (and `tests/NAME.out`). `nojv open <problem>` on a problem id opens it as practice; `nojv open <assignmentId>/<letter>` (or `nojv open <letter> --assignment <assignmentId>`) makes submissions count for the assignment. `--out <dir>` names the folder. On an Advanced problem, `open` creates the paths the problem requires and `submit` sends them all; Advanced problems have no local `nojv test`.
 
 ## Teach a course
 
-Course staff can manage problems (`nojv problems create|edit|pull|push|testcases|checker`), contests, exams and proctoring, clarifications and plagiarism review. `nojv --help` lists every command and `nojv <command> --help` shows its options.
+Course staff can manage courses, members and announcements (`nojv courses`), assignments (`nojv assignments`), grades, score overrides and feedback (`nojv grades`, `nojv overrides`, `nojv feedback`), rejudges, submissions of an activity (`nojv submissions list --assignment <assignmentId>`), problems (`nojv problems create|update|pull|push|testcases|checker|interactor|advanced`), contests, exams and proctoring, clarifications and plagiarism review. `nojv --help` lists every command and `nojv <command> --help` shows its options.
 
-Exams and running contests are taken in the browser only. Account security, exam passwords and site administration stay on the website.
+Checker and interactor scripts follow the DOMjudge validator protocol: exit 42 accepts, exit 43 is a wrong answer, and `teammessage.txt` in the feedback directory is shown to the student. Python scripts get `judge_input`, `judge_answer`, `team_output`, `accept()`, `wrong()` and `judge_log()`. The full contract is in [Judge Pipeline — Check](https://github.com/NOJV-TW/NOJV/blob/main/docs/architecture/JUDGE_PIPELINE.md#check).
+
+Exams and running contests are taken in the browser only. Account security, exam passwords, site administration, submission archive export and Advanced Mode test runs stay on the website.
 
 ## Sign-in
 
@@ -47,7 +49,10 @@ Credentials are stored in `~/.config/nojv/credentials.json` (`%APPDATA%\nojv` on
 ## Scripts and AI assistants
 
 - `--json` prints exactly one JSON document on stdout; messages go to stderr.
-- nojv never prompts. Commands that delete data need `--yes`.
+- nojv never prompts. Commands that delete data, `problems push` and `exams release` need `--yes`; without it they print what would happen, change nothing and return `"dryRun": true`.
+- Only `auth login --with-token` and a file option given `-` (such as `--file -`) read stdin.
+- `<problem>` is a problem id or `<assignmentId>/<letter>`; with `--assignment`, `--exam` or `--contest` it may also be the problem's letter or display id. Every option that writes a file or folder is `--out`.
+- Times are `YYYY-MM-DD` or `"YYYY-MM-DD HH:MM"` in local time, or ISO 8601 with an offset; a date alone for `--due`, `--ends` or `--closes` means 23:59.
 - Exit codes: `0` success, `1` error, `2` invalid input, `3` not signed in or not allowed, `4` rate limited.
 - Errors in `--json` mode are `{"error": {"code": "...", "message": "..."}}`.
 - [`SKILL.md`](./SKILL.md) teaches an AI coding assistant these rules.

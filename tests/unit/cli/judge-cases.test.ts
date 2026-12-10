@@ -67,7 +67,8 @@ describe("problem bundle directory", () => {
     await put("testcases/10/answer.txt", "out10");
     await put("testcases/2/input.txt", "in2");
     await put("testcases/3/input.txt", "");
-    await put("testcases/3/answer.txt", "skipped");
+    await put("testcases/3/answer.txt", "empty input");
+    await put("testcases/4/answer.txt", "no input");
     await put("testcases/notes/input.txt", "ignored");
     await put("checker.py", "accept()");
     await put("workspace/main.cpp", "starter");
@@ -79,7 +80,8 @@ describe("problem bundle directory", () => {
 
     expect(bundle.cases).toEqual([
       { index: 1, name: "testcases/2", input: "in2", expected: undefined },
-      { index: 2, name: "testcases/10", input: "in10", expected: "out10" },
+      { index: 2, name: "testcases/3", input: "", expected: "empty input" },
+      { index: 3, name: "testcases/10", input: "in10", expected: "out10" },
     ]);
     expect(bundle.checker).toEqual({
       file: "checker.py",

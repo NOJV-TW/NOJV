@@ -174,20 +174,14 @@ describe("problem authoring with CLI credentials", () => {
     });
     await expect(reweighted.json()).resolves.toMatchObject({ id: set.id, weight: 5 });
 
-    await expect(
-      (await api(author, "GET", `${base}/testcases/${caseId}`)).json(),
-    ).resolves.toEqual({ input: "2 3\n", output: "5\n" });
-    expect(
-      (
-        await api(author, "PATCH", `${base}/testcases/${caseId}`, {
-          body: { output: "6\n" },
-        })
-      ).status,
-    ).toBe(204);
-    await expect(
-      (await api(author, "GET", `${base}/testcases/${caseId}`)).json(),
-    ).resolves.toEqual({ input: "2 3\n", output: "6\n" });
-    expect((await api(outsider, "GET", `${base}/testcases/${caseId}`)).status).toBe(404);
+    const single = await api(author, "GET", `${base}/testcases/${caseId}`);
+    expect(single.status).toBe(403);
+    await expect(single.json()).resolves.toMatchObject({ code: "credential_not_accepted" });
+    const patch = { body: { output: "6\n" } };
+    expect((await api(author, "PATCH", `${base}/testcases/${caseId}`, patch)).status).toBe(204);
+    expect((await api(outsider, "PATCH", `${base}/testcases/${caseId}`, patch)).status).toBe(
+      403,
+    );
 
     const archive = await api(author, "GET", `${base}/testcase-archive`);
     expect(archive.status).toBe(200);
@@ -196,6 +190,15 @@ describe("problem authoring with CLI credentials", () => {
     expect(archive.headers.get("cache-control")).toBe("private, no-store");
     const zip = await JSZip.loadAsync(await archive.arrayBuffer());
     expect(Object.keys(zip.files).filter((f) => f.endsWith(".in"))).toHaveLength(3);
+    const contents = Object.fromEntries(
+      await Promise.all(
+        Object.values(zip.files).map(async (f) => [f.name, await f.async("string")] as const),
+      ),
+    );
+    const patched = Object.keys(contents).find(
+      (f) => f.endsWith(".in") && contents[f] === "2 3\n",
+    );
+    expect(patched && contents[patched.replace(/\.in$/, ".out")]).toBe("6\n");
 
     expect((await api(author, "DELETE", `${base}/testcases/${caseId}`)).status).toBe(204);
     expect((await api(author, "DELETE", `${base}/testcase-sets/${set.id}`)).status).toBe(204);
@@ -317,6 +320,174 @@ describe("problem authoring with CLI credentials", () => {
         "testcases/0/input.txt",
         "workspace/main.py",
       ]),
+    );
+  }, 60_000);
+
+  it("keeps subtasks through a bundle push and pull", async () => {
+    const author = await signIn();
+    const problem = await draftOf(author);
+    const push = (files: Record<string, string>) => {
+      const zip = new JSZip();
+      for (const [name, content] of Object.entries(files)) zip.file(name, content);
+      return zip.generateAsync({ type: "uint8array" }).then((body) =>
+        callRoute({
+          path: `/api/problems/${problem.id}/bundle`,
+          method: "PUT",
+          module: catchAll,
+          params: { id: problem.id },
+          headers: { ...author.headers, "content-type": "application/zip" },
+          rawBody: new Uint8Array(body),
+        }),
+      );
+    };
+    const cases = {
+      "testcases/0/input.txt": "a\n",
+      "testcases/0/answer.txt": "A\n",
+      "testcases/1/input.txt": "b\n",
+      "testcases/1/answer.txt": "B\n",
+      "testcases/2/input.txt": "c\n",
+      "testcases/2/answer.txt": "C\n",
+    };
+
+    const pushed = await push({
+      ...cases,
+      "subtasks.json": JSON.stringify([
+        { weight: 30, description: "small", cases: [1] },
+        { weight: 70, cases: [2, 0] },
+      ]),
+    });
+    expect(pushed.status, await pushed.clone().text()).toBe(200);
+    await expect(pushed.json()).resolves.toMatchObject({ testcaseCount: 3 });
+    const sets = await testPrisma.testcaseSet.findMany({
+      where: { problemId: problem.id },
+      orderBy: { ordinal: "asc" },
+      include: { testcases: { orderBy: { ordinal: "asc" } } },
+    });
+    expect(sets.map((set) => [set.name, set.weight, set.description])).toEqual([
+      ["subtask #1", 30, "small"],
+      ["subtask #2", 70, ""],
+    ]);
+    expect(sets.map((set) => set.testcases.length)).toEqual([1, 2]);
+
+    const pulled = await callRoute({
+      path: `/api/problems/${problem.id}/bundle`,
+      module: catchAll,
+      params: { id: problem.id },
+      headers: author.headers,
+    });
+    const files = await JSZip.loadAsync(await pulled.arrayBuffer());
+    const manifest = JSON.parse((await files.file("subtasks.json")?.async("string")) ?? "null");
+    expect(manifest).toEqual([
+      { description: "small", weight: 30, cases: [0] },
+      { description: "", weight: 70, cases: [1, 2] },
+    ]);
+    await expect(files.file("testcases/0/input.txt")?.async("string")).resolves.toBe("b\n");
+    await expect(files.file("testcases/1/input.txt")?.async("string")).resolves.toBe("c\n");
+    await expect(files.file("testcases/2/input.txt")?.async("string")).resolves.toBe("a\n");
+
+    for (const subtasks of [
+      "not json",
+      JSON.stringify([{ cases: [0, 1] }]),
+      JSON.stringify([{ cases: [0, 1, 2, 3] }]),
+      JSON.stringify([{ cases: [0, 1] }, { cases: [1, 2] }]),
+    ]) {
+      const bad = await push({ ...cases, "subtasks.json": subtasks });
+      expect(bad.status, subtasks).toBe(400);
+    }
+    expect(await testPrisma.testcaseSet.count({ where: { problemId: problem.id } })).toBe(2);
+  }, 60_000);
+
+  it("lists the problems the caller can edit", async () => {
+    const author = await signIn();
+    const other = await signIn();
+    const draft = await draftOf(author);
+    const published = await createTestProblem({ authorId: author.user.id });
+    const foreign = await draftOf(other);
+
+    const listed = await api(author, "GET", "/problems/editable?sort=desc");
+    expect(listed.status, await listed.clone().text()).toBe(200);
+    const body = (await listed.json()) as {
+      items: { id: string; status: string; visibility: string }[];
+      nextCursor: null;
+    };
+    expect(body.nextCursor).toBeNull();
+    expect(body.items.map((item) => item.id).sort()).toEqual([draft.id, published.id].sort());
+    expect(body.items.find((item) => item.id === draft.id)).toMatchObject({
+      status: "draft",
+      visibility: "private",
+    });
+    expect(body.items.some((item) => item.id === foreign.id)).toBe(false);
+    expect((await api(author, "GET", "/problems/editable?sort=sideways")).status).toBe(400);
+  }, 60_000);
+
+  it("reads and sets an Advanced problem's images", async () => {
+    const author = await signIn();
+    const outsider = await signIn();
+    await testPrisma.user.update({
+      where: { id: author.user.id },
+      data: { canCreateAdvancedProblems: true },
+    });
+    const created = await api(author, "POST", "/problems", { body: { mode: "advanced" } });
+    expect(created.status, await created.clone().text()).toBe(201);
+    const { id } = (await created.json()) as { id: string };
+    const base = `/problems/${id}/advanced-config`;
+    const digest = `sha256:${"b".repeat(64)}`;
+    const images = {
+      runImageRef: `ghcr.io/nojv-tw/run@${digest}`,
+      gradeImageRef: `ghcr.io/nojv-tw/grade@${digest}`,
+    };
+
+    const initial = await api(author, "GET", base);
+    expect(initial.status, await initial.clone().text()).toBe(200);
+    await expect(initial.json()).resolves.toMatchObject({
+      verified: false,
+      registryNamespace: null,
+      allowedRegistries: expect.arrayContaining(["ghcr.io"]),
+    });
+
+    const set = await api(author, "PUT", base, {
+      body: { ...images, maxScore: 50, requiredPaths: ["main.c"] },
+    });
+    expect(set.status, await set.clone().text()).toBe(204);
+    await expect((await api(author, "GET", base)).json()).resolves.toEqual({
+      config: {
+        ...images,
+        networkMode: "none",
+        serviceImageRef: null,
+        maxScore: 50,
+        requiredPaths: ["main.c"],
+      },
+      verified: false,
+      allowedRegistries: expect.arrayContaining(["ghcr.io"]),
+      registryNamespace: null,
+    });
+
+    const unpinned = await api(author, "PUT", base, {
+      body: { ...images, runImageRef: "ghcr.io/nojv-tw/run:latest" },
+    });
+    expect(unpinned.status).toBe(400);
+    await expect(unpinned.json()).resolves.toMatchObject({
+      detail: expect.stringContaining("digest-pinned"),
+    });
+    const noService = await api(author, "PUT", base, {
+      body: { ...images, networkMode: "service" },
+    });
+    expect(noService.status).toBe(400);
+
+    expect((await api(outsider, "GET", base)).status).toBe(404);
+    expect((await api(outsider, "PUT", base, { body: images })).status).toBe(403);
+    await testPrisma.problem.update({ where: { id }, data: { status: "published" } });
+    expect((await api(author, "PUT", base, { body: images })).status).toBe(409);
+    await testPrisma.problem.update({ where: { id }, data: { status: "draft" } });
+    await testPrisma.user.update({
+      where: { id: author.user.id },
+      data: { canCreateAdvancedProblems: false },
+    });
+    expect((await api(author, "PUT", base, { body: images })).status).toBe(403);
+
+    const standard = await draftOf(author);
+    expect((await api(author, "GET", `/problems/${standard.id}/advanced-config`)).status).toBe(
+      409,
     );
   }, 60_000);
 

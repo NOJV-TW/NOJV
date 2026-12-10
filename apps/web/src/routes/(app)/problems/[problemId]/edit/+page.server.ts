@@ -7,7 +7,6 @@ import {
   testcaseUpdateSchema,
   judgeConfigSchema,
   problemTags,
-  advancedConfigSchema,
   userHandleSchema,
 } from "@nojv/core";
 import type { ProblemBasicInfo } from "@nojv/core";
@@ -21,8 +20,7 @@ import { handleLoad } from "#lib/server/shared/load-wrapper.js";
 import { parseJsonField, readStringField } from "#lib/server/shared/form-utils.js";
 import {
   allowedImageRegistries,
-  buildAdvancedConfigFromInput,
-  createAdvancedImageConfigInputSchema,
+  applyAdvancedImageConfig,
 } from "#lib/server/advanced-image-config.js";
 import { getWebEnv } from "#lib/server/env.js";
 import type { FormMessage } from "#lib/types/form-message.js";
@@ -236,37 +234,8 @@ export const actions: Actions = {
       return fail(400, { error: "Invalid data: not valid JSON" });
     }
 
-    const registryCredential = await registryDomain.getRegistryCredentialStatus(actor.userId);
-    const currentProblem = await problemDomain.getProblemRowById(problemId);
-    const currentConfig = advancedConfigSchema.safeParse(currentProblem?.advancedConfig);
-    const existingImageRefs = currentConfig.success
-      ? [
-          currentConfig.data.run.imageRef,
-          currentConfig.data.grade.imageRef,
-          ...(currentConfig.data.network.service
-            ? [currentConfig.data.network.service.imageRef]
-            : []),
-        ]
-      : [];
-    const parsed = createAdvancedImageConfigInputSchema({
-      allowAnyPlatformRegistryNamespace: actor.platformRole === "admin",
-      platformRegistryHost: getWebEnv().REGISTRY_PUBLIC_HOST,
-      platformRegistryNamespace: registryCredential?.username ?? null,
-      existingImageRefs,
-    }).safeParse(json);
-    if (!parsed.success) {
-      return fail(400, { error: parsed.error.issues.map((issue) => issue.message).join(" ") });
-    }
-
-    await problemDomain.updateAdvancedJudgeConfiguration(actor, problemId, {
-      config: buildAdvancedConfigFromInput(parsed.data),
-      requiredPaths: parsed.data.requiredPaths,
-      retainedImageRefs: [
-        parsed.data.runImageRef,
-        parsed.data.gradeImageRef,
-        parsed.data.serviceImageRef,
-      ].filter((ref): ref is string => ref !== undefined && existingImageRefs.includes(ref)),
-    });
+    const failure = await applyAdvancedImageConfig(actor, problemId, json);
+    if (failure) return fail(400, failure);
     return { success: true };
   }),
 

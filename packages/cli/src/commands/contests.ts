@@ -1,28 +1,51 @@
-import { int, one, oneOf, str, time } from "../lib/args";
+import {
+  arg,
+  int,
+  languages,
+  nothingToChange,
+  oneOf,
+  problemSpecs,
+  required,
+  str,
+  time,
+} from "../lib/args";
 import type { NojvClient } from "../lib/client";
-import type { Command, Values } from "../lib/command";
+import { confirm, type Command, type Values } from "../lib/command";
 import { UsageError } from "../lib/errors";
 import { localTime, table } from "../lib/format";
+import { letter, resolveProblemRef } from "../lib/problem-ref";
 
 const SCORING = ["problem_count", "weighted_count", "point_sum"] as const;
 const BOARD = ["live", "frozen", "hidden"] as const;
-const TEMPLATES = ["noComment", "readProblem", "yes", "no"] as const;
 
-function csv(value: string): string[] {
-  return value
-    .split(",")
-    .map((v) => v.trim())
-    .filter(Boolean);
+type ContestView = Awaited<ReturnType<NojvClient["contests"]["get"]>>;
+type Scoring = ContestView["scoringMode"];
+
+async function contestProblems(
+  client: NojvClient,
+  values: Values,
+  currentScoring: () => Promise<Scoring>,
+) {
+  const specs = problemSpecs(values, 1);
+  if (!specs) return undefined;
+  if (specs.some((spec) => spec.points !== undefined)) {
+    const scoring = oneOf(values, "scoring", SCORING) ?? (await currentScoring());
+    if (scoring !== "weighted_count") {
+      throw new UsageError(
+        `Problem points apply only with --scoring weighted_count; this contest scores by ${scoring}. Drop the :<points> or pass --scoring weighted_count.`,
+      );
+    }
+  }
+  return Promise.all(
+    specs.map(async ({ ref, points }) => {
+      const { problemId } = await resolveProblemRef(client, ref);
+      return points === undefined ? { problemId } : { problemId, points };
+    }),
+  );
 }
 
-function problemList(value: string) {
-  return csv(value).map((entry) => {
-    const [problemId = "", points] = entry.split(":");
-    if (points === undefined) return { problemId };
-    if (!/^-?\d+$/.test(points))
-      throw new UsageError(`--problems points must be integers: ${entry}`);
-    return { problemId, points: Number(points) };
-  });
+async function storedScoring(client: NojvClient, id: string): Promise<Scoring> {
+  return (await client.contests.get({ id })).scoringMode;
 }
 
 function phase(contest: { visibility: string; startsAt: string; endsAt: string }): string {
@@ -33,73 +56,52 @@ function phase(contest: { visibility: string; startsAt: string; endsAt: string }
   return "ended";
 }
 
-const settingOptions = {
-  title: { type: "string" },
-  summary: { type: "string" },
-  starts: { type: "string" },
-  ends: { type: "string" },
-  problems: { type: "string" },
-  languages: { type: "string" },
-  scoring: { type: "string" },
-  scoreboard: { type: "string" },
-  "freeze-at": { type: "string" },
-  cooldown: { type: "string" },
-  penalty: { type: "string" },
+const problemOption = {
+  problem: {
+    type: "string",
+    multiple: true,
+    description:
+      "A problem in contest order; :<points> only with --scoring weighted_count (default 100)",
+  },
 } as const;
 
+const settingOptions = {
+  title: { type: "string", description: "Contest title" },
+  summary: { type: "string", description: "Description shown on the contest page" },
+  starts: { type: "string", description: "Start time" },
+  ends: { type: "string", description: "End time; a date alone means 23:59 that day" },
+  languages: {
+    type: "string",
+    description: "Allowed languages, comma-separated (default all)",
+  },
+  scoring: {
+    type: "string",
+    description: "Ranking: problem_count, weighted_count or point_sum",
+  },
+  scoreboard: { type: "string", description: "Scoreboard: live, frozen or hidden" },
+  "freeze-at": { type: "string", description: "When the scoreboard freezes" },
+  cooldown: { type: "string", description: "Seconds between submissions, 0-3600" },
+  penalty: { type: "string", description: "Penalty minutes per wrong submission, 0-1440" },
+} as const;
+
+const problemUsage = "--problem <problem>[:<points>]";
 const optionalUsage =
   "[--languages <lang,...>] [--scoring problem_count|weighted_count|point_sum] [--scoreboard live|frozen|hidden] [--freeze-at <time>] [--cooldown <sec>] [--penalty <min>]";
-const settingsUsage = `[--title <t>] [--summary <s>] [--starts <time>] [--ends <time>] [--problems <id[:points],...>] ${optionalUsage}`;
+const settingsUsage = `[--title <title>] [--summary <text>] [--starts <time>] [--ends <time>] ${optionalUsage}`;
 
-type ContestPatch = Parameters<NojvClient["contests"]["update"]>[0];
-type Settings = Omit<ContestPatch, "id" | "visibility" | "inviteCode">;
-
-function settings(values: Values): Settings {
-  const v = (name: string) => str(values, name);
-  const out: Settings = {};
-  const title = v("title");
-  if (title !== undefined) out.title = title;
-  const summary = v("summary");
-  if (summary !== undefined) out.summary = summary;
-  const starts = time(values, "starts");
-  if (starts !== undefined) out.startsAt = starts;
-  const ends = time(values, "ends");
-  if (ends !== undefined) out.endsAt = ends;
-  const problems = v("problems");
-  if (problems !== undefined) out.problems = problemList(problems);
-  const languages = v("languages");
-  if (languages !== undefined) {
-    out.allowedLanguages = csv(languages) as NonNullable<Settings["allowedLanguages"]>;
-  }
-  const scoring = oneOf(values, "scoring", SCORING);
-  if (scoring !== undefined) out.scoringMode = scoring;
-  const board = oneOf(values, "scoreboard", BOARD);
-  if (board !== undefined) out.scoreboardMode = board;
-  const freezeAt = time(values, "freeze-at");
-  if (freezeAt !== undefined) out.frozenAt = freezeAt;
-  const cooldown = int(values, "cooldown");
-  if (cooldown !== undefined) out.submitCooldownSec = cooldown;
-  const penalty = int(values, "penalty");
-  if (penalty !== undefined) out.penaltyMinutesPerWrong = penalty;
-  return out;
-}
-
-interface ContestView {
-  id: string;
-  title: string;
-  summary: string;
-  visibility: string;
-  startsAt: string;
-  endsAt: string;
-  frozenAt: string | null;
-  scoringMode: string;
-  scoreboardMode: string;
-  allowedLanguages: string[];
-  participantCount: number;
-  isManager: boolean;
-  inviteCode: string | null;
-  problems: { id: string; ordinal: number; points: number; title: string }[] | null;
-  registration: { status: string } | null;
+function settings(values: Values) {
+  return {
+    title: str(values, "title"),
+    summary: str(values, "summary"),
+    startsAt: time(values, "starts"),
+    endsAt: time(values, "ends", { endOfDay: true }),
+    allowedLanguages: languages(values),
+    scoringMode: oneOf(values, "scoring", SCORING),
+    scoreboardMode: oneOf(values, "scoreboard", BOARD),
+    frozenAt: time(values, "freeze-at"),
+    submitCooldownSec: int(values, "cooldown", { min: 0, max: 3600 }),
+    penaltyMinutesPerWrong: int(values, "penalty", { min: 0, max: 1440 }),
+  };
 }
 
 function describe(contest: ContestView): string {
@@ -120,7 +122,7 @@ function describe(contest: ContestView): string {
   lines.push(
     contest.problems
       ? table(
-          contest.problems.map((p) => ({ ...p, letter: String.fromCharCode(64 + p.ordinal) })),
+          contest.problems.map((p) => ({ ...p, letter: letter(p.ordinal) })),
           ["letter", "id", "title", "points"],
         )
       : "Problems are hidden until the contest starts.",
@@ -133,10 +135,10 @@ export const contestCommands: Command[] = [
     path: ["contests", "list"],
     summary: "Contests you can join, have joined or manage",
     async run(ctx) {
-      const { items } = await (await ctx.client()).contests.list();
+      const result = await (await ctx.client()).contests.list();
       ctx.out(
         table(
-          items.map((c) => ({
+          result.items.map((c) => ({
             ...c,
             status: phase(c),
             starts: localTime(c.startsAt),
@@ -146,18 +148,19 @@ export const contestCommands: Command[] = [
           ["id", "title", "status", "starts", "ends", "score", "role"],
         ),
       );
-      return items;
+      return result;
     },
   },
   {
     path: ["contests", "show"],
     summary: "Contest detail, problems and your registration",
-    usage: "<contest>",
+    usage: "<contestId>",
+    positionals: 1,
     async run(ctx, _values, positionals) {
       const contest = await (
         await ctx.client()
       ).contests.get({
-        id: one(positionals, "contest id"),
+        id: arg(positionals, 0, "contestId"),
       });
       ctx.out(describe(contest));
       return contest;
@@ -166,10 +169,11 @@ export const contestCommands: Command[] = [
   {
     path: ["contests", "register"],
     summary: "Register for a contest; a private contest needs --code",
-    usage: "<contest> [--code <invite code>]",
-    options: { code: { type: "string" } },
+    usage: "<contestId> [--code <code>]",
+    positionals: 1,
+    options: { code: { type: "string", description: "Invite code of a private contest" } },
     async run(ctx, values, positionals) {
-      const id = one(positionals, "contest id");
+      const id = arg(positionals, 0, "contestId");
       const code = str(values, "code");
       const result = await (
         await ctx.client()
@@ -184,9 +188,10 @@ export const contestCommands: Command[] = [
   {
     path: ["contests", "unregister"],
     summary: "Withdraw your registration before the contest starts",
-    usage: "<contest>",
+    usage: "<contestId>",
+    positionals: 1,
     async run(ctx, _values, positionals) {
-      const id = one(positionals, "contest id");
+      const id = arg(positionals, 0, "contestId");
       await (await ctx.client()).contests.unregister({ id });
       ctx.out(`Not registered for ${id}.`);
       return { contestId: id, registered: false };
@@ -195,17 +200,18 @@ export const contestCommands: Command[] = [
   {
     path: ["contests", "scoreboard"],
     summary: "Contest scoreboard (live for organisers, frozen view for others)",
-    usage: "<contest> [--top <n>]",
-    options: { top: { type: "string" } },
+    usage: "<contestId> [--top <n>]",
+    positionals: 1,
+    options: { top: { type: "string", description: "Show only the first n rows" } },
     async run(ctx, values, positionals) {
+      const top = int(values, "top", { min: 1 });
       const board = await (
         await ctx.client()
       ).contests.scoreboard({
-        id: one(positionals, "contest id"),
+        id: arg(positionals, 0, "contestId"),
       });
-      const top = int(values, "top");
       const entries = top === undefined ? board.entries : board.entries.slice(0, top);
-      const letters = board.problems.map((p) => String.fromCharCode(64 + p.ordinal));
+      const letters = board.problems.map((p) => letter(p.ordinal));
       ctx.out(
         table(
           entries.map((e) => ({
@@ -233,15 +239,19 @@ export const contestCommands: Command[] = [
   },
   {
     path: ["contests", "problems"],
-    summary: "List a contest's problems, with your status after it ends; --set replaces them",
-    usage: "<contest> [--set <id[:points],...>]",
-    options: { set: { type: "string" } },
+    summary:
+      "List a contest's problems, with your status after it ends; --problem replaces them",
+    usage: `<contestId> [${problemUsage}]...`,
+    positionals: 1,
+    options: problemOption,
     async run(ctx, values, positionals) {
-      const id = one(positionals, "contest id");
+      const id = arg(positionals, 0, "contestId");
       const client = await ctx.client();
-      const set = str(values, "set");
-      const contest = set
-        ? await client.contests.update({ id, problems: problemList(set) })
+      const replacement = await contestProblems(client, values, () =>
+        storedScoring(client, id),
+      );
+      const contest = replacement
+        ? await client.contests.update({ id, problems: replacement })
         : await client.contests.get({ id });
       if (!contest.problems) {
         ctx.out("Problems are hidden until the contest starts.");
@@ -258,7 +268,7 @@ export const contestCommands: Command[] = [
         : new Map<string, string>();
       const problems = contest.problems.map((p) => ({
         ...p,
-        letter: String.fromCharCode(64 + p.ordinal),
+        letter: letter(p.ordinal),
         ...(ended ? { status: status.get(p.id) ?? "untouched" } : {}),
       }));
       ctx.out(
@@ -275,40 +285,40 @@ export const contestCommands: Command[] = [
   {
     path: ["contests", "create"],
     summary: "Create a contest (published at once unless --draft)",
-    usage: `--id <slug> --title <t> --summary <s> --starts <time> --ends <time> --problems <id[:points],...> ${optionalUsage} [--invite-code <code>] [--draft]`,
+    usage: `--id <contestId> --title <title> --summary <text> --starts <time> --ends <time> ${problemUsage}... ${optionalUsage} [--invite-code <code>] [--draft]`,
     options: {
-      id: { type: "string" },
+      id: { type: "string", description: "Contest id used in links (a slug)" },
       ...settingOptions,
-      "invite-code": { type: "string" },
-      draft: { type: "boolean" },
+      ...problemOption,
+      "invite-code": {
+        type: "string",
+        description: "Make the contest private; registering needs this code",
+      },
+      draft: { type: "boolean", description: "Create it as a draft instead of publishing" },
     },
     async run(ctx, values) {
-      const s = settings(values);
-      const id = str(values, "id");
-      const required: [string, unknown][] = [
-        ["id", id],
-        ["title", s.title],
-        ["summary", s.summary],
-        ["starts", s.startsAt],
-        ["ends", s.endsAt],
-        ["problems", s.problems],
-      ];
-      const missing = required.filter(([, v]) => v === undefined).map(([name]) => `--${name}`);
-      if (missing.length > 0) throw new UsageError(`Missing ${missing.join(", ")}.`);
-      const code = str(values, "invite-code");
-      const { frozenAt, ...rest } = s;
-      const { body } = await (
-        await ctx.client()
-      ).contests.create({
+      const { frozenAt, ...rest } = settings(values);
+      const id = required(values, "id");
+      const title = required(values, "title");
+      const summary = required(values, "summary");
+      const startsAt = required(values, "starts", time);
+      const endsAt = required(values, "ends", (v, n) => time(v, n, { endOfDay: true }));
+      const inviteCode = str(values, "invite-code");
+      const client = await ctx.client();
+      const problems = await contestProblems(client, values, () =>
+        Promise.resolve("problem_count"),
+      );
+      if (!problems) throw new UsageError("Missing --problem.");
+      const { body } = await client.contests.create({
         ...rest,
-        id: id ?? "",
-        title: s.title ?? "",
-        summary: s.summary ?? "",
-        startsAt: s.startsAt ?? "",
-        endsAt: s.endsAt ?? "",
-        problems: s.problems ?? [],
+        id,
+        title,
+        summary,
+        startsAt,
+        endsAt,
+        problems,
         ...(frozenAt ? { frozenAt } : {}),
-        ...(code ? { inviteCode: code } : {}),
+        ...(inviteCode ? { inviteCode } : {}),
         draft: values.draft === true,
       });
       ctx.out(`Created ${body.id} (${phase(body)}).`);
@@ -317,18 +327,26 @@ export const contestCommands: Command[] = [
   },
   {
     path: ["contests", "update"],
-    summary: "Change a contest's settings, problems or scoreboard freeze",
-    usage: `<contest> ${settingsUsage} [--unfreeze]`,
-    options: { ...settingOptions, unfreeze: { type: "boolean" } },
+    summary:
+      "Change a contest's settings or scoreboard freeze (problems: `nojv contests problems`)",
+    usage: `<contestId> ${settingsUsage} [--unfreeze]`,
+    positionals: 1,
+    options: {
+      ...settingOptions,
+      unfreeze: { type: "boolean", description: "Remove the scoreboard freeze" },
+    },
     async run(ctx, values, positionals) {
-      const id = one(positionals, "contest id");
+      const id = arg(positionals, 0, "contestId");
       const patch = settings(values);
-      if (values.unfreeze && patch.frozenAt) {
+      if (values.unfreeze === true && patch.frozenAt) {
         throw new UsageError("Use either --freeze-at or --unfreeze.");
       }
-      const body = values.unfreeze ? { ...patch, frozenAt: null } : patch;
-      if (Object.keys(body).length === 0) throw new UsageError("Nothing to change.");
-      const contest = await (await ctx.client()).contests.update({ id, ...body });
+      const client = await ctx.client();
+      const body = nothingToChange({
+        ...patch,
+        frozenAt: values.unfreeze === true ? null : patch.frozenAt,
+      });
+      const contest = await client.contests.update({ id, ...body });
       ctx.out(describe(contest));
       return contest;
     },
@@ -336,9 +354,10 @@ export const contestCommands: Command[] = [
   {
     path: ["contests", "publish"],
     summary: "Publish a draft contest",
-    usage: "<contest>",
+    usage: "<contestId>",
+    positionals: 1,
     async run(ctx, _values, positionals) {
-      const id = one(positionals, "contest id");
+      const id = arg(positionals, 0, "contestId");
       const contest = await (
         await ctx.client()
       ).contests.update({ id, visibility: "published" });
@@ -349,177 +368,26 @@ export const contestCommands: Command[] = [
   {
     path: ["contests", "delete"],
     summary: "Delete a draft contest (needs --yes)",
-    usage: "<contest> --yes",
-    options: { yes: { type: "boolean" } },
+    usage: "<contestId> --yes",
+    positionals: 1,
+    options: {
+      yes: { type: "boolean", description: "Do it; without it, only show what would happen" },
+    },
     async run(ctx, values, positionals) {
-      const id = one(positionals, "contest id");
+      const id = arg(positionals, 0, "contestId");
       const client = await ctx.client();
       if (values.yes !== true) {
         const contest = await client.contests.get({ id });
-        ctx.out(
-          `Would delete draft contest ${contest.id} "${contest.title}" with ${String(contest.problems?.length ?? 0)} problems. Run again with --yes.`,
+        return confirm(
+          ctx,
+          values,
+          `delete draft contest ${contest.id} "${contest.title}" with ${String(contest.problems?.length ?? 0)} problems`,
+          { contestId: id, deleted: false },
         );
-        return { contestId: id, deleted: false };
       }
       await client.contests.delete({ id });
       ctx.out(`Deleted ${id}.`);
       return { contestId: id, deleted: true };
-    },
-  },
-];
-
-const contextOptions = {
-  contest: { type: "string" },
-  assignment: { type: "string" },
-  exam: { type: "string" },
-} as const;
-
-function contextOf(values: Values) {
-  const given = (["contest", "assignment", "exam"] as const)
-    .map((type) => [type, str(values, type)] as const)
-    .filter((entry): entry is readonly ["contest" | "assignment" | "exam", string] =>
-      Boolean(entry[1]),
-    );
-  const [entry, ...rest] = given;
-  if (!entry || rest.length > 0) {
-    throw new UsageError("Give exactly one of --contest, --assignment or --exam.");
-  }
-  return entry;
-}
-
-interface ClarificationView {
-  id: string;
-  problem: { title: string } | null;
-  questionText: string;
-  answerText: string | null;
-  state: string;
-  isPublic: boolean;
-  isMine: boolean;
-  askedBy: { username: string } | null;
-  createdAt: string;
-}
-
-function clarificationRows(items: ClarificationView[]) {
-  return items.map((c) => ({
-    id: c.id,
-    state: c.state,
-    problem: c.problem?.title ?? "",
-    from: c.askedBy?.username ?? (c.isMine ? "you" : ""),
-    public: c.isPublic,
-    question: c.questionText,
-    answer: c.answerText ?? "",
-    asked: localTime(c.createdAt),
-  }));
-}
-
-const clarificationColumns = ["id", "state", "problem", "from", "public", "question", "answer"];
-
-export const clarificationCommands: Command[] = [
-  {
-    path: ["clarifications", "list"],
-    summary: "Questions and answers of a contest, assignment or exam",
-    usage: "--contest <id> | --assignment <id> | --exam <id> [--since <time>]",
-    options: { ...contextOptions, since: { type: "string" } },
-    async run(ctx, values) {
-      const [type, id] = contextOf(values);
-      const since = time(values, "since");
-      const { items } = await (
-        await ctx.client()
-      ).clarifications.list({
-        [`${type}Id`]: id,
-        ...(since ? { since } : {}),
-      });
-      ctx.out(table(clarificationRows(items), clarificationColumns));
-      return items;
-    },
-  },
-  {
-    path: ["clarifications", "ask"],
-    summary: "Ask a question in an assignment, or in a contest after it ends (not exams)",
-    usage: "--assignment <id> | --contest <id> [--problem <id>] <question...>",
-    options: { ...contextOptions, problem: { type: "string" } },
-    async run(ctx, values, positionals) {
-      const [type, id] = contextOf(values);
-      const questionText = positionals.join(" ").trim();
-      if (questionText.length < 10) {
-        throw new UsageError("The question must be at least 10 characters.");
-      }
-      const problemId = str(values, "problem");
-      const context =
-        type === "contest"
-          ? { type, contestId: id }
-          : type === "exam"
-            ? { type, examId: id }
-            : { type, assignmentId: id };
-      const { body } = await (
-        await ctx.client()
-      ).clarifications.create({
-        context,
-        questionText,
-        ...(problemId ? { problemId } : {}),
-      });
-      ctx.out(`Asked ${body.id}.`);
-      return body;
-    },
-  },
-  {
-    path: ["clarifications", "answer"],
-    summary:
-      "Answer a question for everyone (--private for the asker only), or with a public --template",
-    usage: `<clarification> (<answer...> [--private] | --template ${TEMPLATES.join("|")})`,
-    options: { template: { type: "string" }, private: { type: "boolean" } },
-    async run(ctx, values, positionals) {
-      const [id, ...words] = positionals;
-      if (!id) throw new UsageError("Give the clarification id.");
-      const text = words.join(" ").trim();
-      const template = oneOf(values, "template", TEMPLATES);
-      if (Boolean(text) === Boolean(template)) {
-        throw new UsageError("Give either an answer or --template.");
-      }
-      if (template && values.private === true) {
-        throw new UsageError("Standard replies are always public.");
-      }
-      const row = await (
-        await ctx.client()
-      ).clarifications.answer({
-        id,
-        ...(template ? { template } : { answerText: text, isPublic: values.private !== true }),
-      });
-      ctx.out(`Answered ${row.id}${row.isPublic ? " for everyone" : " privately"}.`);
-      return row;
-    },
-  },
-  {
-    path: ["clarifications", "dismiss"],
-    summary: "Dismiss a question without answering",
-    usage: "<clarification>",
-    async run(ctx, _values, positionals) {
-      const row = await (
-        await ctx.client()
-      ).clarifications.dismiss({
-        id: one(positionals, "clarification id"),
-        state: "dismissed",
-      });
-      ctx.out(`Dismissed ${row.id}.`);
-      return row;
-    },
-  },
-  {
-    path: ["clarifications", "delete"],
-    summary: "Delete a question (needs --yes)",
-    usage: "<clarification> --yes",
-    options: { yes: { type: "boolean" } },
-    async run(ctx, values, positionals) {
-      const id = one(positionals, "clarification id");
-      const client = await ctx.client();
-      if (values.yes !== true) {
-        const row = await client.clarifications.get({ id });
-        ctx.out(`Would delete ${row.id}: "${row.questionText}". Run again with --yes.`);
-        return { clarificationId: id, deleted: false };
-      }
-      await client.clarifications.delete({ id });
-      ctx.out(`Deleted ${id}.`);
-      return { clarificationId: id, deleted: true };
     },
   },
 ];

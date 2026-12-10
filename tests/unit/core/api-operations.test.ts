@@ -22,7 +22,7 @@ describe("API contract operations", () => {
 
   it("accepts CLI credentials only where the contract says so", () => {
     expect(findApiOperation("POST", "/api/submissions")?.meta.credentials).toBe(true);
-    expect(findApiOperation("GET", "/api/submissions/history")?.meta.credentials).toBe(false);
+    expect(findApiOperation("GET", "/api/submissions/pending")?.meta.credentials).toBe(false);
     expect(findApiOperation("POST", "/api/device-authorizations")?.meta.credentials).toBe(
       false,
     );

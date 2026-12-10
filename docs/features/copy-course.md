@@ -67,4 +67,4 @@ Not copied: other memberships, library-only problems, submissions, participation
 
 ## CLI
 
-`nojv courses copy <courseId> --title --year --semester --start <YYYY-MM-DD>` reads `GET /api/courses/{courseId}/rollover`, maps the source start to the given date with no per-activity adjustments and posts `POST /api/courses/{courseId}/copies` (201 + `Location`). The other course commands (`create`, `update`, `archive`, `delete`, `members`, `announce`, `announcements`, `analytics`, `problems`) use the same `courses` contract operations as the web forms.
+`nojv courses copy <courseId> --year <year> --semester <1-3> --starts <YYYY-MM-DD> [--title <title>]` reads `GET /api/courses/{courseId}/rollover`, maps the source start to the given date with no per-activity adjustments and posts `POST /api/courses/{courseId}/copies` (201 + `Location`). The other course commands (`create`, `update`, `archive`, `delete`, `members list|add|role|rename|remove`, `announcements list|create|edit|delete`, `analytics`, `problems list|add|remove`) use the same `courses` contract operations as the web forms.

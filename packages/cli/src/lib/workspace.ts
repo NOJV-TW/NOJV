@@ -1,6 +1,8 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import type { CompareOptions, JudgeType } from "@nojv/core";
+
 import { CliError, EXIT } from "./errors";
 
 export const LANGUAGE_FILES = {
@@ -16,10 +18,10 @@ export const LANGUAGE_FILES = {
 
 export type WorkspaceLanguage = keyof typeof LANGUAGE_FILES;
 
+export const WORKSPACE_LANGUAGES = Object.keys(LANGUAGE_FILES) as WorkspaceLanguage[];
+
 export type WorkspaceContext =
-  | { type: "practice" }
-  | { type: "assignment"; assessmentId: string; courseId: string }
-  | { type: "contest"; contestId: string };
+  { type: "practice" } | { type: "assignment"; assessmentId: string; courseId: string };
 
 export interface WorkspaceSample {
   input: string;
@@ -33,37 +35,62 @@ export interface Workspace {
   displayId: number | null;
   title: string;
   context: WorkspaceContext;
+  judgeType?: JudgeType;
   language: WorkspaceLanguage;
   sourceFile: string;
   editableFiles?: string[];
+  workspaceFiles?: string[];
+  requiredPaths?: string[];
+  compare?: CompareOptions;
   timeLimitMs: number;
   memoryLimitMb: number;
   samples: WorkspaceSample[];
 }
 
 export const WORKSPACE_DIR = ".nojv";
-export const WORKSPACE_FILE = "workspace.json";
+const WORKSPACE_FILE = "workspace.json";
 
 export async function findWorkspace(
   start: string,
 ): Promise<{ root: string; workspace: Workspace }> {
   let dir = path.resolve(start);
   for (;;) {
+    const file = path.join(dir, WORKSPACE_DIR, WORKSPACE_FILE);
+    let raw: string | undefined;
     try {
-      const raw = await readFile(path.join(dir, WORKSPACE_DIR, WORKSPACE_FILE), "utf8");
-      return { root: dir, workspace: JSON.parse(raw) as Workspace };
-    } catch {
-      const parent = path.dirname(dir);
-      if (parent === dir) {
-        throw new CliError(
-          "Not inside a problem workspace. Run `nojv open <problem>` first, or pass the problem explicitly.",
-          EXIT.usage,
-          "no_workspace",
-        );
-      }
-      dir = parent;
+      raw = await readFile(file, "utf8");
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== "ENOENT" && code !== "ENOTDIR") throw error;
     }
+    if (raw !== undefined) return { root: dir, workspace: parseWorkspace(file, raw) };
+    const parent = path.dirname(dir);
+    if (parent === dir) {
+      throw new CliError(
+        "Not inside a problem workspace. Run `nojv open <problem>` first.",
+        EXIT.usage,
+        "no_workspace",
+      );
+    }
+    dir = parent;
   }
+}
+
+function parseWorkspace(file: string, raw: string): Workspace {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    parsed = null;
+  }
+  if ((parsed as Partial<Workspace> | null)?.version !== 1) {
+    throw new CliError(
+      `${file} is not a valid workspace file. Run \`nojv open <problem> --force\` to recreate it.`,
+      EXIT.usage,
+      "workspace_invalid",
+    );
+  }
+  return parsed as Workspace;
 }
 
 export async function writeWorkspace(root: string, workspace: Workspace): Promise<void> {
@@ -75,7 +102,7 @@ export async function writeWorkspace(root: string, workspace: Workspace): Promis
 }
 
 export function isLanguage(value: string): value is WorkspaceLanguage {
-  return value in LANGUAGE_FILES;
+  return Object.hasOwn(LANGUAGE_FILES, value);
 }
 
 export function insideWorkspace(root: string, relative: string): string | null {
@@ -105,10 +132,21 @@ export async function readSource(
   file?: string,
 ): Promise<string> {
   if (!file) return readWorkspaceFile(root, workspace.sourceFile);
-  const target = path.resolve(root, file);
   try {
-    return await readFile(target, "utf8");
+    return await readFile(file, "utf8");
   } catch {
-    throw new CliError(`Cannot read ${target}.`, EXIT.usage, "source_missing");
+    throw new CliError(`Cannot read ${file}.`, EXIT.usage, "source_missing");
   }
+}
+
+export function safeJoin(root: string, entry: string): string {
+  const target = insideWorkspace(root, entry);
+  if (!target) {
+    throw new CliError(
+      `Refusing to write outside ${root}: ${entry}`,
+      EXIT.error,
+      "unsafe_path",
+    );
+  }
+  return target;
 }

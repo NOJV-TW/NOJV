@@ -1,3 +1,5 @@
+import { parseArgs } from "node:util";
+
 import { describe, expect, it, vi } from "vitest";
 
 import { apiTokenDomain, plagiarismDomain } from "@nojv/application";
@@ -322,6 +324,9 @@ async function plagiarismFixture() {
     },
   });
   const problem = await createTestProblem({ authorId: teacher.user.id });
+  await testPrisma.assessmentProblem.create({
+    data: { assessmentId: assignment.id, problemId: problem.id, ordinal: 1, points: 100 },
+  });
   return { teacher, student, outsider, peer, course, assignment, problem };
 }
 
@@ -521,13 +526,17 @@ class RouteContext extends Context {
 function nojv(who: Signed) {
   const ctx = new RouteContext(who.token);
   const all: Command[] = [...postCommands, ...plagiarismCommands];
-  return async (words: string[], values: Record<string, string | boolean> = {}) => {
-    const command = all.find((c) => c.path.every((p, i) => words[i] === p));
-    if (!command) throw new Error(`no command ${words.join(" ")}`);
-    return (await command.run(ctx, values, words.slice(command.path.length))) as Record<
-      string,
-      unknown
-    >;
+  return async (argv: string[]) => {
+    const command = all.find((c) => c.path.every((p, i) => argv[i] === p));
+    if (!command) throw new Error(`no command ${argv.join(" ")}`);
+    const { values, positionals } = parseArgs({
+      args: argv.slice(command.path.length),
+      options: command.options ?? {},
+      allowPositionals: true,
+      strict: true,
+    });
+    expect(positionals.length).toBeLessThanOrEqual(command.positionals ?? 0);
+    return (await command.run(ctx, values, positionals)) as Record<string, unknown>;
   };
 }
 
@@ -539,10 +548,15 @@ describe("nojv commands against the route", () => {
     const asAuthor = nojv(author);
     const asReader = nojv(reader);
 
-    const post = await asAuthor(["posts", "create", problem.id], {
-      title: "Hint",
-      content: "Think about prefix sums.",
-    });
+    const post = await asAuthor([
+      "posts",
+      "create",
+      problem.id,
+      "--title",
+      "Hint",
+      "--content",
+      "Think about prefix sums.",
+    ]);
     const postId = String(post.id);
     const listed = await asReader(["posts", "list", problem.id]);
     expect(listed.items).toEqual([expect.objectContaining({ id: postId })]);
@@ -550,33 +564,35 @@ describe("nojv commands against the route", () => {
       voteScore: 1,
       viewerVote: 1,
     });
-    const comment = await asReader(["comments", "add", postId], { content: "Thanks!" });
+    const comment = await asReader(["comments", "add", postId, "Thanks!"]);
     const shown = await asAuthor(["posts", "show", postId]);
     expect(shown.comments).toEqual([expect.objectContaining({ id: comment.id })]);
     await expect(
-      asReader(["posts", "report", postId], { reason: "Spoiler" }),
+      asReader(["posts", "report", postId, "--reason", "Spoiler"]),
     ).resolves.toMatchObject({ postId, status: "open" });
     await expect(asReader(["comments", "delete", String(comment.id)])).resolves.toMatchObject({
       deleted: false,
+      dryRun: true,
     });
     await expect(
-      asReader(["comments", "delete", String(comment.id)], { yes: true }),
+      asReader(["comments", "delete", String(comment.id), "--yes"]),
     ).resolves.toMatchObject({ deleted: true });
     await expect(asAuthor(["posts", "delete", postId])).resolves.toMatchObject({
       deleted: false,
+      dryRun: true,
       post: { title: "Hint" },
     });
-    await expect(asAuthor(["posts", "delete", postId], { yes: true })).resolves.toMatchObject({
+    await expect(asAuthor(["posts", "delete", postId, "--yes"])).resolves.toMatchObject({
       deleted: true,
     });
 
     const { teacher, student, peer, assignment, problem: hw } = await plagiarismFixture();
     const asTeacher = nojv(teacher);
-    const where = { assignment: assignment.id };
-    await expect(asTeacher(["plagiarism", "status"], where)).resolves.toMatchObject({
+    const where = ["--assignment", assignment.id];
+    await expect(asTeacher(["plagiarism", "status", ...where])).resolves.toMatchObject({
       report: null,
     });
-    await expect(asTeacher(["plagiarism", "run"], where)).resolves.toMatchObject({
+    await expect(asTeacher(["plagiarism", "run", ...where])).resolves.toMatchObject({
       status: "pending",
     });
     await plagiarismDomain.saveResults(
@@ -596,21 +612,34 @@ describe("nojv commands against the route", () => {
       null,
     );
     const pairKey = plagiarismDomain.buildPairKey(student.user.id, peer.id, hw.id);
-    await expect(asTeacher(["plagiarism", "status"], where)).resolves.toMatchObject({
+    await expect(asTeacher(["plagiarism", "status", ...where])).resolves.toMatchObject({
       status: "completed",
       pairCount: 1,
       flaggedCount: 0,
     });
-    const flag = await asTeacher(["plagiarism", "flag", pairKey], { ...where, note: "ok" });
+    const flag = await asTeacher([
+      "plagiarism",
+      "flag",
+      peer.id,
+      student.user.id,
+      "A",
+      ...where,
+      "--note",
+      "ok",
+    ]);
     expect(flag).toMatchObject({ pairKey, note: "ok" });
-    await expect(asTeacher(["plagiarism", "pairs"], where)).resolves.toMatchObject({
-      pairs: [],
+    await expect(asTeacher(["plagiarism", "pairs", ...where])).resolves.toMatchObject({
+      items: [],
+      status: "completed",
     });
     await expect(
-      asTeacher(["plagiarism", "pairs"], { ...where, flagged: true }),
-    ).resolves.toMatchObject({ pairs: [{ pairKey, flagId: flag.id }] });
+      asTeacher(["plagiarism", "pairs", ...where, "--flagged"]),
+    ).resolves.toMatchObject({ items: [{ pairKey, flagId: flag.id }] });
     await expect(
-      asTeacher(["plagiarism", "unflag", pairKey], { ...where, yes: true }),
+      asTeacher(["plagiarism", "unflag", student.user.id, peer.id, hw.id, ...where]),
+    ).resolves.toEqual({ removed: false, flag: { id: flag.id }, dryRun: true });
+    await expect(
+      asTeacher(["plagiarism", "unflag", pairKey, ...where, "--yes"]),
     ).resolves.toEqual({ removed: true, flag: { id: flag.id } });
   });
 });

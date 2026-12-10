@@ -5,9 +5,14 @@ import {
   ForbiddenError,
   NotFoundError,
   problemDomain,
+  registryDomain,
   ValidationError,
 } from "@nojv/application";
 
+import {
+  allowedImageRegistries,
+  applyAdvancedImageConfig,
+} from "#lib/server/advanced-image-config.js";
 import { requireApiAuth } from "#lib/server/auth.js";
 import { buildScaffoldZip, scaffoldZipFilename } from "#lib/server/advanced-scaffold/index.js";
 import { loadAssignmentAccess } from "#lib/server/course-access.js";
@@ -59,6 +64,11 @@ export const problems = {
       statusCounts: result.statusCounts,
     };
   }),
+  listEditable: p.listEditable.handler(async ({ context, input }) => {
+    const actor = requireApiAuth(context.event);
+    const items = await problemDomain.listEditableProblems(actor.userId, input.sort);
+    return { items, nextCursor: null };
+  }),
   get: p.get.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);
     const { access, problem } = await problemDomain.getProblemPageDataWithAccess(input.id);
@@ -106,6 +116,10 @@ export const problems = {
     return {
       ...problem,
       allowedLanguages,
+      compare: {
+        caseSensitive: problem.judgeConfig.compare?.caseSensitive ?? true,
+        floatTolerance: problem.judgeConfig.compare?.floatTolerance ?? null,
+      },
       bookmarked: await problemDomain.isBookmarked(actor.userId, problem.id),
     };
   }),
@@ -173,6 +187,35 @@ export const problems = {
       checkerScript: input.checkerScript,
       interactorScript: input.interactorScript,
     });
+  }),
+  getAdvancedConfig: p.getAdvancedConfig.handler(async ({ context, input }) => {
+    const actor = requireApiAuth(context.event);
+    const { config, requiredPaths, verified } =
+      await problemDomain.getAdvancedJudgeConfiguration(actor, input.id);
+    const registryCredential = await registryDomain.getRegistryCredentialStatus(actor.userId);
+    return {
+      config: config
+        ? {
+            runImageRef: config.run.imageRef,
+            gradeImageRef: config.grade.imageRef,
+            networkMode: config.network.mode,
+            serviceImageRef: config.network.service?.imageRef ?? null,
+            maxScore: config.maxScore,
+            requiredPaths,
+          }
+        : null,
+      verified,
+      allowedRegistries: allowedImageRegistries(),
+      registryNamespace: registryCredential?.username ?? null,
+    };
+  }),
+  setAdvancedConfig: p.setAdvancedConfig.handler(async ({ context, input }) => {
+    const actor = requireApiAuth(context.event);
+    const { id, ...body } = input;
+    await problemDomain.assertCanCreateAdvancedProblems(actor);
+    await problemDomain.assertProblemEditAccess(actor, id);
+    const failure = await applyAdvancedImageConfig(actor, id, body);
+    if (failure) throw new ValidationError(failure.error);
   }),
   getChecker: p.getChecker.handler(async ({ context, input }) => {
     const actor = requireApiAuth(context.event);

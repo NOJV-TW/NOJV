@@ -2,11 +2,11 @@ import { spawn } from "node:child_process";
 import { hostname } from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { readStdin } from "../lib/args";
-import { createClient, NojvApiError } from "../lib/client";
+import { readStdin, str } from "../lib/args";
+import { createClient } from "../lib/client";
 import type { Command, Context } from "../lib/command";
 import { removeProfile, saveProfile } from "../lib/config";
-import { CliError, EXIT, UsageError } from "../lib/errors";
+import { CliError, EXIT, NojvApiError, UsageError } from "../lib/errors";
 
 function openBrowser(target: string, server: string): void {
   let url: URL;
@@ -48,6 +48,7 @@ async function deviceLogin(ctx: Context, noBrowser: boolean): Promise<string> {
     } catch (error) {
       if (!(error instanceof NojvApiError)) throw error;
       if (error.code === "authorization_pending") continue;
+      if (error.code === "expired_token") break;
       if (error.code === "slow_down") {
         interval += 5;
         continue;
@@ -71,12 +72,15 @@ export const authCommands: Command[] = [
     summary: "Sign in through the browser, or store a token with --token / --with-token",
     usage: "[--token <token> | --with-token] [--no-browser]",
     options: {
-      token: { type: "string" },
-      "with-token": { type: "boolean" },
-      "no-browser": { type: "boolean" },
+      token: { type: "string", description: "Store this API token instead of signing in" },
+      "with-token": { type: "boolean", description: "Read the API token from stdin" },
+      "no-browser": {
+        type: "boolean",
+        description: "Print the sign-in link without opening it",
+      },
     },
     async run(ctx, values) {
-      let token = typeof values.token === "string" ? values.token.trim() : undefined;
+      let token = str(values, "token")?.trim();
       if (values["with-token"]) token = (await readStdin()).trim();
       if (token === "") throw new UsageError("The token is empty.");
       token ??= await deviceLogin(ctx, values["no-browser"] === true);

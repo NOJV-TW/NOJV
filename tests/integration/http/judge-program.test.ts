@@ -102,3 +102,54 @@ describe("GET /api/problems/[id]/judge-program", () => {
     expect((await getJudgeProgram(problem.id, student)).status).toBe(404);
   });
 });
+
+describe("GET /api/problems/[id] local judging data", () => {
+  function getProblem(problemId: string, user: { id: string }): Promise<Response> {
+    return callRoute({
+      path: `/api/problems/${problemId}`,
+      module: judgeProgramRoute,
+      params: { rest: `problems/${problemId}` },
+      user,
+    });
+  }
+
+  it("returns the standard compare options", async () => {
+    const student = await createTestUser();
+    const problem = await createTestProblem({
+      judgeConfig: {
+        type: "standard",
+        compare: { caseSensitive: false, floatTolerance: 1e-6 },
+      },
+    });
+
+    const response = await getProblem(problem.id, student);
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      compare: { caseSensitive: false, floatTolerance: 1e-6 },
+      advancedRequiredPaths: [],
+    });
+  });
+
+  it("defaults to exact comparison when the problem sets no compare options", async () => {
+    const student = await createTestUser();
+    const problem = await createTestProblem({ judgeConfig: { type: "standard" } });
+
+    await expect((await getProblem(problem.id, student)).json()).resolves.toMatchObject({
+      compare: { caseSensitive: true, floatTolerance: null },
+    });
+  });
+
+  it("returns the required paths of an Advanced problem", async () => {
+    const student = await createTestUser();
+    const problem = await createTestProblem({
+      type: "special_env",
+      advancedRequiredPaths: ["main.py", "lib/util.py"],
+    });
+
+    await expect((await getProblem(problem.id, student)).json()).resolves.toMatchObject({
+      type: "special_env",
+      advancedRequiredPaths: ["main.py", "lib/util.py"],
+    });
+  });
+});

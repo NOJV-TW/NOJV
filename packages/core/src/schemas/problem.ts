@@ -203,6 +203,16 @@ export const problemTestcaseSetCreateSchema = z.object({
   weight: z.coerce.number().int().min(0).max(100_000).default(1),
 });
 
+export const problemBundleSubtasksSchema = z
+  .array(
+    problemTestcaseSetCreateSchema.pick({ description: true, weight: true }).extend({
+      cases: z.array(z.number().int().nonnegative()).min(1),
+    }),
+  )
+  .min(1);
+
+export type ProblemBundleSubtasks = z.infer<typeof problemBundleSubtasksSchema>;
+
 export const testcaseSetUpdateSchema = z.object({
   description: z.string().max(5_000).optional(),
   weight: z.coerce.number().int().min(0).max(100_000).optional(),

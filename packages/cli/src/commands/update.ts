@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { version } from "../../package.json";
 import type { Command } from "../lib/command";
 import { CliError, EXIT } from "../lib/errors";
+import { npmCommand } from "../lib/npm";
 import { latestPublishedVersion } from "../lib/update-check";
 
 export const updateCommands: Command[] = [
@@ -11,7 +12,9 @@ export const updateCommands: Command[] = [
     path: ["update"],
     summary: "Upgrade nojv to the latest release with npm",
     usage: "[--check]",
-    options: { check: { type: "boolean" } },
+    options: {
+      check: { type: "boolean", description: "Only report whether an update exists" },
+    },
     async run(ctx, values) {
       const latest = await latestPublishedVersion().catch(() => null);
       if (!latest)
@@ -30,10 +33,9 @@ export const updateCommands: Command[] = [
         return { current: version, latest, updated: false };
       }
       ctx.info(`Installing nojv ${latest}...`);
-      const npm = process.platform === "win32" ? "npm.cmd" : "npm";
-      const result = spawnSync(npm, ["install", "--global", `nojv@${latest}`], {
-        stdio: ["ignore", "inherit", "inherit"],
-        shell: process.platform === "win32",
+      const [npm, prefix] = npmCommand();
+      const result = spawnSync(npm, [...prefix, "install", "--global", `nojv@${latest}`], {
+        stdio: ["ignore", 2, 2],
       });
       if (result.status !== 0) {
         throw new CliError(

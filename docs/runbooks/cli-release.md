@@ -1,6 +1,6 @@
 # CLI release
 
-How the `nojv` npm package (the CLI in `packages/cli`) is versioned and published, and how to recover from a bad publish. It is released independently of the web app (ENG-10); web releases are in [Deployment](../operations/DEPLOYMENT.md#releasing). What the package does: [nojv CLI and SDK](../features/cli.md).
+How the `nojv` npm package (the CLI in `packages/cli`) is versioned and published, and how to recover from a bad publish. It is released independently of the web app (ENG-10); web releases are in [Deployment](../operations/DEPLOYMENT.md#releasing). What the package does: [nojv CLI](../features/cli.md).
 
 ## Key code
 
@@ -11,11 +11,11 @@ How the `nojv` npm package (the CLI in `packages/cli`) is versioned and publishe
 
 ## How a release flows
 
-| Event                                                                                      | Result                                                                                                                                               |
-| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PR touching `packages/cli/**`, `packages/core/src/api/**`, `.changeset/**` or the workflow | Job **Pack nojv**: build, run `--version` and `--help` on the bundle, `pnpm --filter nojv publish --dry-run`                                         |
-| Push to `main` with pending changesets                                                     | Job **Version PR or publish** opens or updates the PR "Release nojv CLI": new version in `package.json`, `CHANGELOG.md`, consumed changesets removed |
-| Push to `main` with no pending changesets (the version PR was merged)                      | The same job publishes the new version to npm with trusted publishing (OIDC) and provenance; no npm token is stored                                  |
+| Event                                                                                                                         | Result                                                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PR touching `packages/cli/**`, `packages/core/src/**` (the bundled contract and shared code), `.changeset/**` or the workflow | Job **Pack nojv**: build, run `--version` and `--help` on the bundle, `pnpm --filter nojv publish --dry-run`                                         |
+| Push to `main` with pending changesets                                                                                        | Job **Version PR or publish** opens or updates the PR "Release nojv CLI": new version in `package.json`, `CHANGELOG.md`, consumed changesets removed |
+| Push to `main` with no pending changesets (the version PR was merged)                                                         | The same job publishes the new version to npm with trusted publishing (OIDC) and provenance; no npm token is stored                                  |
 
 Versions start at `0.x`; `1.0.0` marks feature completeness. A pull request opened with `GITHUB_TOKEN` does not start other workflows, so the version PR shows no CI checks.
 

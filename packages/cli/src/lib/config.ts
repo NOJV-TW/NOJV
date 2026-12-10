@@ -6,14 +6,13 @@ export interface Profile {
   url: string;
   token: string;
   username?: string | undefined;
-  expiresAt?: string | null | undefined;
 }
 
 interface CredentialsFile {
   profiles: Record<string, Profile>;
 }
 
-export function configDir(): string {
+function configDir(): string {
   if (process.env.NOJV_CONFIG_DIR) return process.env.NOJV_CONFIG_DIR;
   if (process.platform === "win32" && process.env.APPDATA) {
     return path.join(process.env.APPDATA, "nojv");

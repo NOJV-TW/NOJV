@@ -34,6 +34,15 @@ const historyRowSchema = z
     score: z.number().nullable(),
     runtimeMs: z.number().nullable(),
     memoryKb: z.number().nullable(),
+    user: z
+      .object({ username: z.string().nullable(), name: z.string() })
+      .loose()
+      .nullable()
+      .optional(),
+    problem: z
+      .object({ id: z.string(), displayId: z.number().int().nullable(), title: z.string() })
+      .loose()
+      .optional(),
   })
   .loose();
 
@@ -67,12 +76,13 @@ export const submissions = {
       }),
     )
     .output(page(submissionListItemSchema)),
-  history: op
+  history: cli
     .route({
       method: "GET",
       path: "/submissions/history",
       tags,
-      summary: "Paged submission table",
+      summary:
+        "Paged submission table; with context and id, every submission in an activity you manage",
     })
     .input(
       z.object({

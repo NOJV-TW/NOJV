@@ -1,17 +1,34 @@
-import type { ParseArgsOptionsConfig } from "node:util";
-
 import { createClient, DEFAULT_URL, type NojvClient } from "./client";
 import { loadProfile, type Profile } from "./config";
 import { CliError, EXIT, UsageError } from "./errors";
 
 export type Values = Record<string, string | boolean | string[] | undefined>;
 
+export interface Option {
+  type: "string" | "boolean";
+  multiple?: boolean;
+  short?: string;
+  description?: string;
+}
+
 export interface Command {
   path: string[];
   summary: string;
   usage?: string;
-  options?: ParseArgsOptionsConfig;
+  positionals?: number;
+  options?: Record<string, Option>;
   run(ctx: Context, values: Values, positionals: string[]): Promise<unknown>;
+}
+
+export function confirm<T extends object>(
+  ctx: Context,
+  values: Values,
+  action: string,
+  result: T,
+): (T & { dryRun: true }) | null {
+  if (values.yes === true) return null;
+  ctx.out(`Would ${action}. Run again with --yes to do it.`);
+  return { ...result, dryRun: true };
 }
 
 export class Context {

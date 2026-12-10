@@ -16,6 +16,7 @@ import {
 } from "../scoring/course-grading";
 import type { ActorContext } from "../shared/actor-context";
 import { NotFoundError, ValidationError } from "../shared/errors";
+import { getProblemTotalScores, requireProblemTotalScore } from "../problem/total-score";
 import { assertCanSetScoreOverride } from "./permissions";
 import { fromContextDbFields, toContextDbFields, type ScoreOverrideContext } from "./types";
 
@@ -74,9 +75,12 @@ export type OverrideInput = ScoreOverrideCreateInput;
 
 export type OverridePatch = Partial<Pick<OverrideInput, "overrideScore" | "reason">>;
 
-function validateScore(score: number) {
-  if (!Number.isInteger(score) || score < 0) {
-    throw new ValidationError("Score must be a non-negative integer.");
+async function validateScore(problemId: string, score: number) {
+  const max = requireProblemTotalScore(await getProblemTotalScores([problemId]), problemId);
+  if (!Number.isInteger(score) || score < 0 || score > max) {
+    throw new ValidationError(
+      `Score must be an integer between 0 and ${String(max)} (the problem's raw maximum).`,
+    );
   }
 }
 
@@ -107,6 +111,7 @@ export async function createOverride(actor: ActorContext, input: OverrideInput) 
       input.courseMembershipId,
       courseId,
     );
+    await validateScore(input.problemId, input.overrideScore);
     const created = await scoreOverrideRepo.create(tx, {
       ...db,
       courseMembershipId: input.courseMembershipId,
@@ -147,7 +152,8 @@ export async function updateOverride(actor: ActorContext, id: string, patch: Ove
   const existingContext = fromContextDbFields(existing);
   await assertCanSetScoreOverride(actor, existingContext);
 
-  if (patch.overrideScore !== undefined) validateScore(patch.overrideScore);
+  if (patch.overrideScore !== undefined)
+    await validateScore(existing.problemId, patch.overrideScore);
   if (patch.reason !== undefined) validateReason(patch.reason);
 
   const updated = await runTransaction(async (tx) => {

@@ -1,72 +1,75 @@
-import { readFile } from "node:fs/promises";
+import { postListSortSchema, problemPostTypeSchema } from "@nojv/core";
 
-import { one, readStdin } from "../lib/args";
-import type { Command, Context, Values } from "../lib/command";
+import { arg, int, nothingToChange, oneOf, required, str, textFrom } from "../lib/args";
+import { confirm, type Command, type Context, type Values } from "../lib/command";
 import { UsageError } from "../lib/errors";
 import { localTime, table } from "../lib/format";
+import { problemArg } from "../lib/problem-ref";
 import { findWorkspace } from "../lib/workspace";
 
-async function contentFrom(values: Values, required: boolean): Promise<string | undefined> {
-  const inline = typeof values.content === "string" ? values.content : undefined;
-  const file = typeof values.file === "string" ? values.file : undefined;
-  if (inline !== undefined && file !== undefined) {
-    throw new UsageError("Pass either --content or --file, not both.");
-  }
-  if (file !== undefined) return file === "-" ? readStdin() : readFile(file, "utf8");
-  if (inline === undefined && required) {
-    throw new UsageError("Pass the text with --content <text> or --file <path> (- for stdin).");
-  }
-  return inline;
+const CONTENT_HINT = "Pass the text with --content <text> or --file <path> (- for stdin).";
+
+async function requiredContent(ctx: Context, values: Values): Promise<string> {
+  const content = await textFrom(ctx, values, { text: "content", file: "file" });
+  if (content === undefined) throw new UsageError(CONTENT_HINT);
+  return content;
 }
 
-async function problemArg(ctx: Context, positionals: string[]): Promise<string> {
-  return positionals[0] ?? (await findWorkspace(ctx.cwd)).workspace.problemId;
+async function postProblem(ctx: Context, positionals: string[]): Promise<string> {
+  const [ref] = positionals;
+  return ref ? problemArg(ctx, ref) : (await findWorkspace(ctx.cwd)).workspace.problemId;
 }
 
-function postType(values: Values): "editorial" | "discussion" {
-  const type = values.type ?? "discussion";
-  if (type !== "editorial" && type !== "discussion") {
-    throw new UsageError("--type must be editorial or discussion.");
-  }
-  return type;
+function postType(values: Values) {
+  return oneOf(values, "type", problemPostTypeSchema.options) ?? "discussion";
 }
 
 function reason(values: Values): string {
-  if (typeof values.reason !== "string" || values.reason.trim() === "") {
-    throw new UsageError("Say why with --reason <text>.");
-  }
-  return values.reason;
+  const text = str(values, "reason")?.trim();
+  if (!text) throw new UsageError("Say why with --reason <text>.");
+  return text;
 }
 
-const VOTES = { up: 1, down: -1, clear: 0 } as const;
+const VOTES: Record<string, 1 | -1 | 0> = { up: 1, down: -1, clear: 0 };
 
 const contentOptions = {
-  content: { type: "string" },
-  file: { type: "string" },
+  content: { type: "string", description: "The text, inline" },
+  file: { type: "string", description: "Read the text from a file, or - for stdin" },
 } as const;
+
+const typeOption = {
+  type: "string",
+  description: "discussion (default) or editorial",
+} as const;
+
+const reasonOption = {
+  reason: { type: "string", description: "Why you are reporting it" },
+} as const;
+
+const yesOption = { yes: { type: "boolean", description: "Delete it" } } as const;
 
 export const postCommands: Command[] = [
   {
     path: ["posts", "list"],
     summary: "List a problem's discussions or editorials (problem defaults to the workspace)",
-    usage: "[problem] [--type discussion|editorial] [--sort new|top] [--limit n] [--cursor c]",
+    usage:
+      "[<problem>] [--type discussion|editorial] [--sort new|top] [--limit <n>] [--cursor <cursor>]",
+    positionals: 1,
     options: {
-      type: { type: "string" },
-      sort: { type: "string" },
-      limit: { type: "string" },
-      cursor: { type: "string" },
+      type: typeOption,
+      sort: { type: "string", description: "new (default) or top" },
+      limit: { type: "string", description: "Posts per page, 1 to 100" },
+      cursor: { type: "string", description: "Continue from the cursor of the previous page" },
     },
     async run(ctx, values, positionals) {
-      const sort = values.sort ?? "new";
-      if (sort !== "new" && sort !== "top") throw new UsageError("--sort must be new or top.");
       const page = await (
         await ctx.client()
       ).posts.listForProblem({
-        problemId: await problemArg(ctx, positionals),
+        problemId: await postProblem(ctx, positionals),
         type: postType(values),
-        sort,
-        ...(typeof values.limit === "string" ? { limit: Number(values.limit) } : {}),
-        ...(typeof values.cursor === "string" ? { cursor: values.cursor } : {}),
+        sort: oneOf(values, "sort", postListSortSchema.options) ?? "new",
+        limit: int(values, "limit", { min: 1, max: 100 }),
+        cursor: str(values, "cursor"),
       });
       ctx.out(
         table(
@@ -88,9 +91,10 @@ export const postCommands: Command[] = [
   {
     path: ["posts", "show"],
     summary: "Read a post with its comments",
-    usage: "<post>",
+    usage: "<postId>",
+    positionals: 1,
     async run(ctx, _values, positionals) {
-      const id = one(positionals, "post id");
+      const id = arg(positionals, 0, "postId");
       const client = await ctx.client();
       const [post, comments] = await Promise.all([
         client.posts.get({ id }),
@@ -112,41 +116,40 @@ export const postCommands: Command[] = [
   {
     path: ["posts", "create"],
     summary: "Start a discussion or write an editorial (problem defaults to the workspace)",
-    usage: "[problem] --title <title> (--content <text> | --file <path|->) [--type ...]",
-    options: { title: { type: "string" }, type: { type: "string" }, ...contentOptions },
+    usage:
+      "[<problem>] --title <title> (--content <text> | --file <path|->) [--type discussion|editorial]",
+    positionals: 1,
+    options: {
+      title: { type: "string", description: "The post title" },
+      type: typeOption,
+      ...contentOptions,
+    },
     async run(ctx, values, positionals) {
-      if (typeof values.title !== "string") throw new UsageError("Pass --title <title>.");
       const { body: post } = await (
         await ctx.client()
       ).posts.createForProblem({
-        problemId: await problemArg(ctx, positionals),
+        problemId: await postProblem(ctx, positionals),
         type: postType(values),
-        title: values.title,
-        content: (await contentFrom(values, true)) ?? "",
+        title: required(values, "title"),
+        content: await requiredContent(ctx, values),
       });
       ctx.out(`Posted ${post.id}.`);
       return post;
     },
   },
   {
-    path: ["posts", "edit"],
+    path: ["posts", "update"],
     summary: "Edit the title or text of your post",
-    usage: "<post> [--title <title>] [--content <text> | --file <path|->]",
-    options: { title: { type: "string" }, ...contentOptions },
+    usage: "<postId> [--title <title>] [--content <text> | --file <path|->]",
+    positionals: 1,
+    options: { title: { type: "string", description: "The new title" }, ...contentOptions },
     async run(ctx, values, positionals) {
-      const id = one(positionals, "post id");
-      const content = await contentFrom(values, false);
-      const title = typeof values.title === "string" ? values.title : undefined;
-      if (title === undefined && content === undefined) {
-        throw new UsageError("Pass --title, --content or --file.");
-      }
-      const post = await (
-        await ctx.client()
-      ).posts.update({
-        id,
-        ...(title !== undefined ? { title } : {}),
-        ...(content !== undefined ? { content } : {}),
+      const id = arg(positionals, 0, "postId");
+      const patch = nothingToChange({
+        title: str(values, "title"),
+        content: await textFrom(ctx, values, { text: "content", file: "file" }),
       });
+      const post = await (await ctx.client()).posts.update({ id, ...patch });
       ctx.out(`Updated ${post.id}.`);
       return post;
     },
@@ -154,15 +157,18 @@ export const postCommands: Command[] = [
   {
     path: ["posts", "delete"],
     summary: "Delete your post (needs --yes)",
-    usage: "<post> [--yes]",
-    options: { yes: { type: "boolean" } },
+    usage: "<postId> --yes",
+    positionals: 1,
+    options: yesOption,
     async run(ctx, values, positionals) {
-      const id = one(positionals, "post id");
+      const id = arg(positionals, 0, "postId");
       const client = await ctx.client();
       if (values.yes !== true) {
         const post = await client.posts.get({ id });
-        ctx.out(`Would delete post ${id}: "${post.title}". Run again with --yes to delete it.`);
-        return { deleted: false, post: { id, title: post.title } };
+        return confirm(ctx, values, `delete post ${id}: "${post.title}"`, {
+          deleted: false,
+          post: { id, title: post.title },
+        });
       }
       await client.posts.delete({ id });
       ctx.out(`Deleted post ${id}.`);
@@ -172,15 +178,16 @@ export const postCommands: Command[] = [
   {
     path: ["posts", "vote"],
     summary: "Upvote, downvote or clear your vote on a post",
-    usage: "<post> up|down|clear",
+    usage: "<postId> up|down|clear",
+    positionals: 2,
     async run(ctx, _values, positionals) {
-      const [id, direction] = positionals;
-      if (!id || !direction || !(direction in VOTES) || positionals.length !== 2) {
-        throw new UsageError("Usage: nojv posts vote <post> up|down|clear");
+      const id = arg(positionals, 0, "postId");
+      const direction = arg(positionals, 1, "up|down|clear");
+      const value = Object.hasOwn(VOTES, direction) ? VOTES[direction] : undefined;
+      if (value === undefined) {
+        throw new UsageError(`The vote must be up, down or clear, got ${direction}.`);
       }
-      const result = await (
-        await ctx.client()
-      ).posts.vote({ id, value: VOTES[direction as keyof typeof VOTES] });
+      const result = await (await ctx.client()).posts.vote({ id, value });
       ctx.out(`Score ${String(result.voteScore)}, your vote ${String(result.viewerVote)}.`);
       return result;
     },
@@ -188,10 +195,11 @@ export const postCommands: Command[] = [
   {
     path: ["posts", "report"],
     summary: "Report a post to the moderators",
-    usage: "<post> --reason <text>",
-    options: { reason: { type: "string" } },
+    usage: "<postId> --reason <text>",
+    positionals: 1,
+    options: reasonOption,
     async run(ctx, values, positionals) {
-      const id = one(positionals, "post id");
+      const id = arg(positionals, 0, "postId");
       const report = await (await ctx.client()).posts.report({ id, reason: reason(values) });
       ctx.out(`Reported post ${id}.`);
       return report;
@@ -200,17 +208,24 @@ export const postCommands: Command[] = [
   {
     path: ["comments", "add"],
     summary: "Comment on a post, or reply to a comment with --reply-to",
-    usage: "<post> (--content <text> | --file <path|->) [--reply-to <comment>]",
-    options: { "reply-to": { type: "string" }, ...contentOptions },
+    usage: "<postId> (<text>... | --content <text> | --file <path|->) [--reply-to <commentId>]",
+    positionals: Infinity,
+    options: {
+      "reply-to": { type: "string", description: "Reply to this comment id" },
+      ...contentOptions,
+    },
     async run(ctx, values, positionals) {
-      const id = one(positionals, "post id");
+      const id = arg(positionals, 0, "postId");
+      const words = positionals.slice(1).join(" ");
+      const flagged = await textFrom(ctx, values, { text: "content", file: "file" });
+      if (words && flagged !== undefined) {
+        throw new UsageError("Pass the text as arguments or with --content/--file, not both.");
+      }
+      const content = words || flagged;
+      if (content === undefined) throw new UsageError(CONTENT_HINT);
       const { body: comment } = await (
         await ctx.client()
-      ).posts.addComment({
-        id,
-        content: (await contentFrom(values, true)) ?? "",
-        ...(typeof values["reply-to"] === "string" ? { parentId: values["reply-to"] } : {}),
-      });
+      ).posts.addComment({ id, content, parentId: str(values, "reply-to") });
       ctx.out(`Commented ${comment.id}.`);
       return comment;
     },
@@ -218,14 +233,16 @@ export const postCommands: Command[] = [
   {
     path: ["comments", "delete"],
     summary: "Delete your comment (needs --yes)",
-    usage: "<comment> [--yes]",
-    options: { yes: { type: "boolean" } },
+    usage: "<commentId> --yes",
+    positionals: 1,
+    options: yesOption,
     async run(ctx, values, positionals) {
-      const id = one(positionals, "comment id");
-      if (values.yes !== true) {
-        ctx.out(`Would delete comment ${id}. Run again with --yes to delete it.`);
-        return { deleted: false, comment: { id } };
-      }
+      const id = arg(positionals, 0, "commentId");
+      const preview = confirm(ctx, values, `delete comment ${id}`, {
+        deleted: false,
+        comment: { id },
+      });
+      if (preview) return preview;
       await (await ctx.client()).posts.deleteComment({ id });
       ctx.out(`Deleted comment ${id}.`);
       return { deleted: true, comment: { id } };
@@ -234,10 +251,11 @@ export const postCommands: Command[] = [
   {
     path: ["comments", "report"],
     summary: "Report a comment to the moderators",
-    usage: "<comment> --reason <text>",
-    options: { reason: { type: "string" } },
+    usage: "<commentId> --reason <text>",
+    positionals: 1,
+    options: reasonOption,
     async run(ctx, values, positionals) {
-      const id = one(positionals, "comment id");
+      const id = arg(positionals, 0, "commentId");
       const report = await (
         await ctx.client()
       ).posts.reportComment({ id, reason: reason(values) });

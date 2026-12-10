@@ -90,4 +90,4 @@ All endpoints are contract operations that accept a session or a CLI credential 
 
 ## CLI
 
-`nojv posts list|show|create|edit|delete|vote|report` and `nojv comments add|delete|report` call the same operations with a CLI credential, so every gate above applies. `posts list` and `posts create` take the problem from the workspace directory when it is omitted; `posts delete` and `comments delete` only print what they would remove unless given `--yes`. Moderation stays web-only: course staff have no moderation tools, and the report queue is `/admin`, which credentials never reach.
+`nojv posts list|show|create|update|delete|vote|report` and `nojv comments add|delete|report` call the same operations with a CLI credential, so every gate above applies. `posts list` and `posts create` take the problem from the workspace directory when it is omitted; `posts delete` and `comments delete` only print what they would remove unless given `--yes`. Moderation stays web-only: course staff have no moderation tools, and the report queue is `/admin`, which credentials never reach.

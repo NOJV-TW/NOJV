@@ -1,40 +1,42 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import type { Command, Context, Values } from "../lib/command";
+import { num, str } from "../lib/args";
+import { confirm, type Command, type Context, type Values } from "../lib/command";
+import { contextOf, contextOptions, contextUsage } from "../lib/context";
 import { CliError, EXIT, UsageError } from "../lib/errors";
 import { localTime, table } from "../lib/format";
+import { resolveProblemRef } from "../lib/problem-ref";
+import { safeJoin } from "../lib/workspace";
 
-type ContextType = "assessment" | "exam" | "contest";
+const CONTEXTS = ["assignment", "exam", "contest"] as const;
 
-const contextOptions = {
-  assignment: { type: "string" },
-  exam: { type: "string" },
-  contest: { type: "string" },
-} as const;
+const CONTEXT_USAGE = `(${contextUsage(CONTEXTS)})`;
 
-const CONTEXT_USAGE = "(--assignment <id> | --exam <id> | --contest <id>)";
+const options = contextOptions(CONTEXTS);
 
-function target(values: Values): { contextType: ContextType; contextId: string } {
-  const given = (
-    [
-      ["assessment", values.assignment],
-      ["exam", values.exam],
-      ["contest", values.contest],
-    ] as const
-  ).filter((entry): entry is readonly [ContextType, string] => typeof entry[1] === "string");
-  const [only] = given;
-  if (!only || given.length > 1) throw new UsageError(`Pass exactly one of ${CONTEXT_USAGE}.`);
-  return { contextType: only[0], contextId: only[1] };
+function target(values: Values) {
+  const { type, id } = contextOf(values, CONTEXTS);
+  return { contextType: type === "assignment" ? "assessment" : type, contextId: id } as const;
 }
 
-function pairKeyArg(positionals: string[]): { key: string; parts: [string, string, string] } {
-  const parts = positionals.join("|").split("|");
-  if (parts.length !== 3 || parts.some((p) => p === "")) {
-    throw new UsageError("Pass a pair key 'userA|userB|problem' or <userA> <userB> <problem>.");
+async function pairArg(
+  ctx: Context,
+  values: Values,
+  positionals: string[],
+): Promise<[string, string, string]> {
+  const [a, b, ref, ...rest] = positionals.join("|").split("|");
+  if (!a || !b || !ref || rest.length > 0) {
+    throw new UsageError(
+      "Pass a pair key 'userAId|userBId|problemId' or <userAId> <userBId> <problem>.",
+    );
   }
-  const [a, b, problemId] = parts as [string, string, string];
-  return { key: `${a < b ? a : b}|${a < b ? b : a}|${problemId}`, parts: [a, b, problemId] };
+  const { problemId } = await resolveProblemRef(
+    await ctx.client(),
+    ref,
+    contextOf(values, CONTEXTS),
+  );
+  return [a, b, problemId];
 }
 
 async function loadReport(ctx: Context, values: Values) {
@@ -43,12 +45,25 @@ async function loadReport(ctx: Context, values: Values) {
   return { where, report: page.items[0] ?? null };
 }
 
+async function pairFlagId(
+  ctx: Context,
+  values: Values,
+  positionals: string[],
+): Promise<string> {
+  const [a, b, problemId] = await pairArg(ctx, values, positionals);
+  const key = `${a < b ? a : b}|${a < b ? b : a}|${problemId}`;
+  const { report } = await loadReport(ctx, values);
+  const flag = report?.flags.find((f) => f.pairKey === key);
+  if (!flag) throw new CliError(`Pair ${key} is not flagged.`, EXIT.error, "not_found");
+  return flag.id;
+}
+
 export const plagiarismCommands: Command[] = [
   {
     path: ["plagiarism", "run"],
     summary: "Run similarity detection over the accepted submissions",
     usage: CONTEXT_USAGE,
-    options: contextOptions,
+    options,
     async run(ctx, values) {
       const { body } = await (await ctx.client()).plagiarism.run(target(values));
       ctx.out("Detection started. Check it with `nojv plagiarism status`.");
@@ -59,7 +74,7 @@ export const plagiarismCommands: Command[] = [
     path: ["plagiarism", "status"],
     summary: "Show whether the report is pending, running, completed or failed",
     usage: CONTEXT_USAGE,
-    options: contextOptions,
+    options,
     async run(ctx, values) {
       const { where, report } = await loadReport(ctx, values);
       if (!report) {
@@ -86,11 +101,14 @@ export const plagiarismCommands: Command[] = [
   {
     path: ["plagiarism", "pairs"],
     summary: "List similar pairs, most similar first (flagged pairs hidden unless --flagged)",
-    usage: `${CONTEXT_USAGE} [--min <similarity>] [--flagged]`,
-    options: { ...contextOptions, min: { type: "string" }, flagged: { type: "boolean" } },
+    usage: `${CONTEXT_USAGE} [--min <0-100>] [--flagged]`,
+    options: {
+      ...options,
+      min: { type: "string", description: "Lowest similarity to show, 0 to 100 (default 50)" },
+      flagged: { type: "boolean", description: "Also show pairs that are already flagged" },
+    },
     async run(ctx, values) {
-      const min = values.min === undefined ? 50 : Number(values.min);
-      if (!Number.isFinite(min)) throw new UsageError("--min must be a number.");
+      const min = num(values, "min", { min: 0, max: 100 }) ?? 50;
       const { report } = await loadReport(ctx, values);
       const flags = new Map((report?.flags ?? []).map((f) => [f.pairKey, f]));
       const pairs = (report?.pairs ?? [])
@@ -110,18 +128,21 @@ export const plagiarismCommands: Command[] = [
           ["similarity", "problem", "userA", "userB", "flag", "pair"],
         ),
       );
-      return { status: report?.status ?? null, pairs };
+      return { items: pairs, status: report?.status ?? null };
     },
   },
   {
     path: ["plagiarism", "compare"],
     summary: "Show both sources of a pair, or write them under --out for diff",
-    usage: `<pair> ${CONTEXT_USAGE} [--out <dir>]`,
-    options: { ...contextOptions, out: { type: "string" } },
+    usage: `<userAId> <userBId> <problem> ${CONTEXT_USAGE} [--out <dir>]`,
+    positionals: 3,
+    options: {
+      ...options,
+      out: { type: "string", description: "Write both sources under this directory" },
+    },
     async run(ctx, values, positionals) {
       const where = target(values);
-      const { parts } = pairKeyArg(positionals);
-      const [a, b, problemId] = parts;
+      const [a, b, problemId] = await pairArg(ctx, values, positionals);
       const client = await ctx.client();
       const sides = await Promise.all(
         [a, b].map(async (userId) => ({
@@ -129,14 +150,11 @@ export const plagiarismCommands: Command[] = [
           ...(await client.plagiarism.source({ ...where, userId, problemId })),
         })),
       );
-      const out = typeof values.out === "string" ? values.out : undefined;
+      const out = str(values, "out");
       for (const side of sides) {
         for (const file of side.files) {
           if (out) {
-            const dest = path.resolve(out, side.userId, file.path);
-            if (!dest.startsWith(path.resolve(out, side.userId) + path.sep)) {
-              throw new CliError(`Refusing to write outside ${out}: ${file.path}`, EXIT.error);
-            }
+            const dest = safeJoin(path.resolve(ctx.cwd, out, side.userId), file.path);
             await mkdir(path.dirname(dest), { recursive: true });
             await writeFile(dest, file.content);
           } else {
@@ -154,10 +172,11 @@ export const plagiarismCommands: Command[] = [
   {
     path: ["plagiarism", "flag"],
     summary: "Flag a pair as reviewed, with an optional note",
-    usage: `<pair> ${CONTEXT_USAGE} [--note <text>]`,
-    options: { ...contextOptions, note: { type: "string" } },
+    usage: `<userAId> <userBId> <problem> ${CONTEXT_USAGE} [--note <text>]`,
+    positionals: 3,
+    options: { ...options, note: { type: "string", description: "A note about the review" } },
     async run(ctx, values, positionals) {
-      const [userAId, userBId, problemId] = pairKeyArg(positionals).parts;
+      const [userAId, userBId, problemId] = await pairArg(ctx, values, positionals);
       const { body: flag } = await (
         await ctx.client()
       ).plagiarism.flag({
@@ -165,7 +184,7 @@ export const plagiarismCommands: Command[] = [
         userAId,
         userBId,
         problemId,
-        note: typeof values.note === "string" ? values.note : null,
+        note: str(values, "note") ?? null,
       });
       ctx.out(`Flagged ${flag.pairKey} (flag ${flag.id}).`);
       return flag;
@@ -174,21 +193,20 @@ export const plagiarismCommands: Command[] = [
   {
     path: ["plagiarism", "unflag"],
     summary: "Remove a pair flag by flag id, or by pair with its context (needs --yes)",
-    usage: `<flag> [--yes] | <pair> ${CONTEXT_USAGE} [--yes]`,
-    options: { ...contextOptions, yes: { type: "boolean" } },
+    usage: `<flagId> --yes | <userAId> <userBId> <problem> ${CONTEXT_USAGE} --yes`,
+    positionals: 3,
+    options: { ...options, yes: { type: "boolean", description: "Remove the flag" } },
     async run(ctx, values, positionals) {
-      let flagId =
-        positionals.length === 1 && !positionals[0]?.includes("|") ? positionals[0] : "";
-      if (!flagId) {
-        const { key } = pairKeyArg(positionals);
-        const { report } = await loadReport(ctx, values);
-        flagId = report?.flags.find((f) => f.pairKey === key)?.id ?? "";
-        if (!flagId) throw new CliError(`Pair ${key} is not flagged.`, EXIT.error, "not_found");
-      }
-      if (values.yes !== true) {
-        ctx.out(`Would remove flag ${flagId}. Run again with --yes to remove it.`);
-        return { removed: false, flag: { id: flagId } };
-      }
+      const [first] = positionals;
+      const flagId =
+        positionals.length === 1 && first && !first.includes("|")
+          ? first
+          : await pairFlagId(ctx, values, positionals);
+      const preview = confirm(ctx, values, `remove flag ${flagId}`, {
+        removed: false,
+        flag: { id: flagId },
+      });
+      if (preview) return preview;
       await (await ctx.client()).plagiarism.unflag({ id: flagId });
       ctx.out(`Removed flag ${flagId}.`);
       return { removed: true, flag: { id: flagId } };

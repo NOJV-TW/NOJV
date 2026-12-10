@@ -39,20 +39,20 @@ No package may import an app. `@nojv/application` reaches Temporal only through
 the `DomainOrchestrationAdapter` port; `apps/web` and `apps/worker` call
 `configureDomainOrchestration(buildDomainOrchestrationAdapter())` at startup.
 
-| Package          | May import (`@nojv/*`)                                                                  | Must not import                                          |
-| ---------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `core`           | none (external libraries such as `zod`)                                                 | any `@nojv/*`                                            |
-| `db`             | `core` from `src/`; `storage` only in `prisma/seeds/` and `prisma/scripts/`             | application, mailer, temporal, redis; storage in `src/`  |
-| `redis`          | `core`                                                                                  | everything else                                          |
-| `storage`        | `core`                                                                                  | everything else                                          |
-| `temporal`       | `core`                                                                                  | everything else (keeps workflows/activities out)         |
-| `mailer`         | none                                                                                    | any `@nojv/*`                                            |
-| `sandbox-docker` | none                                                                                    | any `@nojv/*`                                            |
-| `application`    | `core`, `db`, `redis`, `storage`, `mailer`                                              | `@sveltejs/kit`, `@temporalio/*`, `@nojv/temporal`, apps |
-| `web`            | `core`, `application`, `mailer`; `temporal`/`storage`/`redis`/`db` per exceptions below | worker, workflow code                                    |
-| `worker`         | all packages                                                                            | web                                                      |
-| `sandbox-runner` | `core`                                                                                  | everything else (JDG-18)                                 |
-| `cli`            | `core`, only the `@nojv/core/api` entry, bundled into the published package (ENG-10)    | everything else; it is the only published package        |
+| Package          | May import (`@nojv/*`)                                                                                                                                 | Must not import                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| `core`           | none (external libraries such as `zod`)                                                                                                                | any `@nojv/*`                                            |
+| `db`             | `core` from `src/`; `storage` only in `prisma/seeds/` and `prisma/scripts/`                                                                            | application, mailer, temporal, redis; storage in `src/`  |
+| `redis`          | `core`                                                                                                                                                 | everything else                                          |
+| `storage`        | `core`                                                                                                                                                 | everything else                                          |
+| `temporal`       | `core`                                                                                                                                                 | everything else (keeps workflows/activities out)         |
+| `mailer`         | none                                                                                                                                                   | any `@nojv/*`                                            |
+| `sandbox-docker` | none                                                                                                                                                   | any `@nojv/*`                                            |
+| `application`    | `core`, `db`, `redis`, `storage`, `mailer`                                                                                                             | `@sveltejs/kit`, `@temporalio/*`, `@nojv/temporal`, apps |
+| `web`            | `core`, `application`, `mailer`; `temporal`/`storage`/`redis`/`db` per exceptions below                                                                | worker, workflow code                                    |
+| `worker`         | all packages                                                                                                                                           | web                                                      |
+| `sandbox-runner` | `core`                                                                                                                                                 | everything else (JDG-18)                                 |
+| `cli`            | `core` (the contract from `@nojv/core/api`; enums, schemas and local-judging helpers from the root entry), bundled into the published package (ENG-10) | everything else; it is the only published package        |
 
 `apps/web` exceptions, enforced by `no-restricted-imports` in
 `apps/web/eslint.config.mjs` (the source of truth for the allow-list):

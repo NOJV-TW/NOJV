@@ -1,25 +1,58 @@
 import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 
-import { arg, int, str } from "../lib/args";
-import type { Command, Context } from "../lib/command";
+import { arg, int, oneOf, str } from "../lib/args";
+import type { NojvClient } from "../lib/client";
+import { confirm, type Command, type Context, type Values } from "../lib/command";
+import { contextOptions, contextUsage, optionalContextOf } from "../lib/context";
 import { CliError, EXIT, UsageError } from "../lib/errors";
+import { listFiles } from "../lib/files";
 import { localTime, table } from "../lib/format";
+import { resolveProblemRef } from "../lib/problem-ref";
+import { describeVerdict, waitForVerdict } from "../lib/verdict";
+import { languageForFile } from "../judge/cases";
 import {
   findWorkspace,
   insideWorkspace,
+  safeJoin,
   isLanguage,
   LANGUAGE_FILES,
   readWorkspaceFile,
   readSource,
+  WORKSPACE_DIR,
+  WORKSPACE_LANGUAGES,
   writeWorkspace,
   type Workspace,
   type WorkspaceContext,
+  type WorkspaceLanguage,
 } from "../lib/workspace";
 
-const PENDING = new Set(["pending_upload", "queued", "compiling", "running"]);
+type ProblemView = Awaited<ReturnType<NojvClient["problems"]["get"]>>;
+type SubmissionView = Awaited<ReturnType<NojvClient["submissions"]["get"]>>;
+
+const ASSIGNMENT_STATUSES = ["all", "open", "upcoming", "closed"] as const;
+const DIFFICULTIES = ["easy", "medium", "hard"] as const;
+const PROBLEM_STATUSES = ["solved", "attempted", "untried", "bookmarked"] as const;
+const ACTIVITIES = ["assignment", "exam", "contest"] as const;
+
+const languageOption = {
+  type: "string",
+  description: `Language: ${WORKSPACE_LANGUAGES.join(", ")}`,
+} as const;
+const limitOption = { type: "string", description: "Rows per page" } as const;
+const cursorOption = {
+  type: "string",
+  description: "Cursor from a previous page's More: line",
+} as const;
+const timeoutOption = {
+  type: "string",
+  description: "Seconds to wait for the verdict (default 300)",
+} as const;
+const yesOption = {
+  type: "boolean",
+  description: "Do it; without --yes only show what would happen",
+} as const;
 
 function keepExisting(error: unknown): void {
   if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
@@ -29,7 +62,7 @@ function slug(text: string): string {
   return (
     text
       .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/[^\p{L}\p{N}]+/gu, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 40) || "problem"
   );
@@ -64,51 +97,235 @@ function readme(problem: {
   return `${parts.join("\n\n")}\n`;
 }
 
-async function waitForVerdict(ctx: Context, submissionId: string, timeoutSec: number) {
-  const client = await ctx.client();
-  const deadline = Date.now() + timeoutSec * 1000;
-  let last = await client.submissions.get({ id: submissionId });
-  let delay = 1000;
-  while (PENDING.has(last.status) && Date.now() < deadline) {
-    await sleep(delay);
-    delay = Math.min(delay + 500, 3000);
-    last = await client.submissions.get({ id: submissionId });
+async function assignmentProblem(client: NojvClient, values: Values, positionals: string[]) {
+  const assignment = str(values, "assignment");
+  const { problemId, context } = await resolveProblemRef(
+    client,
+    arg(positionals, 0, "problem"),
+    assignment ? { type: "assignment", id: assignment } : undefined,
+  );
+  return { problemId, assignmentId: context?.id };
+}
+
+async function assignmentContext(client: NojvClient, assignmentId: string) {
+  const assignment = await client.assignments.get({ assignmentId });
+  const context: WorkspaceContext = {
+    type: "assignment",
+    assessmentId: assignment.id,
+    courseId: assignment.courseId,
+  };
+  return { assignment, context };
+}
+
+function chooseLanguage(
+  problem: ProblemView,
+  requested: WorkspaceLanguage | undefined,
+): WorkspaceLanguage {
+  if (problem.type === "special_env") {
+    const inferred = problem.advancedRequiredPaths
+      .map((file) => languageForFile(file))
+      .find((language) => language !== null && isLanguage(language));
+    return requested ?? (inferred && isLanguage(inferred) ? inferred : "cpp");
   }
-  return last;
-}
-
-function describeVerdict(result: {
-  status: string;
-  result: { score: number; runtimeMs: number; memoryKb?: number | undefined } | null;
-}): string {
-  if (PENDING.has(result.status)) return `${result.status} (still judging)`;
-  const r = result.result;
-  if (!r) return result.status;
-  const memory = r.memoryKb === undefined ? "" : `, ${String(r.memoryKb)} KB`;
-  return `${result.status}: score ${String(r.score)}, ${String(r.runtimeMs)} ms${memory}`;
-}
-
-async function resolveProblemRef(
-  ctx: Context,
-  ref: string,
-  assignmentFlag: string | undefined,
-): Promise<{ problemId: string; assignmentId: string | undefined }> {
-  const slash = ref.indexOf("/");
-  if (slash > 0 && !assignmentFlag) {
-    const assignmentId = ref.slice(0, slash);
-    const key = ref.slice(slash + 1);
-    const assignment = await (await ctx.client()).assignments.get({ assignmentId });
-    const match = assignment.problems.find(
-      (p) =>
-        p.letter.toLowerCase() === key.toLowerCase() ||
-        p.problemId === key ||
-        String(p.displayId) === key ||
-        `p${String(assignment.problems.indexOf(p) + 1)}` === key.toLowerCase(),
+  const accepted =
+    problem.type === "multi_file"
+      ? [
+          ...new Set(
+            problem.workspaceFiles
+              .filter((f) => f.visibility === "editable")
+              .map((f) => f.language),
+          ),
+        ].filter(isLanguage)
+      : problem.allowedLanguages.filter(isLanguage);
+  if (problem.type === "multi_file" && accepted.length === 0) {
+    throw new CliError(
+      "This multi-file problem has no starter files for any language yet.",
+      EXIT.error,
+      "no_workspace_files",
     );
-    if (!match) throw new UsageError(`No problem "${key}" in assignment ${assignmentId}.`);
-    return { problemId: match.problemId, assignmentId };
   }
-  return { problemId: ref, assignmentId: assignmentFlag };
+  const language =
+    requested ?? (accepted.length === 0 || accepted.includes("cpp") ? "cpp" : accepted[0]);
+  if (!language || (accepted.length > 0 && !accepted.includes(language))) {
+    throw new UsageError(`This problem accepts: ${accepted.join(", ")}. Pass --language.`);
+  }
+  return language;
+}
+
+async function writeStarterFiles(
+  root: string,
+  problem: ProblemView,
+  language: WorkspaceLanguage,
+): Promise<
+  Pick<Workspace, "sourceFile" | "editableFiles" | "workspaceFiles" | "requiredPaths">
+> {
+  const entry = LANGUAGE_FILES[language];
+  if (problem.type === "special_env") {
+    const required =
+      problem.advancedRequiredPaths.length > 0 ? problem.advancedRequiredPaths : [entry];
+    for (const file of required) {
+      const target = safeJoin(root, file);
+      if (file.endsWith("/")) {
+        await mkdir(target, { recursive: true });
+        continue;
+      }
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, "", { flag: "wx" }).catch(keepExisting);
+    }
+    return {
+      sourceFile: required.find((file) => !file.endsWith("/")) ?? entry,
+      requiredPaths: required,
+    };
+  }
+  const files = problem.workspaceFiles.filter(
+    (f) => f.language === language && insideWorkspace(root, f.path),
+  );
+  if (problem.type !== "multi_file" || files.length === 0) {
+    await writeFile(path.join(root, entry), problem.starterByLanguage[language] ?? "", {
+      flag: "wx",
+    }).catch(keepExisting);
+    return { sourceFile: entry };
+  }
+  for (const file of files) {
+    const target = path.join(root, file.path);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, file.content, {
+      flag: file.visibility === "editable" ? "wx" : "w",
+    }).catch(keepExisting);
+  }
+  const editableFiles = files.filter((f) => f.visibility === "editable").map((f) => f.path);
+  return {
+    sourceFile: editableFiles.includes(entry) ? entry : (editableFiles[0] ?? entry),
+    editableFiles,
+    workspaceFiles: files.map((f) => f.path),
+  };
+}
+
+async function requiredFiles(root: string, required: string[]): Promise<string[]> {
+  const files = await Promise.all(
+    required.map(async (entry) =>
+      entry.endsWith("/")
+        ? (
+            await listFiles(safeJoin(root, entry)).catch(() => {
+              throw new CliError(`Cannot read ${entry}.`, EXIT.usage, "source_missing");
+            })
+          ).map((file) => `${entry}${file}`)
+        : [entry],
+    ),
+  );
+  return files.flat();
+}
+
+function printVerdict(ctx: Context, result: SubmissionView, prefix = ""): void {
+  ctx.out(`${prefix}${describeVerdict(result)}`);
+  if (result.result && !result.result.accepted) ctx.out(result.result.feedback);
+}
+
+function caseTable(result: NonNullable<SubmissionView["result"]>): string {
+  const groups = result.subtaskResults?.map((s, i) => ({
+    subtask: s.label || `#${String(i + 1)}`,
+    cases: s.cases,
+  })) ?? [{ subtask: null, cases: result.caseResults ?? [] }];
+  const rows = groups.flatMap((g) =>
+    g.cases.map((c) => ({
+      subtask: g.subtask,
+      case: c.index + 1,
+      verdict: c.verdict,
+      ms: c.timeMs,
+      kb: c.memoryKb ?? null,
+    })),
+  );
+  return table(
+    rows,
+    result.subtaskResults
+      ? ["subtask", "case", "verdict", "ms", "kb"]
+      : ["case", "verdict", "ms", "kb"],
+  );
+}
+
+function notificationSubject(params: Record<string, unknown>): string | null {
+  return (
+    [params.title, params.titleEn, params.questionPreview, params.courseName].find(
+      (v): v is string => typeof v === "string" && v !== "",
+    ) ?? null
+  );
+}
+
+async function ownSubmissions(ctx: Context, client: NojvClient, values: Values) {
+  const ref = str(values, "problem");
+  let problemId: string | undefined;
+  let context: WorkspaceContext | undefined;
+  if (ref) {
+    const resolved = await resolveProblemRef(client, ref);
+    problemId = resolved.problemId;
+    if (resolved.context) {
+      context = (await assignmentContext(client, resolved.context.id)).context;
+    }
+  } else {
+    const found = await findWorkspace(ctx.cwd).catch((error: unknown) => {
+      if (error instanceof CliError && error.code === "no_workspace") return null;
+      throw error;
+    });
+    problemId = found?.workspace.problemId;
+    context = found?.workspace.context;
+  }
+  const result = await client.submissions.list({
+    problemId,
+    context,
+    limit: int(values, "limit", { min: 1 }),
+    cursor: str(values, "cursor"),
+  });
+  ctx.out(
+    table(
+      result.items.map((s) => ({
+        id: s.id,
+        submitted: localTime(s.submittedAt),
+        language: s.language,
+        status: s.status,
+        score: s.result?.score ?? null,
+        ms: s.result?.runtimeMs ?? null,
+      })),
+      ["id", "submitted", "language", "status", "score", "ms"],
+    ),
+  );
+  if (result.nextCursor) ctx.out(`\nMore: --cursor ${result.nextCursor}`);
+  return result;
+}
+
+async function activitySubmissions(
+  ctx: Context,
+  client: NojvClient,
+  values: Values,
+  activity: { type: (typeof ACTIVITIES)[number]; id: string },
+) {
+  const ref = str(values, "problem");
+  const filterProblemId = ref && (await resolveProblemRef(client, ref, activity)).problemId;
+  const result = await client.submissions.history({
+    context: activity.type,
+    id: activity.id,
+    page: int(values, "page", { min: 1 }),
+    filterProblemId,
+    userSearch: str(values, "user"),
+  });
+  ctx.out(
+    table(
+      result.items.map((s) => ({
+        id: s.id,
+        submitted: localTime(s.createdAt),
+        user: s.user ? (s.user.username ?? s.user.name) : null,
+        problem: s.problem ? (s.problem.displayId ?? s.problem.id) : null,
+        language: s.language,
+        status: s.status,
+        score: s.score,
+      })),
+      ["id", "submitted", "user", "problem", "language", "status", "score"],
+    ),
+  );
+  ctx.out(
+    `\nPage ${String(result.page)} of ${String(result.totalPages)} (${String(result.totalCount)} submissions)`,
+  );
+  if (result.page < result.totalPages) ctx.out(`More: --page ${String(result.page + 1)}`);
+  return result;
 }
 
 export const studentCommands: Command[] = [
@@ -154,6 +371,7 @@ export const studentCommands: Command[] = [
     path: ["courses", "show"],
     summary: "Course overview and announcements",
     usage: "<courseId>",
+    positionals: 1,
     async run(ctx, _values, positionals) {
       const course = await (
         await ctx.client()
@@ -175,17 +393,19 @@ export const studentCommands: Command[] = [
     path: ["assignments", "list"],
     summary: "Assignments across your courses",
     usage: "[--course <courseId>] [--status all|open|upcoming|closed]",
-    options: { course: { type: "string" }, status: { type: "string" } },
+    options: {
+      course: { type: "string", description: "Only this course's assignments" },
+      status: {
+        type: "string",
+        description: `Filter by status: ${ASSIGNMENT_STATUSES.join(", ")} (default all)`,
+      },
+    },
     async run(ctx, values) {
-      const status = str(values, "status") ?? "all";
-      if (!["all", "open", "upcoming", "closed"].includes(status)) {
-        throw new UsageError("--status must be all, open, upcoming or closed.");
-      }
       const result = await (
         await ctx.client()
       ).assignments.list({
         courseId: str(values, "course"),
-        status: status as "all",
+        status: oneOf(values, "status", ASSIGNMENT_STATUSES) ?? "all",
       });
       ctx.out(
         table(
@@ -205,6 +425,7 @@ export const studentCommands: Command[] = [
     path: ["assignments", "show"],
     summary: "Assignment problems, points and your scores",
     usage: "<assignmentId>",
+    positionals: 1,
     async run(ctx, _values, positionals) {
       const a = await (
         await ctx.client()
@@ -219,13 +440,14 @@ export const studentCommands: Command[] = [
         table(
           a.problems.map((p) => ({
             letter: p.letter,
+            open: `${a.id}/${p.letter}`,
             problemId: p.problemId,
             title: p.title,
             points: p.points,
             best: p.myStatus?.bestScore ?? null,
             attempts: p.myStatus?.attempts ?? 0,
           })),
-          ["letter", "problemId", "title", "points", "best", "attempts"],
+          ["letter", "open", "title", "points", "best", "attempts"],
         ),
       );
       return a;
@@ -233,26 +455,47 @@ export const studentCommands: Command[] = [
   },
   {
     path: ["problems", "list"],
-    summary: "Browse problems",
+    summary: "Browse problems, or with --mine the problems you can edit (drafts included)",
     usage:
-      "[--q <text>] [--difficulty easy|medium|hard] [--status solved|attempted|untried|bookmarked] [--tags a,b] [--limit N] [--cursor C]",
+      "[--query <text>] [--difficulty easy|medium|hard] [--status solved|attempted|untried|bookmarked] [--tags <tag,...>] [--limit <n>] [--cursor <cursor>] | --mine",
     options: {
-      q: { type: "string" },
-      difficulty: { type: "string" },
-      status: { type: "string" },
-      tags: { type: "string" },
-      limit: { type: "string" },
-      cursor: { type: "string" },
+      query: { type: "string", description: "Search text" },
+      difficulty: { type: "string", description: `Filter: ${DIFFICULTIES.join(", ")}` },
+      status: { type: "string", description: `Your progress: ${PROBLEM_STATUSES.join(", ")}` },
+      tags: { type: "string", description: "Comma-separated tags" },
+      limit: limitOption,
+      cursor: cursorOption,
+      mine: {
+        type: "boolean",
+        description: "List the problems you can edit, with draft status and visibility",
+      },
     },
     async run(ctx, values) {
-      const result = await (
-        await ctx.client()
-      ).problems.list({
-        q: str(values, "q"),
-        difficulty: str(values, "difficulty") as "easy" | undefined,
-        status: str(values, "status") as "solved" | undefined,
+      const client = await ctx.client();
+      if (values.mine === true) {
+        const others = ["query", "difficulty", "status", "tags", "limit", "cursor"].filter(
+          (name) => values[name] !== undefined,
+        );
+        if (others.length > 0) {
+          throw new UsageError(
+            `--mine lists every problem you can edit; drop --${others.join(", --")}.`,
+          );
+        }
+        const result = await client.problems.listEditable({});
+        ctx.out(
+          table(
+            result.items.map((p) => ({ ...p, "#": p.displayId })),
+            ["id", "#", "title", "status", "visibility", "difficulty"],
+          ),
+        );
+        return result;
+      }
+      const result = await client.problems.list({
+        q: str(values, "query"),
+        difficulty: oneOf(values, "difficulty", DIFFICULTIES),
+        status: oneOf(values, "status", PROBLEM_STATUSES),
         tags: str(values, "tags"),
-        limit: int(values, "limit", "a positive integer", 1),
+        limit: int(values, "limit", { min: 1 }),
         cursor: str(values, "cursor"),
       });
       ctx.out(
@@ -263,7 +506,7 @@ export const studentCommands: Command[] = [
             ac: `${String(Math.round(p.acceptanceRate * 100))}%`,
             mine: p.status,
           })),
-          ["#", "id", "title", "difficulty", "ac", "mine"],
+          ["id", "#", "title", "difficulty", "ac", "mine"],
         ),
       );
       if (result.nextCursor) ctx.out(`\nMore: --cursor ${result.nextCursor}`);
@@ -273,15 +516,18 @@ export const studentCommands: Command[] = [
   {
     path: ["problems", "show"],
     summary: "Read a problem statement",
-    usage: "<problemId> [--assignment <assignmentId>]",
-    options: { assignment: { type: "string" } },
+    usage: "<problem> [--assignment <assignmentId>]",
+    positionals: 1,
+    options: {
+      assignment: {
+        type: "string",
+        description: "Read it as part of this assignment; <problem> may then be its letter",
+      },
+    },
     async run(ctx, values, positionals) {
-      const problem = await (
-        await ctx.client()
-      ).problems.get({
-        id: arg(positionals, 0, "problemId"),
-        assignmentId: str(values, "assignment"),
-      });
+      const client = await ctx.client();
+      const { problemId, assignmentId } = await assignmentProblem(client, values, positionals);
+      const problem = await client.problems.get({ id: problemId, assignmentId });
       ctx.out(readme(problem));
       return problem;
     },
@@ -289,16 +535,13 @@ export const studentCommands: Command[] = [
   {
     path: ["problems", "bookmark"],
     summary: "Bookmark a problem (--remove to unbookmark)",
-    usage: "<problemId> [--remove]",
-    options: { remove: { type: "boolean" } },
+    usage: "<problem> [--remove]",
+    positionals: 1,
+    options: { remove: { type: "boolean", description: "Remove the bookmark instead" } },
     async run(ctx, values, positionals) {
-      const id = arg(positionals, 0, "problemId");
-      const result = await (
-        await ctx.client()
-      ).problems.bookmark({
-        id,
-        bookmarked: values.remove !== true,
-      });
+      const client = await ctx.client();
+      const { problemId: id } = await resolveProblemRef(client, arg(positionals, 0, "problem"));
+      const result = await client.problems.bookmark({ id, bookmarked: values.remove !== true });
       ctx.out(result.bookmarked ? `Bookmarked ${id}.` : `Removed bookmark from ${id}.`);
       return result;
     },
@@ -307,47 +550,42 @@ export const studentCommands: Command[] = [
     path: ["open"],
     summary: "Create a workspace directory for a problem: statement, samples, starter code",
     usage:
-      "<problemId | assignmentId/letter> [--assignment <id>] [--language <lang>] [--dir <path>] [--force]",
+      "<problem> [--assignment <assignmentId>] [--language <lang>] [--out <dir>] [--force]",
+    positionals: 1,
     options: {
-      assignment: { type: "string" },
-      language: { type: "string" },
-      dir: { type: "string" },
-      force: { type: "boolean" },
+      assignment: {
+        type: "string",
+        description:
+          "Open the problem as part of this assignment so submissions count; <problem> may then be its letter",
+      },
+      language: languageOption,
+      out: {
+        type: "string",
+        description: "Workspace directory to create (default: named after the problem)",
+      },
+      force: {
+        type: "boolean",
+        description: "Refresh an existing workspace; edited files are kept",
+      },
     },
     async run(ctx, values, positionals) {
+      const requested = oneOf(values, "language", WORKSPACE_LANGUAGES);
       const client = await ctx.client();
-      const { problemId, assignmentId } = await resolveProblemRef(
-        ctx,
-        arg(positionals, 0, "problem"),
-        str(values, "assignment"),
-      );
+      const { problemId, assignmentId } = await assignmentProblem(client, values, positionals);
       const problem = await client.problems.get({ id: problemId, assignmentId });
       let context: WorkspaceContext = { type: "practice" };
+      let counted = "practice: not counted toward any assignment";
       let dirName = `${problem.displayId ? String(problem.displayId) : problem.id}-${slug(problem.title)}`;
       if (assignmentId) {
-        const assignment = await client.assignments.get({ assignmentId });
-        const entry = assignment.problems.find((p) => p.problemId === problem.id);
-        context = {
-          type: "assignment",
-          assessmentId: assignment.id,
-          courseId: assignment.courseId,
-        };
-        dirName = `${slug(assignment.title)}-${(entry?.letter ?? problem.id).toLowerCase()}`;
+        const found = await assignmentContext(client, assignmentId);
+        const entry = found.assignment.problems.find((p) => p.problemId === problem.id);
+        context = found.context;
+        counted = `assignment ${found.assignment.title}`;
+        dirName = `${slug(found.assignment.title)}-${(entry?.letter ?? problem.id).toLowerCase()}`;
       }
-      const allowed = problem.allowedLanguages;
-      const requested =
-        str(values, "language") ??
-        (allowed.includes("cpp") || allowed.length === 0 ? "cpp" : allowed[0]);
-      if (!requested || !isLanguage(requested)) {
-        throw new UsageError(
-          `Unknown language. Choose one of: ${Object.keys(LANGUAGE_FILES).join(", ")}.`,
-        );
-      }
-      if (allowed.length > 0 && !allowed.includes(requested)) {
-        throw new UsageError(`This problem accepts: ${allowed.join(", ")}.`);
-      }
-      const root = path.resolve(ctx.cwd, str(values, "dir") ?? dirName);
-      if (existsSync(path.join(root, ".nojv")) && values.force !== true) {
+      const language = chooseLanguage(problem, requested);
+      const root = path.resolve(ctx.cwd, str(values, "out") ?? dirName);
+      if (existsSync(path.join(root, WORKSPACE_DIR)) && values.force !== true) {
         throw new CliError(
           `${root} is already a workspace. Use --force to refresh it.`,
           EXIT.usage,
@@ -360,31 +598,6 @@ export const studentCommands: Command[] = [
         await writeFile(path.join(root, "samples", `${String(i + 1)}.in`), sample.input);
         await writeFile(path.join(root, "samples", `${String(i + 1)}.out`), sample.output);
       }
-      const files = problem.workspaceFiles.filter((f) => f.language === requested);
-      let sourceFile: string = LANGUAGE_FILES[requested];
-      let editableFiles: string[] | undefined;
-      if (problem.type === "multi_file" && files.length > 0) {
-        editableFiles = files
-          .filter((f) => f.visibility === "editable" && insideWorkspace(root, f.path))
-          .map((f) => f.path);
-        sourceFile = editableFiles[0] ?? sourceFile;
-        for (const file of files) {
-          const target = insideWorkspace(root, file.path);
-          if (!target) continue;
-          await mkdir(path.dirname(target), { recursive: true });
-          await writeFile(target, file.content, {
-            flag: file.visibility === "editable" ? "wx" : "w",
-          }).catch(keepExisting);
-        }
-      } else {
-        await writeFile(
-          path.join(root, sourceFile),
-          problem.starterByLanguage[requested] ?? "",
-          {
-            flag: "wx",
-          },
-        ).catch(keepExisting);
-      }
       const workspace: Workspace = {
         version: 1,
         url: await ctx.url(),
@@ -392,44 +605,59 @@ export const studentCommands: Command[] = [
         displayId: problem.displayId,
         title: problem.title,
         context,
-        language: requested,
-        sourceFile,
-        ...(editableFiles ? { editableFiles } : {}),
+        judgeType: problem.judgeType,
+        language,
+        ...(await writeStarterFiles(root, problem, language)),
+        compare: problem.compare,
         timeLimitMs: problem.timeLimitMs,
         memoryLimitMb: problem.memoryLimitMb,
         samples: problem.samples.map((s) => ({ input: s.input, output: s.output })),
       };
       await writeWorkspace(root, workspace);
-      ctx.out(`Workspace ready: ${root}`);
-      ctx.out(`Edit ${sourceFile}, then run \`nojv test\` and \`nojv submit\` there.`);
+      ctx.out(`Workspace ready: ${root} (${counted})`);
+      ctx.out(
+        workspace.requiredPaths
+          ? `Put your files at ${workspace.requiredPaths.join(", ")}, then run \`nojv submit\` there.`
+          : `Edit ${workspace.sourceFile}, then run \`nojv test\` and \`nojv submit\` there.`,
+      );
       return { root, workspace };
     },
   },
   {
     path: ["submit"],
     summary: "Submit the workspace's source and wait for the verdict",
-    usage: "[file] [--language <lang>] [--no-wait] [--timeout <sec>]",
+    usage: "[<file>] [--language <lang>] [--no-wait] [--timeout <sec>]",
+    positionals: 1,
     options: {
-      language: { type: "string" },
-      "no-wait": { type: "boolean" },
-      timeout: { type: "string" },
+      language: languageOption,
+      "no-wait": { type: "boolean", description: "Print the submission id and return at once" },
+      timeout: timeoutOption,
     },
     async run(ctx, values, positionals) {
       const { root, workspace } = await findWorkspace(ctx.cwd);
-      const language = str(values, "language") ?? workspace.language;
-      if (!isLanguage(language)) throw new UsageError(`Unknown language: ${language}`);
+      const language = oneOf(values, "language", WORKSPACE_LANGUAGES) ?? workspace.language;
+      const file = positionals[0] ? path.resolve(ctx.cwd, positionals[0]) : undefined;
       const client = await ctx.client();
-      const body =
-        workspace.editableFiles && !positionals[0]
-          ? {
-              sourceFiles: await Promise.all(
-                workspace.editableFiles.map(async (file) => ({
-                  path: file,
-                  content: await readWorkspaceFile(root, file),
-                })),
-              ),
-            }
-          : { sourceCode: await readSource(root, workspace, positionals[0]) };
+      if (workspace.requiredPaths && file) {
+        throw new UsageError(
+          "This Advanced problem submits its required paths; run `nojv submit` without a file.",
+        );
+      }
+      const sourcePaths = workspace.requiredPaths
+        ? await requiredFiles(root, workspace.requiredPaths)
+        : file
+          ? undefined
+          : workspace.editableFiles;
+      const body = sourcePaths
+        ? {
+            sourceFiles: await Promise.all(
+              sourcePaths.map(async (file) => ({
+                path: file,
+                content: await readWorkspaceFile(root, file),
+              })),
+            ),
+          }
+        : { sourceCode: await readSource(root, workspace, file) };
       const receipt = await client.submissions.create({
         context: workspace.context,
         problemId: workspace.problemId,
@@ -443,52 +671,10 @@ export const studentCommands: Command[] = [
         return { submission: receipt.body, result: null };
       }
       ctx.info("Judging...");
-      const result = await waitForVerdict(
-        ctx,
-        submissionId,
-        int(values, "timeout", "a positive integer", 1) ?? 300,
-      );
-      ctx.out(describeVerdict(result));
-      return { submission: receipt.body, result };
-    },
-  },
-  {
-    path: ["problems", "reference"],
-    summary: "Submit a reference solution; an accepted one lets the problem be published",
-    usage: "<problem> <file...> --language <lang> [--timeout <sec>]",
-    options: { language: { type: "string" }, timeout: { type: "string" } },
-    async run(ctx, values, positionals) {
-      const problemId = arg(positionals, 0, "problem");
-      const files = positionals.slice(1);
-      if (files.length === 0) throw new UsageError("Pass the solution file(s).");
-      const language = str(values, "language");
-      if (!language || !isLanguage(language)) throw new UsageError("Pass --language.");
-      const body =
-        files.length === 1
-          ? { sourceCode: await readFile(path.resolve(ctx.cwd, files[0] ?? ""), "utf8") }
-          : {
-              sourceFiles: await Promise.all(
-                files.map(async (file) => ({
-                  path: path.relative(ctx.cwd, path.resolve(ctx.cwd, file)),
-                  content: await readFile(path.resolve(ctx.cwd, file), "utf8"),
-                })),
-              ),
-            };
-      const client = await ctx.client();
-      const receipt = await client.submissions.create({
-        context: { type: "practice" },
-        problemId,
-        language,
-        referenceSolution: true,
-        ...body,
+      const result = await waitForVerdict(client, submissionId, {
+        timeoutSec: int(values, "timeout", { min: 1 }),
       });
-      ctx.info(`Submitted ${receipt.body.submissionId}. Judging...`);
-      const result = await waitForVerdict(
-        ctx,
-        receipt.body.submissionId,
-        int(values, "timeout", "a positive integer", 1) ?? 300,
-      );
-      ctx.out(describeVerdict(result));
+      printVerdict(ctx, result);
       return { submission: receipt.body, result };
     },
   },
@@ -522,11 +708,18 @@ export const studentCommands: Command[] = [
         );
         return status;
       }
-      const { items } = await client.submissions.list({
-        problemId: workspace.problemId,
-        context: workspace.context,
-        limit: 100,
-      });
+      const items = [];
+      let cursor: string | undefined;
+      do {
+        const page = await client.submissions.list({
+          problemId: workspace.problemId,
+          context: workspace.context,
+          limit: 100,
+          cursor,
+        });
+        items.push(...page.items);
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor);
       const judged = items.filter((s) => s.result);
       const bestScore =
         judged.length > 0 ? Math.max(...judged.map((s) => s.result?.score ?? 0)) : null;
@@ -545,61 +738,59 @@ export const studentCommands: Command[] = [
   },
   {
     path: ["submissions", "list"],
-    summary: "Your submissions (for the workspace's problem when inside one)",
-    usage: "[--problem <id>] [--limit N] [--cursor C]",
+    summary:
+      "Your submissions (for the workspace's problem when inside one); staff: every submission in an activity",
+    usage: `[--problem <problem>] [--limit <n>] [--cursor <cursor>] | (${contextUsage(ACTIVITIES)}) [--problem <problem>] [--user <text>] [--page <n>]`,
     options: {
-      problem: { type: "string" },
-      limit: { type: "string" },
-      cursor: { type: "string" },
+      problem: {
+        type: "string",
+        description: "Only this problem (a letter works with --assignment)",
+      },
+      limit: limitOption,
+      cursor: cursorOption,
+      ...contextOptions(ACTIVITIES),
+      user: {
+        type: "string",
+        description: "With an activity: usernames or names containing this text",
+      },
+      page: { type: "string", description: "With an activity: page number (50 per page)" },
     },
     async run(ctx, values) {
-      let problemId = str(values, "problem");
-      let context: WorkspaceContext | undefined;
-      if (!problemId) {
-        const found = await findWorkspace(ctx.cwd).catch(() => null);
-        problemId = found?.workspace.problemId;
-        context = found?.workspace.context;
-      }
-      const result = await (
-        await ctx.client()
-      ).submissions.list({
-        problemId,
-        context,
-        limit: int(values, "limit", "a positive integer", 1),
-        cursor: str(values, "cursor"),
-      });
-      ctx.out(
-        table(
-          result.items.map((s) => ({
-            id: s.id,
-            submitted: localTime(s.submittedAt),
-            language: s.language,
-            status: s.status,
-            score: s.result?.score ?? null,
-            ms: s.result?.runtimeMs ?? null,
-          })),
-          ["id", "submitted", "language", "status", "score", "ms"],
-        ),
+      const activity = optionalContextOf(values, ACTIVITIES);
+      const misplaced = (activity ? ["limit", "cursor"] : ["user", "page"]).filter(
+        (name) => values[name] !== undefined,
       );
-      if (result.nextCursor) ctx.out(`\nMore: --cursor ${result.nextCursor}`);
-      return result;
+      if (misplaced.length > 0) {
+        throw new UsageError(
+          activity
+            ? "Page an activity listing with --page, not --limit or --cursor."
+            : `${misplaced.map((name) => `--${name}`).join(" and ")} only work with ${contextUsage(ACTIVITIES)}.`,
+        );
+      }
+      const client = await ctx.client();
+      return activity
+        ? activitySubmissions(ctx, client, values, activity)
+        : ownSubmissions(ctx, client, values);
     },
   },
   {
     path: ["submissions", "show"],
     summary: "A submission's status and per-case result",
-    usage: "<submissionId> [--wait]",
-    options: { wait: { type: "boolean" } },
+    usage: "<submissionId> [--wait] [--timeout <sec>]",
+    positionals: 1,
+    options: {
+      wait: { type: "boolean", description: "Wait until judging finishes" },
+      timeout: timeoutOption,
+    },
     async run(ctx, values, positionals) {
       const id = arg(positionals, 0, "submissionId");
+      const client = await ctx.client();
       const result =
         values.wait === true
-          ? await waitForVerdict(ctx, id, 300)
-          : await (await ctx.client()).submissions.get({ id });
-      ctx.out(`${result.problemTitle} · ${describeVerdict(result)}`);
-      for (const [i, c] of (result.result?.caseResults ?? []).entries()) {
-        ctx.out(`  #${String(i + 1)} ${JSON.stringify(c)}`);
-      }
+          ? await waitForVerdict(client, id, { timeoutSec: int(values, "timeout", { min: 1 }) })
+          : await client.submissions.get({ id });
+      printVerdict(ctx, result, `${result.problemTitle} · `);
+      if (result.result) ctx.out(`\n${caseTable(result.result)}`);
       return result;
     },
   },
@@ -607,7 +798,13 @@ export const studentCommands: Command[] = [
     path: ["submissions", "source"],
     summary: "Download a submission's source",
     usage: "<submissionId> [--out <dir>]",
-    options: { out: { type: "string" } },
+    positionals: 1,
+    options: {
+      out: {
+        type: "string",
+        description: "Write the files under this directory instead of printing",
+      },
+    },
     async run(ctx, values, positionals) {
       const result = await (
         await ctx.client()
@@ -618,8 +815,7 @@ export const studentCommands: Command[] = [
       if (out) {
         const root = path.resolve(ctx.cwd, out);
         for (const file of result.files) {
-          const target = insideWorkspace(root, file.path);
-          if (!target) continue;
+          const target = safeJoin(root, file.path);
           await mkdir(path.dirname(target), { recursive: true });
           await writeFile(target, file.content);
         }
@@ -636,13 +832,13 @@ export const studentCommands: Command[] = [
   {
     path: ["notifications", "list"],
     summary: "Your notifications",
-    usage: "[--limit N] [--cursor C]",
-    options: { limit: { type: "string" }, cursor: { type: "string" } },
+    usage: "[--limit <n>] [--cursor <cursor>]",
+    options: { limit: limitOption, cursor: cursorOption },
     async run(ctx, values) {
       const result = await (
         await ctx.client()
       ).notifications.list({
-        limit: int(values, "limit", "a positive integer", 1),
+        limit: int(values, "limit", { min: 1 }),
         cursor: str(values, "cursor"),
       });
       ctx.out(`${String(result.unreadCount)} unread`);
@@ -652,12 +848,14 @@ export const studentCommands: Command[] = [
             id: n.id,
             when: localTime(n.createdAt),
             type: n.type,
+            about: notificationSubject(n.params),
             unread: n.readAt === null,
             link: n.linkUrl,
           })),
-          ["id", "when", "type", "unread", "link"],
+          ["id", "when", "type", "about", "unread", "link"],
         ),
       );
+      if (result.nextCursor) ctx.out(`\nMore: --cursor ${result.nextCursor}`);
       return result;
     },
   },
@@ -665,7 +863,8 @@ export const studentCommands: Command[] = [
     path: ["notifications", "read"],
     summary: "Mark one notification, or all with --all, as read",
     usage: "<notificationId> | --all",
-    options: { all: { type: "boolean" } },
+    positionals: 1,
+    options: { all: { type: "boolean", description: "Mark every notification as read" } },
     async run(ctx, values, positionals) {
       const client = await ctx.client();
       const result =
@@ -682,20 +881,26 @@ export const studentCommands: Command[] = [
   {
     path: ["notifications", "clear"],
     summary: "Delete one notification, or every read one with --read",
-    usage: "<notificationId> | --read --yes",
-    options: { read: { type: "boolean" }, yes: { type: "boolean" } },
+    usage: "<notificationId> --yes | --read --yes",
+    positionals: 1,
+    options: {
+      read: { type: "boolean", description: "Delete every notification you have read" },
+      yes: yesOption,
+    },
     async run(ctx, values, positionals) {
       const client = await ctx.client();
       if (values.read === true) {
-        if (values.yes !== true) {
-          ctx.out("This deletes every read notification. Run again with --yes to confirm.");
-          return { deleted: false, dryRun: true };
-        }
+        const preview = confirm(ctx, values, "delete every read notification", {
+          deleted: false,
+        });
+        if (preview) return preview;
         await client.notifications.deleteRead({ status: "read" });
         ctx.out("Deleted read notifications.");
         return { deleted: true };
       }
       const id = arg(positionals, 0, "notificationId");
+      const preview = confirm(ctx, values, `delete notification ${id}`, { deleted: false, id });
+      if (preview) return preview;
       await client.notifications.delete({ id });
       ctx.out(`Deleted ${id}.`);
       return { deleted: true, id };

@@ -87,7 +87,7 @@ NOJV is a single-institution online judge for university programming courses: pr
 
 ### Command line
 
-- `nojv` on npm is the text interface beside the web app, for people and coding agents: sign-in, what is due, courses, assignments, problem browsing, problem workspaces, local judging, submission with the verdict, submission history, notifications, contests, clarifications, discussions and editorials; for staff also exam setup and proctoring, contest organisation and plagiarism review. Every command has `--json` output and never prompts (UI-25, [spec](../features/cli.md)).
+- `nojv` on npm is the text interface beside the web app, for people and coding agents: sign-in, what is due, courses, assignments, problem browsing, problem workspaces, local judging, submission with the verdict, submission history, notifications, contests, clarifications, discussions and editorials; for staff also course, member and announcement management, assignment setup, grades, score overrides, feedback and rejudges, activity submission listings, problem authoring, exam setup and proctoring, contest organisation and plagiarism review. Every command has `--json` output and never prompts (UI-25, [spec](../features/cli.md)).
 - The HTTP API is documented and may be called directly, with no compatibility promise; there is no SDK (ENG-05).
 - The CLI never takes an exam or a running contest, and never reaches temporary exam passwords, `/admin` or account security (UI-25).
 
