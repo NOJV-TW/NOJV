@@ -86,7 +86,7 @@
         </a>
       </div>
     {:else if currentFilter === "all"}
-      <div class="space-y-8">
+      <div class="space-y-10">
         {#each groups as g (g.key)}
           <section>
             <AssessmentGroupHeading label={g.label} status={g.key} />

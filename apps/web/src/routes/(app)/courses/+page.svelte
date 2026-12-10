@@ -46,11 +46,11 @@
   }
 </script>
 
-<PageContainer class="fade-up">
+<PageContainer class="fade-up space-y-6">
   <PageHeader title={m.navigation_courses()} />
 
   <FilterTabs
-    class="animate-in animate-in-1 mb-6"
+    class="animate-in animate-in-1"
     tabs={[
       { key: "enrolled", label: m.courses_tabEnrolled(), count: tabCounts.enrolled },
       {

@@ -265,4 +265,5 @@ Forms carried a caption under almost every field, so the rules that matter were 
 - Rejected: moving format limits or consequences into tooltips; native `title` attributes as tooltips.
 - Rule: optional fields never say "optional"; a field without the red `*` is optional.
 - Rule: icon-only buttons and links name themselves with `aria-label` and show it in the shared `Tooltip`, never a native `title`; `title` is for the full text of truncated content.
-- Code: `apps/web/src/lib/components/primitives/ui/tooltip/`, `apps/web/src/lib/components/primitives/ui/HelpTooltip.svelte`
+- Rule: form fields take explanations through `FormField`'s `help` and limits through its `hint`.
+- Code: `apps/web/src/lib/components/primitives/ui/tooltip/`, `apps/web/src/lib/components/primitives/ui/HelpTooltip.svelte`, `apps/web/src/lib/components/primitives/ui/FormField.svelte`

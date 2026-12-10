@@ -23,6 +23,7 @@
     type CandidateProblem,
   } from "#lib/components/features/problem/ProblemSelectDialog.svelte";
   import FormError from "#lib/components/primitives/ui/FormError.svelte";
+  import FormField from "#lib/components/primitives/ui/FormField.svelte";
   import HelpTooltip from "#lib/components/primitives/ui/HelpTooltip.svelte";
   import {
     contestScoringOptions,
@@ -105,6 +106,8 @@
     $form.endsAt = isoDateTimeToLocal(initialSchedule.endsAt);
     $form.frozenAt = isoDateTimeToLocal(initialSchedule.frozenAt);
   });
+
+  const fieldClass = cn(inputClassName, "mt-0");
 
   const isDraft = $derived(liveStatus === "draft");
   const isUpcoming = $derived(liveStatus === "upcoming");
@@ -203,9 +206,11 @@
     <h2 class="text-title font-medium leading-tight">
       {m.contestDetail_settingsHeading()}
     </h2>
-    <p class="mt-1 text-caption text-muted-foreground">
-      {m.contestDetail_settingsHint()}
-    </p>
+    {#if !lockMsg}
+      <p class="mt-1 text-caption text-muted-foreground">
+        {m.contestDetail_settingsHint()}
+      </p>
+    {/if}
   </header>
 
   {#if lockMsg}
@@ -231,66 +236,78 @@
         {m.contestDetail_settingsSectionBasic()}
       </h3>
       <div class="space-y-4">
-        <div>
-          <label class="text-sm font-medium" for="contest-settings-title">
-            {m.contestDetail_settingsTitleLabel()}
-          </label>
+        <FormField
+          label={m.contestDetail_settingsTitleLabel()}
+          for="contest-settings-title"
+          error={$errors.title?.[0]}
+        >
           <input
             id="contest-settings-title"
-            class={inputClassName}
+            class={fieldClass}
             type="text"
             bind:value={$form.title}
             disabled={!editableBasics}
             aria-invalid={$errors.title ? "true" : undefined}
+            aria-describedby={$errors.title ? "contest-settings-title-error" : undefined}
           />
-          {#if $errors.title}
-            <p class="mt-1 text-xs text-destructive">{$errors.title}</p>
-          {/if}
-        </div>
+        </FormField>
 
-        <div>
-          <label class="text-sm font-medium" for="contest-settings-summary">
-            {m.contestDetail_settingsSummaryLabel()}
-          </label>
+        <FormField
+          label={m.contestDetail_settingsSummaryLabel()}
+          for="contest-settings-summary"
+        >
           <textarea
             id="contest-settings-summary"
-            class="{inputClassName} min-h-24 resize-y"
+            class="{fieldClass} min-h-24 resize-y"
             bind:value={$form.summary}
             disabled={!editableBasics}></textarea>
-        </div>
+        </FormField>
 
-        <p class="text-caption text-muted-foreground">{m.schedule_timeZoneHint()}</p>
         <div class="grid gap-4 md:grid-cols-2">
-          <div>
-            <label class="text-sm font-medium" for="contest-settings-starts">
-              {m.contestDetail_settingsStartsLabel()}
-            </label>
-            <input
-              id="contest-settings-starts"
-              class={inputClassName}
-              type="datetime-local"
-              bind:value={$form.startsAt}
-              disabled={!editableBasics}
-            />
-            {#if $errors.startsAt}
-              <p class="mt-1 text-xs text-destructive">{$errors.startsAt}</p>
-            {/if}
-          </div>
-          <div>
-            <label class="text-sm font-medium" for="contest-settings-ends">
-              {m.contestDetail_settingsEndsLabel()}
-            </label>
-            <input
-              id="contest-settings-ends"
-              class={inputClassName}
-              type="datetime-local"
-              bind:value={$form.endsAt}
-              disabled={!editableBasics && !isRunning}
-            />
-            {#if $errors.endsAt}
-              <p class="mt-1 text-xs text-destructive">{$errors.endsAt}</p>
-            {/if}
-          </div>
+          <FormField
+            label={m.contestDetail_settingsStartsLabel()}
+            for="contest-settings-starts"
+            error={$errors.startsAt?.[0]}
+          >
+            <div class="flex items-center gap-2">
+              <input
+                id="contest-settings-starts"
+                class={fieldClass}
+                type="datetime-local"
+                bind:value={$form.startsAt}
+                disabled={!editableBasics}
+                aria-describedby="contest-settings-starts-tz"
+              />
+              <span
+                id="contest-settings-starts-tz"
+                class="shrink-0 text-caption text-muted-foreground"
+              >
+                {m.schedule_utcOffset()}
+              </span>
+            </div>
+          </FormField>
+          <FormField
+            label={m.contestDetail_settingsEndsLabel()}
+            for="contest-settings-ends"
+            error={$errors.endsAt?.[0]}
+          >
+            <div class="flex items-center gap-2">
+              <input
+                id="contest-settings-ends"
+                class={fieldClass}
+                type="datetime-local"
+                bind:value={$form.endsAt}
+                disabled={!editableBasics && !isRunning}
+                aria-describedby="contest-settings-ends-tz"
+              />
+              <span
+                id="contest-settings-ends-tz"
+                class="shrink-0 text-caption text-muted-foreground"
+              >
+                {m.schedule_utcOffset()}
+              </span>
+            </div>
+          </FormField>
         </div>
       </div>
     </section>
@@ -303,17 +320,16 @@
       </h3>
       <div class="space-y-4">
         <div class="grid gap-4 md:grid-cols-2">
-          <div>
-            <label
-              class="flex items-center gap-1.5 text-sm font-medium"
-              for="contest-settings-scoringMode"
-            >
-              {m.contestDetail_settingsScoringModeLabel()}
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center gap-1.5">
+              <label class="text-body-sm font-medium" for="contest-settings-scoringMode">
+                {m.contestDetail_settingsScoringModeLabel()}
+              </label>
               <HelpTooltip text={contestScoringModeHelp()} nowrap />
-            </label>
+            </div>
             <select
               id="contest-settings-scoringMode"
-              class={inputClassName}
+              class={fieldClass}
               bind:value={$form.scoringMode}
               disabled={!editableScoring}
             >
@@ -322,13 +338,13 @@
               {/each}
             </select>
           </div>
-          <div>
-            <label class="text-sm font-medium" for="contest-settings-scoreboardMode">
-              {m.contestDetail_settingsScoreboardModeLabel()}
-            </label>
+          <FormField
+            label={m.contestDetail_settingsScoreboardModeLabel()}
+            for="contest-settings-scoreboardMode"
+          >
             <select
               id="contest-settings-scoreboardMode"
-              class={inputClassName}
+              class={fieldClass}
               bind:value={$form.scoreboardMode}
               disabled={!editableScoring}
             >
@@ -336,12 +352,12 @@
               <option value="frozen">{m.contestDetail_scoreboardFrozen()}</option>
               <option value="hidden">{m.contestDetail_scoreboardHidden()}</option>
             </select>
-          </div>
+          </FormField>
         </div>
 
         <div>
           <div class="flex items-center justify-between gap-3">
-            <div class="text-sm font-medium">{m.contestCreate_problemIds()}</div>
+            <div class="text-body-sm font-medium">{m.contestCreate_problemIds()}</div>
           </div>
           <div class="mt-2 space-y-2">
             {#each $form.problems as problem, i (i)}
@@ -428,7 +444,7 @@
         </div>
 
         <div>
-          <div class="text-sm font-medium">
+          <div class="text-body-sm font-medium">
             {m.contestDetail_settingsLanguagesLabel()}
           </div>
           <div class="mt-2 flex flex-wrap gap-2">
@@ -449,68 +465,70 @@
           </div>
         </div>
 
-        <div>
-          <label class="text-sm font-medium" for="contest-settings-cooldown">
-            {m.contestDetail_settingsCooldownLabel()}
-          </label>
+        <FormField
+          label={m.contestDetail_settingsCooldownLabel()}
+          for="contest-settings-cooldown"
+          hint={cooldownFloorSec > 0
+            ? m.activitySettings_cooldownFloorHint({ floor: cooldownFloorSec })
+            : undefined}
+          error={$errors.submitCooldownSec?.[0]}
+        >
           <input
             id="contest-settings-cooldown"
-            class={inputClassName}
+            class={fieldClass}
             type="number"
             min={cooldownFloorSec}
             max="3600"
             bind:value={$form.submitCooldownSec}
             disabled={!editableScoring}
+            aria-describedby={$errors.submitCooldownSec
+              ? "contest-settings-cooldown-error"
+              : cooldownFloorSec > 0
+                ? "contest-settings-cooldown-hint"
+                : undefined}
           />
-          {#if cooldownFloorSec > 0}
-            <p class="mt-1 text-caption text-muted-foreground">
-              {m.activitySettings_cooldownFloorHint({ floor: cooldownFloorSec })}
-            </p>
-          {/if}
-          {#if $errors.submitCooldownSec}
-            <p class="mt-1 text-xs text-destructive">{$errors.submitCooldownSec}</p>
-          {/if}
-        </div>
+        </FormField>
 
-        <div>
-          <label class="text-sm font-medium" for="contest-settings-penalty">
-            {m.contestDetail_settingsPenaltyMinutesLabel()}
-          </label>
+        <FormField
+          label={m.contestDetail_settingsPenaltyMinutesLabel()}
+          for="contest-settings-penalty"
+          help={m.contestDetail_settingsPenaltyMinutesHint()}
+          error={$errors.penaltyMinutesPerWrong?.[0]}
+        >
           <input
             id="contest-settings-penalty"
-            class={inputClassName}
+            class={fieldClass}
             type="number"
             min="0"
             max="1440"
             bind:value={$form.penaltyMinutesPerWrong}
             disabled={!editableScoring}
           />
-          <p class="mt-1 text-xs text-muted-foreground">
-            {m.contestDetail_settingsPenaltyMinutesHint()}
-          </p>
-          {#if $errors.penaltyMinutesPerWrong}
-            <p class="mt-1 text-xs text-destructive">{$errors.penaltyMinutesPerWrong}</p>
-          {/if}
-        </div>
+        </FormField>
 
-        <div>
-          <label class="text-sm font-medium" for="contest-settings-freeze">
-            {m.contestDetail_settingsFreezeLabel()}
-          </label>
-          <input
-            id="contest-settings-freeze"
-            class={inputClassName}
-            type="datetime-local"
-            bind:value={$form.frozenAt}
-            disabled={!editableScoring}
-          />
-          <p class="mt-1 text-xs text-muted-foreground">
-            {m.contestDetail_settingsFreezeHint()}
-          </p>
-          {#if $errors.frozenAt}
-            <p class="mt-1 text-xs text-destructive">{$errors.frozenAt}</p>
-          {/if}
-        </div>
+        <FormField
+          label={m.contestDetail_settingsFreezeLabel()}
+          for="contest-settings-freeze"
+          help={m.contestDetail_settingsFreezeHint()}
+          error={$errors.frozenAt?.[0]}
+        >
+          <div class="flex items-center gap-2">
+            <input
+              id="contest-settings-freeze"
+              class={fieldClass}
+              type="datetime-local"
+              bind:value={$form.frozenAt}
+              disabled={!editableScoring}
+              aria-describedby="contest-settings-freeze-tz"
+            />
+            <span
+              id="contest-settings-freeze-tz"
+              class="shrink-0 text-caption text-muted-foreground"
+            >
+              {m.schedule_utcOffset()}
+            </span>
+          </div>
+        </FormField>
       </div>
     </section>
 

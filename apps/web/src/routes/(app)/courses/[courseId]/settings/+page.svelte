@@ -1,12 +1,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { applyAction, enhance as kitEnhance } from "$app/forms";
-  import { Copy, Info, Save, Settings, Trash2 } from "@lucide/svelte";
+  import { Copy, Save, Settings, Trash2 } from "@lucide/svelte";
   import { appSuperForm } from "#lib/utils/super-form.js";
   import { m } from "#lib/paraglide/messages.js";
   import * as Dialog from "#lib/components/primitives/ui/dialog/index.js";
   import { Button } from "#lib/components/primitives/ui/button/index.js";
   import FormError from "#lib/components/primitives/ui/FormError.svelte";
+  import FormField from "#lib/components/primitives/ui/FormField.svelte";
+  import { Input } from "#lib/components/primitives/ui/input/index.js";
   import PageContainer from "#lib/components/primitives/layout/PageContainer.svelte";
   import { toasts } from "#lib/stores/toast.js";
   import type { FormMessage } from "#lib/types/form-message.js";
@@ -22,7 +24,15 @@
     submitting: updateSubmitting,
   } = appSuperForm<typeof data.form.data>(
     untrack(() => data.form),
-    { resetForm: false, taintedMessage: null },
+    {
+      resetForm: false,
+      taintedMessage: null,
+      onUpdated({ form }) {
+        if (form.message?.kind === "success") {
+          toasts.success(m.courseSettings_saveSuccess());
+        }
+      },
+    },
   );
 
   let typedConfirmation = $state("");
@@ -40,7 +50,6 @@
   const updateErrorText = $derived(
     $updateMessage?.kind === "error" ? $updateMessage.text : null,
   );
-  const updateSuccess = $derived($updateMessage?.kind === "success");
 
   function resolveDangerBanner(actionResult: ActionData): string | null {
     if (actionResult == null || !("error" in actionResult)) return null;
@@ -64,13 +73,10 @@
       >
         <Settings aria-hidden="true" class="h-5 w-5" />
       </span>
-      <div>
+      <div class="self-center">
         <h2 class="text-title-sm font-medium tracking-[-0.01em]">
           {m.courseSettings_infoCardTitle()}
         </h2>
-        <p class="mt-1 text-caption text-muted-foreground">
-          {m.courseSettings_infoCardDesc()}
-        </p>
       </div>
     </div>
 
@@ -78,84 +84,54 @@
       <fieldset disabled={archivedLocal} class="min-w-0">
         <FormError message={updateErrorText} />
 
-        {#if updateSuccess}
-          <div
-            role="status"
-            aria-live="polite"
-            class="mb-4 flex items-start gap-3 rounded-md border border-success/30 bg-success/10 px-4 py-3 text-success"
-          >
-            <Info class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <p class="text-body-sm font-medium leading-snug">
-              {m.courseSettings_saveSuccess()}
-            </p>
-          </div>
-        {/if}
-
-        <div
-          class="grid grid-cols-1 items-start gap-4 border-b border-border-subtle py-4 md:grid-cols-[220px_1fr] md:gap-6"
+        <FormField
+          layout="inline"
+          label={m.courseSettings_titleLabel()}
+          for="title"
+          error={$errors.title?.[0]}
+          class="border-b border-border-subtle py-4"
         >
-          <label for="title" class="text-body-sm font-medium leading-tight md:pt-2.5">
-            {m.courseSettings_titleLabel()}
-            <span class="mt-0.5 block text-caption font-normal text-muted-foreground">
-              {m.courseSettings_titleLabelDesc()}
-            </span>
-          </label>
-          <div>
-            <input
-              id="title"
-              name="title"
-              type="text"
-              bind:value={$updateForm.title}
-              aria-invalid={Boolean($errors.title)}
-              aria-describedby={$errors.title ? "title-error" : undefined}
-              class="w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-body-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 aria-invalid:border-destructive"
-            />
-            {#if $errors.title}
-              <p id="title-error" class="mt-1 text-caption text-destructive">{$errors.title}</p>
-            {/if}
-          </div>
-        </div>
+          <Input
+            id="title"
+            name="title"
+            type="text"
+            bind:value={$updateForm.title}
+            aria-invalid={Boolean($errors.title)}
+            aria-describedby={$errors.title ? "title-error" : undefined}
+          />
+        </FormField>
 
-        <div class="grid grid-cols-1 items-start gap-4 py-4 md:grid-cols-[220px_1fr] md:gap-6">
-          <label for="description" class="text-body-sm font-medium leading-tight md:pt-2.5">
-            {m.courseSettings_descriptionLabel()}
-            <span class="mt-0.5 block text-caption font-normal text-muted-foreground">
-              {m.courseSettings_descriptionLabelDesc()}
-            </span>
-          </label>
-          <div>
-            <textarea
-              id="description"
-              name="description"
-              rows="3"
-              bind:value={$updateForm.description}
-              aria-invalid={Boolean($errors.description)}
-              aria-describedby={$errors.description ? "description-error" : undefined}
-              class="min-h-24 w-full resize-y rounded-md border border-border bg-background px-3.5 py-2.5 text-body-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 aria-invalid:border-destructive"
-            ></textarea>
-            {#if $errors.description}
-              <p id="description-error" class="mt-1 text-caption text-destructive">
-                {$errors.description}
-              </p>
-            {/if}
-          </div>
-        </div>
-
-        <div
-          class="grid grid-cols-1 items-start gap-4 border-b border-border-subtle py-4 md:grid-cols-[220px_1fr] md:gap-6"
+        <FormField
+          layout="inline"
+          label={m.courseSettings_descriptionLabel()}
+          help={m.courseSettings_descriptionLabelDesc()}
+          for="description"
+          error={$errors.description?.[0]}
+          class="py-4"
         >
-          <div class="text-body-sm font-medium leading-tight md:pt-2.5">
-            {m.courseSettings_termLabel()}
-            <span class="mt-0.5 block text-caption font-normal text-muted-foreground">
-              {m.courseSettings_termLabelDesc()}
-            </span>
-          </div>
+          <textarea
+            id="description"
+            name="description"
+            rows="3"
+            bind:value={$updateForm.description}
+            aria-invalid={Boolean($errors.description)}
+            aria-describedby={$errors.description ? "description-error" : undefined}
+            class="min-h-24 w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-body-sm shadow-rest focus-ring focus-visible:border-ring aria-invalid:border-destructive"
+          ></textarea>
+        </FormField>
+
+        <FormField
+          layout="inline"
+          label={m.courseSettings_termLabel()}
+          class="border-b border-border-subtle py-4"
+        >
           <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="text-caption font-medium text-muted-foreground" for="academicYear">
-                {m.coursesNew_academicYearLabel()}
-              </label>
-              <input
+            <FormField
+              label={m.coursesNew_academicYearLabel()}
+              for="academicYear"
+              error={$errors.academicYear?.[0]}
+            >
+              <Input
                 id="academicYear"
                 name="academicYear"
                 type="number"
@@ -165,39 +141,29 @@
                 bind:value={$updateForm.academicYear}
                 aria-invalid={Boolean($errors.academicYear)}
                 aria-describedby={$errors.academicYear ? "academicYear-error" : undefined}
-                class="mt-1 w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-body-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 aria-invalid:border-destructive"
               />
-              {#if $errors.academicYear}
-                <p id="academicYear-error" class="mt-1 text-caption text-destructive">
-                  {$errors.academicYear}
-                </p>
-              {/if}
-            </div>
-            <div>
-              <label class="text-caption font-medium text-muted-foreground" for="semester">
-                {m.coursesNew_semesterLabel()}
-              </label>
+            </FormField>
+            <FormField
+              label={m.coursesNew_semesterLabel()}
+              for="semester"
+              error={$errors.semester?.[0]}
+            >
               <select
                 id="semester"
                 name="semester"
                 bind:value={$updateForm.semester}
                 aria-invalid={Boolean($errors.semester)}
                 aria-describedby={$errors.semester ? "semester-error" : undefined}
-                class="mt-1 w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-body-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 aria-invalid:border-destructive"
+                class="h-10 w-full rounded-md border border-border bg-background px-3 text-body-sm shadow-rest focus-ring focus-visible:border-ring aria-invalid:border-destructive"
               >
                 <option value={undefined}>{m.coursesNew_semesterPlaceholder()}</option>
                 <option value={1}>{m.coursesNew_semesterOption1()}</option>
                 <option value={2}>{m.coursesNew_semesterOption2()}</option>
                 <option value={3}>{m.coursesNew_semesterOption3()}</option>
               </select>
-              {#if $errors.semester}
-                <p id="semester-error" class="mt-1 text-caption text-destructive">
-                  {$errors.semester}
-                </p>
-              {/if}
-            </div>
+            </FormField>
           </div>
-        </div>
+        </FormField>
 
         <div class="flex items-center justify-end gap-3 pt-4">
           <Button type="submit" loading={$updateSubmitting} disabled={$updateSubmitting}>
