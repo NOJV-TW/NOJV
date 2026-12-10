@@ -39,7 +39,7 @@ Acceptance spec for `nojv`, the npm package that holds the command-line interfac
 | `nojv update`                                      | Install the latest published `nojv` with npm; `--check` only reports                                                                 |
 | Global: `--json`, `--profile`, `--url`, `-h`, `-v` | Machine output, credential profile, server, help, version                                                                            |
 
-Not in the CLI: taking an exam, taking part in a running contest or a virtual contest, viewing or regenerating temporary exam passwords, `/admin`, and account security including creating or revoking CLI credentials (UI-25). Course management, problem authoring and upload, grading and rejudging are not built yet ([Quality Ledger](../operations/QUALITY_SCORE.md#code-and-product)).
+Not in the CLI: taking an exam, taking part in a running contest or a virtual contest, viewing or regenerating temporary exam passwords, `/admin`, and account security including creating or revoking CLI credentials (UI-25).
 
 ## Acceptance criteria
 
