@@ -7,7 +7,7 @@ const {
   findPublicMiniByIds,
   redisGet,
   redisSet,
-  redisDel,
+  redisEval,
 } = vi.hoisted(() => ({
   countAll: vi.fn(),
   countPublic: vi.fn(),
@@ -15,11 +15,11 @@ const {
   findPublicMiniByIds: vi.fn(),
   redisGet: vi.fn(),
   redisSet: vi.fn(),
-  redisDel: vi.fn(),
+  redisEval: vi.fn(),
 }));
 
 vi.mock("@nojv/redis", () => ({
-  getRedis: () => ({ get: redisGet, set: redisSet, del: redisDel }),
+  getRedis: () => ({ get: redisGet, set: redisSet, eval: redisEval }),
   keys: {
     platformOverview: () => "nojv:cache:platform-overview",
     platformOverviewLock: () => "nojv:cache:platform-overview-lock",
@@ -45,7 +45,7 @@ beforeEach(() => {
   findPublicMiniByIds.mockReset().mockResolvedValue([]);
   redisGet.mockReset().mockResolvedValue(null);
   redisSet.mockReset().mockResolvedValue("OK");
-  redisDel.mockReset().mockResolvedValue(1);
+  redisEval.mockReset().mockResolvedValue(1);
 });
 
 describe("getPlatformOverview — empty server", () => {
@@ -245,7 +245,28 @@ describe("getPlatformOverview — caching", () => {
       "EX",
       300,
     );
-    expect(redisDel).toHaveBeenCalledWith("nojv:cache:platform-overview-lock");
+    const lockToken = redisSet.mock.calls.find(
+      ([key]) => key === "nojv:cache:platform-overview-lock",
+    )?.[1];
+    expect(lockToken).toEqual(expect.any(String));
+    expect(redisEval).toHaveBeenCalledWith(
+      expect.stringContaining('redis.call("GET", KEYS[1]) == ARGV[1]'),
+      1,
+      "nojv:cache:platform-overview-lock",
+      lockToken,
+    );
+  });
+
+  it("gives each request its own lock token so a late release cannot drop another holder's lock", async () => {
+    await getPlatformOverview();
+    await getPlatformOverview();
+
+    const tokens = redisSet.mock.calls
+      .filter(([key]) => key === "nojv:cache:platform-overview-lock")
+      .map(([, token]) => token);
+    expect(tokens).toHaveLength(2);
+    expect(tokens[0]).not.toBe(tokens[1]);
+    expect(tokens).not.toContain("1");
   });
 
   it("polls the cache instead of recomputing when another request holds the lock", async () => {

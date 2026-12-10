@@ -1,7 +1,21 @@
 import Redis from "ioredis";
-import { parseRedisConnection } from "@nojv/core";
 
 let _redis: Redis | undefined;
+
+function assertSupportedRedisUrl(redisUrl: string): string {
+  const url = new URL(redisUrl);
+  if (url.protocol !== "redis:") {
+    throw new Error(
+      `REDIS_URL: unsupported protocol "${url.protocol}" — only redis:// is wired up (no TLS / rediss support)`,
+    );
+  }
+  if (url.pathname !== "" && url.pathname !== "/" && url.pathname !== "/0") {
+    throw new Error(
+      `REDIS_URL: DB index "${url.pathname}" is not supported — connections always use DB 0`,
+    );
+  }
+  return redisUrl;
+}
 
 function withErrorHandler(client: Redis): Redis {
   client.on("error", (err: unknown) => {
@@ -13,30 +27,22 @@ function withErrorHandler(client: Redis): Redis {
   return client;
 }
 
+function defaultRedisUrl(): string {
+  return assertSupportedRedisUrl(process.env.REDIS_URL ?? "redis://localhost:6379");
+}
+
 export function getRedis(): Redis {
-  if (!_redis) {
-    const opts = parseRedisConnection(process.env.REDIS_URL ?? "redis://localhost:6379");
-    _redis = withErrorHandler(
-      new Redis({ host: opts.host, port: opts.port, password: opts.password, protocol: 2 }),
-    );
-  }
+  _redis ??= withErrorHandler(new Redis(defaultRedisUrl(), { protocol: 2 }));
   return _redis;
 }
 
 export function createSubscriber(redisUrl: string): Redis {
-  const opts = parseRedisConnection(redisUrl);
-  return withErrorHandler(
-    new Redis({ host: opts.host, port: opts.port, password: opts.password, protocol: 2 }),
-  );
+  return withErrorHandler(new Redis(assertSupportedRedisUrl(redisUrl), { protocol: 2 }));
 }
 
 export function createRateLimiterConnection(): Redis {
-  const opts = parseRedisConnection(process.env.REDIS_URL ?? "redis://localhost:6379");
   return withErrorHandler(
-    new Redis({
-      host: opts.host,
-      port: opts.port,
-      password: opts.password,
+    new Redis(defaultRedisUrl(), {
       protocol: 2,
       lazyConnect: true,
       enableOfflineQueue: false,

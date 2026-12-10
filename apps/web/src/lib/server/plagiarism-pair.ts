@@ -1,15 +1,12 @@
 import {
   NotFoundError,
   ValidationError,
-  canManageCourse,
-  contestDomain,
   plagiarismDomain,
   userDomain,
-  ForbiddenError,
 } from "@nojv/application";
 import type { RequestEvent } from "@sveltejs/kit";
 
-import { getCoursePermissionRole, requireApiAuth } from "#lib/server/auth.js";
+import { requireApiAuth } from "#lib/server/auth.js";
 import type { PlagiarismPairDiffData } from "#lib/types/plagiarism-pair.js";
 
 const {
@@ -25,17 +22,11 @@ export async function assertCanManagePlagiarism(
   resolved: Awaited<ReturnType<typeof plagiarismDomain.getPlagiarismTarget>>,
   denialMessage: string,
 ): Promise<void> {
-  const actor = requireApiAuth(event);
-  if (resolved.target.type === "contest") {
-    if (actor.platformRole === "admin") return;
-    const contest = await contestDomain.getContestById(resolved.target.id);
-    if (contest?.createdByUserId === actor.userId) return;
-    throw new ForbiddenError(denialMessage);
-  }
-  const role = await getCoursePermissionRole(resolved.courseId, actor);
-  if (!role || !canManageCourse(role)) {
-    throw new ForbiddenError(denialMessage);
-  }
+  await plagiarismDomain.assertCanManagePlagiarismTarget(
+    requireApiAuth(event),
+    resolved.target,
+    denialMessage,
+  );
 }
 
 interface LoadPlagiarismPairInput {

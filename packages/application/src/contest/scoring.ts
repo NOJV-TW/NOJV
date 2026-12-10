@@ -1,6 +1,3 @@
-import { randomUUID } from "node:crypto";
-import { setTimeout as sleep } from "node:timers/promises";
-
 import {
   contestRepo,
   participationRepo,
@@ -16,11 +13,13 @@ import {
 import { createRateLimiterConnection, keys } from "@nojv/redis";
 import { z } from "zod";
 
-import { NotFoundError } from "../shared/errors";
+import { getOrComputeCached, readCachedJson } from "../shared/cached-compute";
+import { ConflictError, NotFoundError } from "../shared/errors";
 import {
   buildScoreboard,
   buildScoreboardChartSeries,
-  runScoreUpdate,
+  computeBestScoreState,
+  computeProblemCountState,
   type ParticipantRow,
   type ScoreboardEntry,
   type ScoreboardProblem,
@@ -29,9 +28,7 @@ import {
 } from "../scoring";
 
 const SCOREBOARD_CACHE_TTL_SECONDS = 10;
-const SCOREBOARD_LOCK_TTL_SECONDS = 5;
-const SCOREBOARD_LOCK_POLL_ATTEMPTS = 5;
-const SCOREBOARD_LOCK_POLL_INTERVAL_MS = 80;
+const SCORE_UPDATE_MAX_ATTEMPTS = 3;
 
 let scoreboardRedisClient: ReturnType<typeof createRateLimiterConnection> | undefined;
 
@@ -105,63 +102,55 @@ const scoreboardChartSchema = z.object({
   ),
 });
 
-type ContestParticipationWithContest = NonNullable<
-  Awaited<ReturnType<typeof participationRepo.findContestForScoring>>
->;
-
 export async function updateContestScores(
   contestId: string,
   userId: string,
 ): Promise<string | null> {
-  const participation = await runScoreUpdate<ContestParticipationWithContest>(
-    `${contestId}:${userId}`,
-    {
-      load: () => participationRepo.findContestForScoring(contestId, userId),
-      submissions: async (p) => {
-        const rows = await submissionRepo.findForContestScoring(p.contest.id, p.userId);
-        const endsAt = p.contest.endsAt;
-        return rows.filter((s) => s.createdAt <= endsAt);
-      },
-      problemIds: (p) => new Set(p.contest.problems.map((cp) => cp.problemId)),
-      problemPoints: (p) => new Map(p.contest.problems.map((cp) => [cp.problemId, cp.points])),
-      scoringMode: (p) => p.contest.scoringMode,
-      startsAt: (p) => p.contest.startsAt,
-      penaltyPerWrongSec: (p) => p.contest.penaltyMinutesPerWrong * 60,
-      userId: (p) => p.userId,
-      persist: (p, fields) => participationRepo.updateWithVersion(p.id, p.version, fields),
-      isConflict: (err) => err instanceof UnifiedParticipationVersionConflict,
-    },
+  for (let attempt = 1; attempt <= SCORE_UPDATE_MAX_ATTEMPTS; attempt++) {
+    const participation = await participationRepo.findContestForScoring(contestId, userId);
+    if (!participation) return null;
+    const { contest } = participation;
+
+    const rows = await submissionRepo.findForContestScoring(contest.id, participation.userId);
+    const submissions = rows.filter((s) => s.createdAt <= contest.endsAt);
+    const problemIds = new Set(contest.problems.map((cp) => cp.problemId));
+
+    try {
+      if (contest.scoringMode === "problem_count" || contest.scoringMode === "weighted_count") {
+        const { score, penaltySeconds } = computeProblemCountState({
+          submissions,
+          problemIds,
+          problemPoints: new Map(contest.problems.map((cp) => [cp.problemId, cp.points])),
+          startsAt: contest.startsAt,
+          usePoints: contest.scoringMode === "weighted_count",
+          penaltyPerWrongSec: contest.penaltyMinutesPerWrong * 60,
+        });
+        await participationRepo.updateWithVersion(participation.id, participation.version, {
+          score,
+          penaltySeconds,
+        });
+      } else {
+        const { totalScore, subtaskScores } = computeBestScoreState({
+          submissions,
+          problemIds,
+          overrides: [],
+          userId: participation.userId,
+        });
+        await participationRepo.updateWithVersion(participation.id, participation.version, {
+          score: totalScore,
+          subtaskScores,
+        });
+      }
+      return contest.id;
+    } catch (err) {
+      if (err instanceof UnifiedParticipationVersionConflict) continue;
+      throw err;
+    }
+  }
+
+  throw new ConflictError(
+    `Could not persist score for participation ${contestId}:${userId} after ${String(SCORE_UPDATE_MAX_ATTEMPTS)} attempts.`,
   );
-
-  return participation ? participation.contest.id : null;
-}
-
-async function readCachedScoreboard(
-  redis: ReturnType<typeof scoreboardRedis>,
-  cacheKey: string,
-): Promise<Scoreboard | null> {
-  try {
-    const cached = await redis.get(cacheKey);
-    if (cached === null) return null;
-    const parsed = scoreboardSchema.safeParse(JSON.parse(cached));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-}
-
-async function readCachedChart(
-  redis: ReturnType<typeof scoreboardRedis>,
-  cacheKey: string,
-): Promise<ScoreboardChart | null> {
-  try {
-    const cached = await redis.get(cacheKey);
-    if (cached === null) return null;
-    const parsed = scoreboardChartSchema.safeParse(JSON.parse(cached));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
 }
 
 export async function getScoreboard(
@@ -172,48 +161,14 @@ export async function getScoreboard(
   const variant = canSeeLive ? "live" : "public";
   const cacheKey = keys.scoreboardCache(contestId, variant);
   const lockKey = keys.scoreboardLock(contestId, variant);
-  const redis = scoreboardRedis();
-
-  const cached = await readCachedScoreboard(redis, cacheKey);
-  if (cached) return cached;
-
-  const lockToken = randomUUID();
-  let acquired: boolean;
-  try {
-    acquired =
-      (await redis.set(lockKey, lockToken, "EX", SCOREBOARD_LOCK_TTL_SECONDS, "NX")) === "OK";
-  } catch {
-    return computeScoreboard(contestId, canSeeLive);
-  }
-
-  if (!acquired) {
-    for (let attempt = 0; attempt < SCOREBOARD_LOCK_POLL_ATTEMPTS; attempt++) {
-      await sleep(SCOREBOARD_LOCK_POLL_INTERVAL_MS);
-      const polled = await readCachedScoreboard(redis, cacheKey);
-      if (polled) return polled;
-    }
-    return computeScoreboard(contestId, canSeeLive);
-  }
-
-  try {
-    const result = await computeScoreboard(contestId, canSeeLive);
-    await redis
-      .set(cacheKey, JSON.stringify(result), "EX", SCOREBOARD_CACHE_TTL_SECONDS)
-      .catch(() => undefined);
-    return result;
-  } finally {
-    await redis
-      .eval(
-        `if redis.call("GET", KEYS[1]) == ARGV[1] then
-         return redis.call("DEL", KEYS[1])
-       end
-       return 0`,
-        1,
-        lockKey,
-        lockToken,
-      )
-      .catch(() => undefined);
-  }
+  return getOrComputeCached({
+    redis: scoreboardRedis(),
+    cacheKey,
+    lockKey,
+    ttlSeconds: SCOREBOARD_CACHE_TTL_SECONDS,
+    schema: scoreboardSchema,
+    compute: () => computeScoreboard(contestId, canSeeLive),
+  });
 }
 
 async function computeScoreboard(contestId: string, canSeeLive: boolean): Promise<Scoreboard> {
@@ -315,7 +270,7 @@ export async function getScoreboardChart(
   const chartCacheKey = keys.scoreboardChartCache(contestId, variant, topN);
   const redis = scoreboardRedis();
 
-  const cachedChart = await readCachedChart(redis, chartCacheKey);
+  const cachedChart = await readCachedJson(redis, chartCacheKey, scoreboardChartSchema);
   if (cachedChart) return cachedChart;
 
   const scoreboardData =

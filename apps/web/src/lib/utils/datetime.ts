@@ -1,4 +1,6 @@
-import { TAIPEI_ZONE, taipeiWallDate } from "./taipei-time";
+import { TAIPEI_ZONE } from "@nojv/core";
+
+import { taipeiWallDate } from "./taipei-time";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
 

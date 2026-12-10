@@ -22,6 +22,5 @@ export async function canViewLiveContestScoreboard(
   if (actor == null) return false;
   if (actor.platformRole === "admin") return true;
   const contest = await contestRepo.findById(contestId);
-  if (!contest) return false;
-  return contest.createdByUserId === actor.userId;
+  return contest != null && canManageContest(actor.userId, contest, actor.platformRole);
 }

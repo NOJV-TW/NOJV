@@ -154,16 +154,16 @@ Assignments and exams share `dueAt` (on-time) plus a hard deadline (`Assessment.
 - Rule: Every lifecycle transition, including automatic ones, writes an audit row.
 - Code: `packages/db/prisma/schema/course.prisma` (`AssessmentAuditLog`), `packages/application/src/audit/queries.ts`
 
-### ASM-15 Timed-context scoring is shared pure code behind one orchestrator
+### ASM-15 Timed-context scoring is shared pure code
 
 **Decided:** 2026-06 · **Source:** [2026-06-11-triplet-model-convergence-design](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-06-11-triplet-model-convergence-design.md), [2026-06-11-post-audit-next-phase](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-06-11-post-audit-next-phase.md), [2026-06-10-audit-remediation](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-06-10-audit-remediation.md)
 
-Scoreboard and scoring algorithms are entity-agnostic pure functions in `@nojv/application` (not in Temporal activities). Contest, exam and virtual participations share one `Participation` table (see DAT-04 in data.md). Contest and exam persisted-score updates share `runScoreUpdate(adapter)`, which owns the retry loop, scoring-mode branch and the pure `computeBestScoreState` / `computeProblemCountState`; writes use an optimistic-lock `version`. Duplicated persistence caused a shipped P1 where exam judging never updated scores.
+Scoreboard and scoring algorithms are entity-agnostic pure functions in `@nojv/application` (not in Temporal activities). Contest, exam and virtual participations share one `Participation` table (see DAT-04 in data.md). Contest and exam persisted-score updates (`updateContestScores`, `updateExamScores`) compute through the shared pure `computeBestScoreState` / `computeProblemCountState` and write with an optimistic-lock `version`, retrying up to 3 times on a conflict. Duplicated scoring logic caused a shipped P1 where exam judging never updated scores.
 
-- Rejected: forking scoring per entity; one four-way implementation including virtual contests (computed at read time) and assignments (aggregate on read), whose shapes differ.
-- Rule: New timed-scoring contexts add an adapter and never copy the retry loop; score writes go through versioned update with retry.
+- Rejected: forking scoring per entity; one four-way implementation including virtual contests (computed at read time) and assignments (aggregate on read), whose shapes differ; a generic `runScoreUpdate(adapter)` orchestrator (only contests used it, since exam scores weight activity points and persist through the grading revision).
+- Rule: New timed-scoring contexts reuse the pure persist-core functions rather than copying scoring logic; score writes go through versioned update with retry.
 - Rule: `durableJudgeWorkflow` calls `updateContestScores` or `updateExamScores` by the submission's context after `completePinnedJudge`.
-- Code: `packages/application/src/scoring/run-score-update.ts`, `packages/application/src/scoring/persist-core.ts`, `apps/worker/src/workflows/durable-judge.ts`
+- Code: `packages/application/src/scoring/persist-core.ts`, `packages/application/src/contest/scoring.ts`, `packages/application/src/exam/scoring.ts`, `apps/worker/src/workflows/durable-judge.ts`
 
 ### ASM-16 Raw problem scores and activity point allocation are separate
 

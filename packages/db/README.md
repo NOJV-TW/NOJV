@@ -7,7 +7,7 @@
 - 維護 PostgreSQL schema（多檔結構於 `prisma/schema/*.prisma`）
 - 管理 migration 與 seed
 - 對外暴露 repository function 與 type，封裝 Prisma 查詢
-- **不對外暴露 raw `PrismaClient`**。例外：`prismaAdapterClient` 給 better-auth 用（framework adapter）
+- **不對外暴露 raw `PrismaClient`**。例外：`prismaAdapterClient`，只限 [DAT-01](../../docs/decisions/data.md) 列出的使用處（better-auth adapter、判題流程、儲存物件歸屬檢查）
 - **不負責**：業務邏輯（在 `@nojv/application`）、權限判斷、Redis 快取
 
 ## 主要 API

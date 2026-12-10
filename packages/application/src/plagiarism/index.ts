@@ -23,6 +23,7 @@ export {
 } from "./queries";
 export { dispatchPlagiarismCheck } from "./dispatch";
 export {
+  assertCanManagePlagiarismTarget,
   buildPairKey,
   flagPair,
   unflagPair,

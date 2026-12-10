@@ -24,7 +24,7 @@ All keyed state uses the `nojv:` prefix except rate-limiter keys (`rl:*`).
 | --------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------- |
 | `nojv:cache:admin-dashboard`                                    | 300 s                                | `adminDomain` dashboard read-through cache                              |
 | `nojv:cache:platform-overview`                                  | 300 s                                | `platformDomain` site overview cache                                    |
-| `nojv:cache:platform-overview-lock`                             | 5 s (`SET NX`)                       | Rebuild lease for the platform overview                                 |
+| `nojv:cache:platform-overview-lock`                             | 5 s (`SET NX`, token)                | Rebuild lease for the platform overview                                 |
 | `nojv:sb-cache:{contestId}:{live\|public}`                      | 10 s                                 | Scoreboard cache (live = staff view, public = frozen-aware view)        |
 | `nojv:sb-chart-cache:{contestId}:{live\|public}:{topN}`         | 10 s                                 | Scoreboard chart cache                                                  |
 | `nojv:sb-lock:{contestId}:{live\|public}`                       | 5 s (`SET NX`, token)                | Scoreboard rebuild lease                                                |
@@ -137,7 +137,9 @@ submission under a PostgreSQL advisory lock.
 | Subscriber (one per web process)  | `createSubscriber(REDIS_URL)`   | `sse-hub.ts`                |
 | Rate-limiter clients              | `createRateLimiterConnection()` | `rate-limiter.ts`           |
 
-All read `REDIS_URL` via `parseRedisConnection` (`@nojv/core`) and pin the
-RESP2 protocol (`protocol: 2`), as does the worker health probe. Web access
+All pass `REDIS_URL` to ioredis, which parses the host, port and percent-encoded
+ACL username and password. `@nojv/redis` first rejects anything but `redis://`
+and any DB index other than 0. All connections, including the worker health
+probe, pin the RESP2 protocol (`protocol: 2`). Web access
 outside `@nojv/application` is limited to the files listed in
 [Architecture](./ARCHITECTURE.md#dependency-rules).

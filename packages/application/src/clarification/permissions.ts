@@ -6,6 +6,7 @@ import {
   participationRepo,
 } from "@nojv/db";
 
+import { canManageContest } from "../contest/permissions";
 import type { ActorContext } from "../shared/actor-context";
 import { ForbiddenError } from "../shared/errors";
 import { isCourseStaff } from "../shared/permissions";
@@ -60,7 +61,7 @@ async function isStaffOfContext(
   switch (context.type) {
     case "contest": {
       const contest = await contestRepo.findById(context.contestId);
-      return contest?.createdByUserId === actor.userId;
+      return contest != null && canManageContest(actor.userId, contest, actor.platformRole);
     }
     case "exam": {
       const exam = await examRepo.findById(context.examId);
