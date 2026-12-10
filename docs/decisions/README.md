@@ -213,4 +213,4 @@ Durable decisions for NOJV, grouped by area. Each entry records what was decided
 - ENG-07 Cleanups keep the app/package layers and behavior
 - ENG-08 Local databases are built from migrations, not `prisma db push`
 - ENG-09 CI trusts Turborepo and pnpm store caches
-- ENG-10 `nojv` is one CLI package with its own semver, released by Changesets
+- ENG-10 `nojv` stays in the monorepo and shares the system version

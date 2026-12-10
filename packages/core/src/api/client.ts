@@ -1,5 +1,6 @@
 export const CLIENT_HEADER = "x-nojv-client";
 export const MIN_CLIENT_VERSION = "0.1.0";
+export const UNRELEASED_CLIENT_VERSION = "0.0.0";
 
 export function parseClientHeader(
   value: string | null,
@@ -16,6 +17,7 @@ export function isClientVersionSupported(
   version: string,
   minimum = MIN_CLIENT_VERSION,
 ): boolean {
+  if (version === UNRELEASED_CLIENT_VERSION) return true;
   const a = version.split(".").map(Number);
   const b = minimum.split(".").map(Number);
   for (let i = 0; i < 3; i++) {

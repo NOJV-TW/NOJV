@@ -1,6 +1,6 @@
 {
   "name": "nojv",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Command-line interface for NOJV, the online judge",
   "license": "MIT",
   "type": "module",
@@ -24,8 +24,7 @@
   "files": [
     "dist",
     "SKILL.md",
-    "README.md",
-    "CHANGELOG.md"
+    "README.md"
   ],
   "publishConfig": {
     "access": "public",

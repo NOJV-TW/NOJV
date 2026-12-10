@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { apiTokenDomain } from "@nojv/application";
+import { UNRELEASED_CLIENT_VERSION } from "@nojv/core/api";
 
 import {
   createTestContest,
@@ -75,6 +76,13 @@ describe("CLI credentials on /api", () => {
     });
     expect(old.status).toBe(426);
     await expect(old.json()).resolves.toMatchObject({ code: "upgrade_required" });
+
+    const fromSource = await callRoute({
+      path: "/api/me",
+      module: catchAll,
+      headers: cli(token, `cli/${UNRELEASED_CLIENT_VERSION}`),
+    });
+    expect(fromSource.status).toBe(200);
 
     const webOnly = await callRoute({
       path: "/api/submissions/pending",

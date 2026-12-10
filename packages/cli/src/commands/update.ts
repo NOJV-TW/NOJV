@@ -1,4 +1,4 @@
-import { isClientVersionSupported } from "@nojv/core/api";
+import { isClientVersionSupported, UNRELEASED_CLIENT_VERSION } from "@nojv/core/api";
 import { spawnSync } from "node:child_process";
 
 import { version } from "../../package.json";
@@ -16,6 +16,12 @@ export const updateCommands: Command[] = [
       check: { type: "boolean", description: "Only report whether an update exists" },
     },
     async run(ctx, values) {
+      if (version === UNRELEASED_CLIENT_VERSION) {
+        ctx.out(
+          `nojv ${version} is a build from source. Run \`npm install --global nojv\` for a release.`,
+        );
+        return { current: version, latest: null, updated: false };
+      }
       const latest = await latestPublishedVersion().catch(() => null);
       if (!latest)
         throw new CliError(
