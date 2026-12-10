@@ -8,7 +8,7 @@ import {
 
 import { canManageContest } from "../contest/permissions";
 import type { ActorContext } from "../shared/actor-context";
-import { ForbiddenError } from "../shared/errors";
+import { ForbiddenError, NotFoundError } from "../shared/errors";
 import { isCourseStaff } from "../shared/permissions";
 import type { ClarificationContext } from "./types";
 
@@ -122,6 +122,26 @@ export async function canViewClarifications(
 }
 
 export const canSeeAuthor = isStaffOfContext;
+
+export async function assertCourseMemberOfContext(
+  actor: ActorContext,
+  context: ClarificationContext,
+): Promise<void> {
+  if (actor.platformRole === "admin" || context.type === "contest") return;
+  const courseId =
+    context.type === "exam"
+      ? (await examRepo.findById(context.examId))?.courseId
+      : (await assessmentRepo.findByIdWithCourseId(context.assignmentId))?.courseId;
+  if (!courseId) {
+    throw new NotFoundError(
+      context.type === "exam" ? "Exam not found." : "Assignment not found.",
+    );
+  }
+  const membership = await courseMembershipRepo.findByComposite(courseId, actor.userId);
+  if (membership?.status !== "active") {
+    throw new ForbiddenError("You are not a member of this course.");
+  }
+}
 
 export async function assertCanViewClarifications(
   actor: ActorContext,

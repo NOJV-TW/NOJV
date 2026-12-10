@@ -4,6 +4,7 @@ import type { ActorContext } from "../shared/actor-context";
 import { NotFoundError } from "../shared/errors";
 import {
   assertCanViewClarifications,
+  assertCourseMemberOfContext,
   canSeeAuthor,
   canViewClarifications,
 } from "./permissions";
@@ -45,6 +46,7 @@ export async function listForViewer(
   context: ClarificationContext,
   since?: Date,
 ): Promise<ProjectedClarification[]> {
+  await assertCourseMemberOfContext(viewer, context);
   await assertCanViewClarifications(viewer, context);
   const db = toContextDbFields(context);
   const rows = await clarificationRepo.listForContext(db.contextType, db.contextId, since);
@@ -62,6 +64,7 @@ export async function getForViewer(
   const row = await clarificationRepo.findById(id);
   if (!row || row.deletedAt) throw new NotFoundError("Clarification not found.");
   const context = fromContextDbFields(row);
+  await assertCourseMemberOfContext(viewer, context);
   const isStaff = await canSeeAuthor(viewer, context);
   const visible =
     isStaff ||

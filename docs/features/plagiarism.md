@@ -23,7 +23,7 @@ Out of scope: student-visible results, automatic penalties (use rejudge or score
 
 ### Permissions
 
-- Assignment and exam targets: the actor's effective course role must be admin, course teacher or course TA (`canManageCourse`); platform teachers without membership are denied.
+- Assignment and exam targets: the actor's effective course role must be admin, course teacher or course TA (`canManageCourse`); platform teachers without membership are denied. A user without an active membership in the owning course gets 403 `"You are not a member of this course."` on the API and on the pair page (WEB-10); course students get the staff-only denial below.
 - Contest targets: platform admin or the contest creator.
 - Denials: trigger `"Only staff can trigger plagiarism checks."`, report view `"Only staff can view plagiarism reports."`, source view `"Only staff can view plagiarism source code."`. Students never see reports, pairs or sources.
 - Archived courses (ASM-26): triggering a run and flagging or unflagging an assignment or exam pair fail with `ValidationError("Archived courses are read-only.")` inside the write transaction, for admins too. Reports, pairs and existing flags stay readable; the pair page hides the flag controls.

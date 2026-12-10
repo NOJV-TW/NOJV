@@ -43,9 +43,12 @@ Each context root enforces its gate in its layout so child routes cannot skip it
 | `(app)/assignments/[assignmentId]/+layout` | Course staff or active member of the owning course, else 403; drafts 404 to members (WEB-10)                       |
 | `(app)/exams/[examId]/+layout`             | Course staff, or a member passing the exam proctoring gate; non-members 403 (WEB-10)                               |
 | `(app)/contests/[contestId]/+layout`       | Proctoring gate; unpublished contests 404 unless the actor can manage them                                         |
+| `(app)/plagiarism/pairs/[pairId]`          | Assignment or exam pair: course staff, else 403 (non-members "not a member", WEB-10); contest pair: organizers     |
 | `(auth)`, `(public)`                       | No session required; `(public)` pages that need a user check it in their own loader                                |
 | `api/**`                                   | Each handler calls `requireApiAuth` (401 no session, 403 no username) unless it is a public system or storage path |
 | `docs`, `docs/internal`                    | Scalar renderers for the OpenAPI documents                                                                         |
+
+Course-scoped API handlers below the layouts (code drafts, clarifications, plagiarism, context submission history and export) follow the same order: a missing context is 404, a non-member of the owning course gets 403 `"You are not a member of this course."`, and only members reach visibility checks and staff-only 403s (WEB-10).
 
 Effective platform role: a stored `admin` acts as `student` until admin mode is active for the session (`resolveEffectivePlatformRole`, SEC-05). With admin mode active, the header's Courses / Assignments / Exams / Contests links point to `/admin/*` global lists, and the four personal list routes redirect there (WEB-08). Assignments and Exams nav items show only for students and admins in admin mode.
 

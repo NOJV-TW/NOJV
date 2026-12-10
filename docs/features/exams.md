@@ -133,7 +133,7 @@ Exams follow the [activity allocation and official score contract](assignments.m
 ### Drafts
 
 - With an active session on a running exam, `PUT /api/drafts` stores drafts under the `exam:<examId>` context key per problem and language (WEB-05).
-- Reads and writes rerun the full exam gate with the trusted client IP: publication, active course membership, unarchived course, start/end window and IP rules. Without an active session, after the exam ended, or for a problem outside the exam, saving fails with `ForbiddenError` or `NotFoundError` and stores nothing.
+- Reads and writes rerun the full exam gate with the trusted client IP: publication, active course membership, unarchived course, start/end window and IP rules. A missing exam is 404; a non-member of the exam's course gets 403 `"You are not a member of this course."` before any session or publication check (WEB-10). Without an active session, after the exam ended, or for a problem outside the exam, saving fails with `ForbiddenError` or `NotFoundError` and stores nothing.
 - During an active session, reading drafts for any other context is `ForbiddenError`; exam drafts never start from homework or practice drafts. Drafts are never graded and are visible only to their owner.
 
 ### Submission history
@@ -170,7 +170,7 @@ Tracking rules: PRB-21.
 
 One board for assignments, exams and contests (`ClarificationContext`); decisions ASM-10 and ASM-11.
 
-- Only participants ask and read as non-staff: contest participants, exam participants with an active student membership, and active students of a published assignment's course; staff and admins never ask. Asking and answering are limited to the context's active window; reading stays open. Asking is limited to 5 per user and context per 10 minutes.
+- Only participants ask and read as non-staff: contest participants, exam participants with an active student membership, and active students of a published assignment's course; staff and admins never ask. For an assignment or exam, a signed-in user without an active membership in its course gets 403 `"You are not a member of this course."` for listing, asking and reading one clarification; a member who may not see a clarification gets 404 (WEB-10). Asking and answering are limited to the context's active window; reading stays open. Asking is limited to 5 per user and context per 10 minutes.
 - States: `pending → answered | dismissed`, `answered → answered` (edit); nothing leaves `dismissed`.
 - `answer(id, { isPublic })` stores `Clarification.isPublic` (default false). Public answers broadcast an `updated` SSE event on the public channel; private ones go to the staff channel. The asker gets one `clarification_answered` notification on the first answer; edits and dismissals notify nobody. Canned replies are always public.
 - Non-staff `listForViewer` returns their own questions plus public ones, flagged `isMine`; the author is removed for non-staff.

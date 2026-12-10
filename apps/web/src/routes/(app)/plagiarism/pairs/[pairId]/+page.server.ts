@@ -10,7 +10,12 @@ import {
   type plagiarismDomain,
 } from "@nojv/application";
 
-import { isCourseManager, requireAuth, type CompletedActorContext } from "#lib/server/auth.js";
+import {
+  isCourseManager,
+  isCourseMember,
+  requireAuth,
+  type CompletedActorContext,
+} from "#lib/server/auth.js";
 import { handleLoad } from "#lib/server/shared/load-wrapper.js";
 import { loadPlagiarismPair } from "#lib/server/plagiarism-pair.js";
 
@@ -54,10 +59,11 @@ async function assertCourseStaff(
   if (!course) {
     throw new NotFoundError(notFoundMessage);
   }
-  if (!isCourseManager(actor, course)) {
-    throw new ForbiddenError("Only course staff can view plagiarism diff.");
+  if (isCourseManager(actor, course)) return course;
+  if (!isCourseMember(actor, course)) {
+    throw new ForbiddenError("You are not a member of this course.");
   }
-  return course;
+  throw new ForbiddenError("Only course staff can view plagiarism diff.");
 }
 
 async function assertAssignmentManager(actor: CompletedActorContext, assignmentId: string) {

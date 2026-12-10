@@ -20,7 +20,7 @@ vi.mock("@nojv/db", async (importOriginal) => ({
   codeDraftRepo: { listForProblem: mocks.listDrafts, save: mocks.saveDraft },
 }));
 
-import { ForbiddenError } from "../../../packages/application/src/shared/errors";
+import { ForbiddenError, NotFoundError } from "../../../packages/application/src/shared/errors";
 import { listCodeDrafts, saveCodeDraft } from "../../../packages/application/src/code-draft";
 
 const actor = {
@@ -71,5 +71,44 @@ describe("assignment code drafts", () => {
     ).rejects.toBeInstanceOf(ForbiddenError);
     expect(mocks.listDrafts).not.toHaveBeenCalled();
     expect(mocks.saveDraft).not.toHaveBeenCalled();
+  });
+});
+
+describe("assignment code drafts — WEB-10", () => {
+  const draftAssessment = {
+    id: "asm_1",
+    courseId: "crs_1",
+    status: "draft",
+    opensAt: new Date("2020-01-01T00:00:00Z"),
+    closesAt: new Date("2999-01-01T00:00:00Z"),
+  };
+
+  it("tells a non-member they are not a member, even for a draft assignment", async () => {
+    mocks.findAssessment.mockResolvedValue(draftAssessment);
+    mocks.findMembership.mockResolvedValue(null);
+
+    await expect(listCodeDrafts(actor, scope, "127.0.0.1")).rejects.toThrow(
+      new ForbiddenError("You are not a member of this course."),
+    );
+    await expect(
+      saveCodeDraft(actor, { ...scope, language: "python", sourceCode: "x" }, "127.0.0.1"),
+    ).rejects.toThrow(new ForbiddenError("You are not a member of this course."));
+  });
+
+  it("answers 404 to a member for a draft assignment", async () => {
+    mocks.findAssessment.mockResolvedValue(draftAssessment);
+
+    await expect(listCodeDrafts(actor, scope, "127.0.0.1")).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
+  });
+
+  it("answers 404 for a missing assignment", async () => {
+    mocks.findAssessment.mockResolvedValue(null);
+    mocks.findMembership.mockResolvedValue(null);
+
+    await expect(listCodeDrafts(actor, scope, "127.0.0.1")).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
   });
 });
