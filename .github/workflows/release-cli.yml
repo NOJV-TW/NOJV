@@ -34,7 +34,7 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Build
-        run: pnpm --filter nojv build
+        run: pnpm --filter @nojv/cli build
 
       - name: Smoke-test the bundle
         run: |
@@ -42,7 +42,7 @@ jobs:
           node packages/cli/dist/cli.mjs --help > /dev/null
 
       - name: Dry-run publish
-        run: pnpm --filter nojv publish --dry-run --no-git-checks
+        run: pnpm --filter @nojv/cli publish --dry-run --no-git-checks
 
   prepare-release:
     name: Validate release
@@ -106,8 +106,8 @@ jobs:
 
       - name: Refuse an already published version
         run: |
-          if [ "$(npm view "nojv@${VERSION}" version --registry https://registry.npmjs.org/ 2> /dev/null)" = "${VERSION}" ]; then
-            echo "::error::nojv@${VERSION} is already on npm; a version can be published only once."
+          if [ "$(npm view "@nojv/cli@${VERSION}" version --registry https://registry.npmjs.org/ 2> /dev/null)" = "${VERSION}" ]; then
+            echo "::error::@nojv/cli@${VERSION} is already on npm; a version can be published only once."
             exit 1
           fi
 
@@ -115,7 +115,7 @@ jobs:
         run: pnpm --dir packages/cli pkg set "version=${VERSION}"
 
       - name: Build
-        run: pnpm --filter nojv build
+        run: pnpm --filter @nojv/cli build
 
       - name: Smoke-test the bundle
         run: |

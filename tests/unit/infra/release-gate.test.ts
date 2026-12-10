@@ -559,13 +559,13 @@ describe("nojv CLI release workflow", () => {
 
   it("stamps the tag version before building and fails on an already published version", () => {
     const stamp = publishJob.indexOf('pkg set "version=${VERSION}"');
-    const build = publishJob.indexOf("run: pnpm --filter nojv build");
+    const build = publishJob.indexOf("run: pnpm --filter @nojv/cli build");
     expect(stamp).toBeGreaterThan(publishJob.indexOf("Refuse an already published version"));
     expect(build).toBeGreaterThan(stamp);
     expect(publishJob).toContain('if [ "$actual" != "${VERSION}" ]; then');
     expect(publishJob).toContain(
       "working-directory: packages/cli\n        run: pnpm publish --no-git-checks",
     );
-    expect(publishJob).not.toContain("--filter nojv publish");
+    expect(publishJob).not.toContain("--filter @nojv/cli publish");
   });
 });

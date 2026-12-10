@@ -2340,7 +2340,7 @@
   "cliSignIns_expiryDays": "{days} 天",
   "cliSignIns_createButton": "建立權杖",
   "cliSignIns_emptyTitle": "沒有已登入的裝置",
-  "cliSignIns_emptyHint": "用 `npm install -g nojv` 安裝 CLI，再執行 `nojv auth login`。",
+  "cliSignIns_emptyHint": "用 `npm install -g @nojv/cli` 安裝 CLI，再執行 `nojv auth login`。",
   "cliSignIns_created": "登入於 {date}",
   "cliSignIns_expires": "到期於 {date}",
   "cliSignIns_lastUsed": "最後使用",

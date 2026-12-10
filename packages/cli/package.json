@@ -1,5 +1,5 @@
 {
-  "name": "nojv",
+  "name": "@nojv/cli",
   "version": "0.0.0",
   "description": "Command-line interface for NOJV, the online judge",
   "license": "MIT",

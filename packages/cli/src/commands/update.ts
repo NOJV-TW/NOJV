@@ -18,7 +18,7 @@ export const updateCommands: Command[] = [
     async run(ctx, values) {
       if (version === UNRELEASED_CLIENT_VERSION) {
         ctx.out(
-          `nojv ${version} is a build from source. Run \`npm install --global nojv\` for a release.`,
+          `nojv ${version} is a build from source. Run \`npm install --global @nojv/cli\` for a release.`,
         );
         return { current: version, latest: null, updated: false };
       }
@@ -40,12 +40,12 @@ export const updateCommands: Command[] = [
       }
       ctx.info(`Installing nojv ${latest}...`);
       const [npm, prefix] = npmCommand();
-      const result = spawnSync(npm, [...prefix, "install", "--global", `nojv@${latest}`], {
+      const result = spawnSync(npm, [...prefix, "install", "--global", `@nojv/cli@${latest}`], {
         stdio: ["ignore", 2, 2],
       });
       if (result.status !== 0) {
         throw new CliError(
-          `npm install failed. Run \`npm install --global nojv@${latest}\` yourself.`,
+          `npm install failed. Run \`npm install --global @nojv/cli@${latest}\` yourself.`,
           EXIT.error,
           "update_failed",
         );

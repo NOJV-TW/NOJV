@@ -26,7 +26,7 @@
 - **Plagiarism detection**: Dolos AST similarity, self-hosted
 - **Durable judging**: Temporal workflows with immutable snapshots and bounded recovery
 - **Sign-in**: GitHub and Google OAuth; no public password registration
-- **Command line**: the `nojv` CLI on npm (`npm install --global nojv`) for students, scripts and coding agents
+- **Command line**: the `nojv` CLI on npm (`npm install --global @nojv/cli`) for students, scripts and coding agents
 - **i18n**: English and Traditional Chinese
 
 ## Quick start
