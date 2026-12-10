@@ -37,6 +37,8 @@ postgres:
     storageClass: ""
     database: nojv
     owner: nojv
+    # Changing it restarts the Postgres primary (docs/operations/DEPLOYMENT.md#postgres-connections).
+    maxConnections: "200"
     resources: {}
     # Weekly logical backup: pg_dump --format=custom of each database, checked
     # with pg_restore --list, uploaded with rclone to

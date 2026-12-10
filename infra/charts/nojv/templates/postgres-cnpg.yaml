@@ -22,6 +22,9 @@ spec:
     initdb:
       database: {{ .Values.postgres.cnpg.database }}
       owner: {{ .Values.postgres.cnpg.owner }}
+  postgresql:
+    parameters:
+      max_connections: {{ .Values.postgres.cnpg.maxConnections | quote }}
   storage:
     size: {{ .Values.postgres.cnpg.storageSize }}
     {{- with .Values.postgres.cnpg.storageClass }}

@@ -216,7 +216,7 @@ Renovate (`.github/renovate.json`) updates npm packages and pnpm catalog/overrid
 
 The single-machine Temporal release runs one pod per role (frontend, history, matching, worker), and Flux reconciles it from `infra/flux/temporal.yaml` (pinned chart version) and `infra/flux/temporal-values.yaml` (resources, node selector and dynamic config), so the repo is the release and drift is reported. A manual release had drifted: the node selector and dynamic config existed only as `--set` overrides until #552. The 2026-09-28 restart drill measured 3–12 s of paused judging per role, so an automatic restart on merge is cheap. Temporal HA cannot raise availability while web, Postgres and the node are single points of failure, and the measured availability loss is network-side. Workflows resume after a Temporal restart without losing work, so the cost of a pod outage is paused judging and timers.
 
-- Rejected: two pods per role on the one node (about +0.4 CPU and +1.3 GiB of requests from the budget that feeds the sandbox quota, and 8 pods × 2 stores × `maxConns` 10 = 160 Postgres connections, above CNPG's default `max_connections` of 100 before the app's pools). Revisit if the restart drill or production shows user-visible Temporal-only pauses.
+- Rejected: two pods per role on the one node (about +0.4 CPU and +1.3 GiB of requests from the budget that feeds the sandbox quota, and 8 pods × 2 stores × `maxConns` 10 = 160 Postgres connections, which with the app's pools exceeds even the 200 `max_connections` of OPS-26). Revisit if the restart drill or production shows user-visible Temporal-only pauses.
 - Rejected: CNPG with several instances on the same node (every replica shares the disk and local-path volume, so it covers only a Postgres process crash).
 - Rejected: `--set` / `--reuse-values` overrides on the live release (they exist only in release state, so a reinstall from the repo drops them); a manual `helm upgrade --install` release from the repo values (drifts, and Renovate cannot bump it).
 - Rejected: multi-node k3s as part of this decision; it needs three k3s servers with embedded etcd, CNPG spread across nodes and extra machines, and is deferred to a separate platform decision.
@@ -285,3 +285,36 @@ MinIO community edition stopped publishing images in 2025-10, so the pinned MinI
 - Rule: any object-storage backend must pass the S3 conformance test before production uses it (PRB-04).
 - Rule: `storage.active` and `S3_ENDPOINT` change together, and a re-bootstrap must restore both; while `objstore` is active the chart derives `S3_REGION` from `storage.objectStore.region`.
 - Code: `infra/charts/nojv/templates/objstore.yaml`, `infra/charts/nojv/values-single-machine.yaml`, `tests/integration/storage/s3-conformance.test.ts`, `tests/unit/infra/objstore.test.ts`
+
+### OPS-26 CNPG `max_connections` is set from a written connection budget
+
+**Decided:** 2026-12 · **Source:** [#702](https://github.com/NOJV-TW/NOJV/pull/702) (codebase audit INFRA-01)
+
+The chart rendered no `postgresql.parameters`, so CNPG ran with PostgreSQL's default `max_connections` of 100, while single-machine clients can open about 158 when every pool is full: Temporal 80 (4 roles × 2 stores × `maxConns` 10), web 40 (HPA max 3 plus one surge pod × `DB_POOL_MAX` 10), workers 30, Jobs and the superuser reserve about 8. A full server refuses new connections, which during an exam surge would fail page loads and judge bookkeeping at the same time. `postgres.cnpg.maxConnections` (default `200`) now renders into the Cluster; the per-connection memory is small next to the 2 GiB Postgres limit.
+
+- Rejected: keeping 100 and shrinking pools (Temporal alone needs 80, and smaller web pools queue requests under load); PgBouncer in front of CNPG (a new hop and failure mode for a single node whose real demand fits under 200); sizing to the theoretical maximum with no headroom (any replica or pool change would overflow it).
+- Rule: a change to a pool size, Temporal `maxConns`, the web HPA maximum or a replica count redoes the budget in the [Deployment guide](../operations/DEPLOYMENT.md#postgres-connections) and stays under `maxConnections`.
+- Rule: changing `maxConnections` restarts the Postgres primary, so such a release goes out outside exam and contest windows ([runbook](../runbooks/k8s-single-machine.md#changing-max_connections)).
+- Rule: GKE's Cloud SQL is outside the chart; its `max_connections` flag is set on the instance from the same arithmetic.
+- Code: `infra/charts/nojv/templates/postgres-cnpg.yaml`, `infra/charts/nojv/values.yaml`, `tests/unit/infra/postgres-connections.test.ts`
+
+### OPS-27 The worker image ships production dependencies and no Docker CLI
+
+**Decided:** 2026-12 · **Source:** [#702](https://github.com/NOJV-TW/NOJV/pull/702) (codebase audit INFRA-04)
+
+Production pulls images over a slow uplink (OPS-20). The worker runtime stage installed `docker.io` (232 MB uncompressed) and copied the build stage's full `node_modules`, dev dependencies included, although every deployed worker runs `EXECUTION_BACKEND=kubernetes`, which talks to the Kubernetes API through `@kubernetes/client-node`; only the Docker backend spawns the `docker` CLI, and that backend runs from the host with `pnpm dev`, never from the image. The runtime stage now copies `node_modules` from a `prod-deps` stage (`pnpm install --prod`) and installs only `ca-certificates`. The image went from 455.6 MB to 319.2 MB compressed (`docker save | gzip`) and from 1.92 GB to 1.53 GB on disk; the slim image booted a platform worker that bundled its workflows and polled `platform` against a temporary Postgres, Redis and Temporal, and every Dolos parser loaded.
+
+- Rejected: `--no-optional` as in the web image (it drops `@swc/core`'s platform binary, an optional dependency that Temporal's runtime workflow bundler needs, so the worker cannot start); deleting the auto-installed optional peers (Prisma CLI, Prisma Studio) by name (a hand-kept denylist, rejected in OPS-20).
+- Rule: the worker runtime stage copies `node_modules` only from the `prod-deps` stage; a package the worker needs at runtime is a `dependency` of the worker or of a workspace package it uses.
+- Rule: the image carries no Docker CLI; the Docker backend is for local development from the host.
+- Code: `infra/docker/worker.Dockerfile`
+
+### OPS-28 Single-machine web keeps at least two replicas
+
+**Decided:** 2026-12 · **Source:** [#702](https://github.com/NOJV-TW/NOJV/pull/702) (codebase audit INFRA-05)
+
+Single-machine web ran one replica (HPA min 1), so one OOMKill, liveness restart or event-loop stall left cloudflared with no endpoint and took the whole site down, as in the 2026-09-29 web OOM incident. The HPA minimum is now 2. Measured on production on 2026-12-11, node requests were 3.2 of 10 CPU and 7.2 of 24 GiB; a second pod adds 250m CPU and 384Mi of requests, and with the judge sandbox at eight 300m/64Mi stages the node still sits near 59% CPU and 35% memory requests, so it does not take judge slots. The Postgres budget in OPS-26 already counts the HPA maximum of 3.
+
+- Rejected: one replica (a single web fault is a full outage); two replicas only around exams (a manual step that is easy to forget, and faults are not scheduled).
+- Rule: the web HPA minimum on single-machine stays at 2 or more; raising the maximum redoes the OPS-26 connection budget.
+- Code: `infra/charts/nojv/values-single-machine.yaml`, `tests/unit/infra/web-replicas.test.ts`

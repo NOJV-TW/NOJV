@@ -93,7 +93,7 @@ describe("admin-elevation mixed-version deployment cutover", () => {
 
     expect(render).not.toMatch(/^kind:\s*HorizontalPodAutoscaler\s*$/m);
     expect(migrator).toMatch(/name: WEB_HPA_ENABLED\n\s+value: "false"/);
-    expect(ready).toMatch(/name: WEB_READY_REPLICAS\n\s+value: "1"/);
+    expect(ready).toMatch(/name: WEB_READY_REPLICAS\n\s+value: "2"/);
   });
 
   it("does not roll back to the vulnerable revision after a failed migration", () => {

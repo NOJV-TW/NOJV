@@ -12,7 +12,7 @@ are in the [Deployment Guide](../../../docs/operations/DEPLOYMENT.md).
 | File                         | Use                                                                                                                        |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `values.yaml`                | Shared defaults                                                                                                            |
-| `values-single-machine.yaml` | k3s: GHCR images, CNPG with backups, in-cluster Redis/MinIO plus idle Versity, registry, cloudflared, metrics, web HPA 1–3 |
+| `values-single-machine.yaml` | k3s: GHCR images, CNPG with backups, in-cluster Redis/MinIO plus idle Versity, registry, cloudflared, metrics, web HPA 2–3 |
 | `values-gke.yaml`            | GKE: Cloud SQL proxy, Memorystore, GCS, GCE Ingress, PDBs, worker egress policy, web HPA 2–15                              |
 | `secret.example.yaml`        | Runtime Secret keys (documentation only; the chart never templates secret values)                                          |
 
@@ -74,6 +74,7 @@ Guide.
 | `image.allowUnpinnedLocalBuilds`                                                                     | `false`                                                                      | Local-only: empty registry and prefix, tag `local`                                                                   |
 | `postgres.mode`                                                                                      | `cnpg`                                                                       | `cnpg`, `cloudsql` or `external`                                                                                     |
 | `postgres.cnpg.{instances,storageSize,storageClass,imageName}`                                       | `1` / `10Gi` / default / pinned PG 18                                        | CNPG Cluster                                                                                                         |
+| `postgres.cnpg.maxConnections`                                                                       | `"200"`                                                                      | CNPG `max_connections`; changing it restarts the primary                                                             |
 | `postgres.cnpg.dump.*`                                                                               | disabled, Saturday 19:00 UTC, 56 days                                        | Weekly `pg_dump` of every database to an HTTPS off-host bucket; required fields validated when enabled               |
 | `postgres.cloudsql.{instanceConnectionName,proxyImage}`                                              | empty / pinned proxy 2.11.0                                                  | Cloud SQL proxy target                                                                                               |
 | `cloudsqlProxy.enabled`                                                                              | `false`                                                                      | Native proxy sidecar in web, workers, migrator, seed                                                                 |
