@@ -18,8 +18,7 @@
   } from "#lib/services/submission-tracker.js";
   import { onDestroy, untrack } from "svelte";
   import { flip } from "svelte/animate";
-  import { cubicOut } from "svelte/easing";
-  import { prefersReducedMotion } from "svelte/motion";
+  import { duration, easeOutSoft, motion } from "#lib/utils/motion.js";
   import { fly } from "svelte/transition";
   import { SvelteSet } from "svelte/reactivity";
   import { formatSmartTimestamp } from "#lib/utils/datetime.js";
@@ -71,8 +70,7 @@
     total = 100,
   }: Props = $props();
 
-  const ROW_MOTION_MS = 240;
-  const rowMotionMs = $derived(prefersReducedMotion.current ? 0 : ROW_MOTION_MS);
+  const rowMotionMs = $derived(motion(duration.normal));
   const pendingIds = new Set<string>();
   const finishedIds = new SvelteSet<string>();
   $effect.pre(() => {
@@ -417,9 +415,9 @@
           in:fly={{
             y: -8,
             duration: isSubmissionPending(entry.status) ? rowMotionMs : 0,
-            easing: cubicOut,
+            easing: easeOutSoft,
           }}
-          animate:flip={{ duration: rowMotionMs, easing: cubicOut }}
+          animate:flip={{ duration: rowMotionMs, easing: easeOutSoft }}
         >
           <div class="flex items-baseline justify-between gap-3">
             {#if !isSubmissionPending(entry.status)}
