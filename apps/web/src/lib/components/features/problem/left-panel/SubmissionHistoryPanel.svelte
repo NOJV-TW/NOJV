@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import SubmissionId from "#lib/components/features/submission/SubmissionId.svelte";
   import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
   import type { ProblemSubmissionEntry } from "#lib/types/index.js";
@@ -298,16 +299,22 @@
             {String(entry.result.score)}/{total}
           </span>
           {#if canRejudge && entry.id}
-            <button
-              class="inline-flex size-7 items-center justify-center rounded bg-transparent text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={rejudgingId === entry.id}
+            <Tooltip
+              content={m.rejudge_single_button()}
               onclick={() => handleRejudge(entry.id!)}
-              type="button"
-              aria-label={m.rejudge_single_button()}
-              title={m.rejudge_single_button()}
             >
-              <RotateCcw aria-hidden="true" class="size-4" />
-            </button>
+              {#snippet child({ props })}
+                <button
+                  {...props}
+                  class="inline-flex size-7 items-center justify-center rounded bg-transparent text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={rejudgingId === entry.id}
+                  type="button"
+                  aria-label={m.rejudge_single_button()}
+                >
+                  <RotateCcw aria-hidden="true" class="size-4" />
+                </button>
+              {/snippet}
+            </Tooltip>
           {/if}
         </div>
 

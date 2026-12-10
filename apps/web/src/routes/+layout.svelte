@@ -2,6 +2,7 @@
   import "../app.css";
   import { m } from "#lib/paraglide/messages.js";
   import ToastProvider from "#lib/components/primitives/ui/ToastProvider.svelte";
+  import { TooltipProvider } from "#lib/components/primitives/ui/tooltip/index.js";
   import { beforeNavigate, invalidate, onNavigate } from "$app/navigation";
   import { navigating } from "$app/state";
   import { serverClockNeedsRefresh } from "#lib/utils/datetime.js";
@@ -71,7 +72,9 @@
   </div>
 {/if}
 
-{@render children()}
+<TooltipProvider>
+  {@render children()}
+</TooltipProvider>
 
 <ToastProvider />
 <AnalyticsConsent />
@@ -80,7 +83,7 @@
   .nav-progress {
     position: fixed;
     inset: 0 0 auto 0;
-    z-index: 100;
+    z-index: var(--z-tooltip);
     height: 2px;
     overflow: hidden;
     pointer-events: none;

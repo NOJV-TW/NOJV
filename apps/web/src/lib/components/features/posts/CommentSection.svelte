@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { Flag, Trash2 } from "@lucide/svelte";
   import type { ProblemPostType } from "@nojv/core";
   import { m } from "#lib/paraglide/messages.js";
@@ -134,26 +135,32 @@
         </button>
       {/if}
       {#if comment.authorId !== viewerId}
-        <button
-          class="inline-flex size-6 items-center justify-center rounded bg-transparent transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
-          onclick={() => openReport(comment.id)}
-          type="button"
-          aria-label={m.posts_report()}
-          title={m.posts_report()}
-        >
-          <Flag aria-hidden="true" class="size-3.5" />
-        </button>
+        <Tooltip content={m.posts_report()} onclick={() => openReport(comment.id)}>
+          {#snippet child({ props })}
+            <button
+              {...props}
+              class="inline-flex size-6 items-center justify-center rounded bg-transparent transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
+              type="button"
+              aria-label={m.posts_report()}
+            >
+              <Flag aria-hidden="true" class="size-3.5" />
+            </button>
+          {/snippet}
+        </Tooltip>
       {/if}
       {#if canDelete(comment)}
-        <button
-          class="inline-flex size-6 items-center justify-center rounded bg-transparent transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
-          onclick={() => (pendingDeleteId = comment.id)}
-          type="button"
-          aria-label={m.posts_delete()}
-          title={m.posts_delete()}
-        >
-          <Trash2 aria-hidden="true" class="size-3.5" />
-        </button>
+        <Tooltip content={m.posts_delete()} onclick={() => (pendingDeleteId = comment.id)}>
+          {#snippet child({ props })}
+            <button
+              {...props}
+              class="inline-flex size-6 items-center justify-center rounded bg-transparent transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
+              type="button"
+              aria-label={m.posts_delete()}
+            >
+              <Trash2 aria-hidden="true" class="size-3.5" />
+            </button>
+          {/snippet}
+        </Tooltip>
       {/if}
     </div>
   {/if}

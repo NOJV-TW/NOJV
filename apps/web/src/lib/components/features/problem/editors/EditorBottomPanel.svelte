@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import Plus from "@lucide/svelte/icons/plus";
   import X from "@lucide/svelte/icons/x";
   import {
@@ -156,34 +157,46 @@
                   {m.editor_case({ index: index + 1 })}
                 </button>
                 {#if runCases.length > 1}
-                  <button
-                    class="inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-transparent text-muted-foreground transition-[color,border-color] duration-fast ease-out-soft hover:border-destructive/40 hover:bg-transparent hover:text-destructive"
-                    type="button"
-                    aria-label={m.editor_removeCase({ index: index + 1 })}
-                    title={m.editor_removeCase({ index: index + 1 })}
+                  <Tooltip
+                    content={m.editor_removeCase({ index: index + 1 })}
                     onclick={() => {
                       runCases = runCases.filter((_, i) => i !== index);
                       selectedCase = Math.min(selectedCase, runCases.length - 1);
                     }}
                   >
-                    <X aria-hidden="true" class="size-3.5" />
-                  </button>
+                    {#snippet child({ props })}
+                      <button
+                        {...props}
+                        class="inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-transparent text-muted-foreground transition-[color,border-color] duration-fast ease-out-soft hover:border-destructive/40 hover:bg-transparent hover:text-destructive"
+                        type="button"
+                        aria-label={m.editor_removeCase({ index: index + 1 })}
+                      >
+                        <X aria-hidden="true" class="size-3.5" />
+                      </button>
+                    {/snippet}
+                  </Tooltip>
                 {/if}
               </div>
             {/each}
-            <button
-              class="inline-flex size-7 items-center justify-center rounded bg-transparent text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-foreground"
-              aria-label={m.editor_testcase()}
-              title={m.editor_testcase()}
-              disabled={runCases.length >= MAX_RUN_CASES}
+            <Tooltip
+              content={m.editor_testcase()}
               onclick={() => {
                 runCases = [...runCases, { input: "" }];
                 selectedCase = runCases.length - 1;
               }}
-              type="button"
             >
-              <Plus aria-hidden="true" class="size-4" />
-            </button>
+              {#snippet child({ props })}
+                <button
+                  {...props}
+                  class="inline-flex size-7 items-center justify-center rounded bg-transparent text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-foreground"
+                  aria-label={m.editor_testcase()}
+                  disabled={runCases.length >= MAX_RUN_CASES}
+                  type="button"
+                >
+                  <Plus aria-hidden="true" class="size-4" />
+                </button>
+              {/snippet}
+            </Tooltip>
           </div>
 
           <div class="mt-3">

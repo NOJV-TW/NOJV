@@ -7,6 +7,7 @@
 </script>
 
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { untrack } from "svelte";
   import ActivityWeights from "../ActivityWeights.svelte";
   import { enhance } from "$app/forms";
@@ -272,17 +273,23 @@
             </div>
           </a>
           {#if canRejudge}
-            <Button
-              variant="ghost"
-              size="icon"
-              type="button"
-              aria-label={m.rejudge_problem_admin_button()}
-              title={m.rejudge_problem_admin_button()}
-              class="hover:bg-transparent"
+            <Tooltip
+              content={m.rejudge_problem_admin_button()}
               onclick={() => (rejudgeProblemId = problem.problemId)}
             >
-              <RotateCcw class="size-4" aria-hidden="true" />
-            </Button>
+              {#snippet child({ props })}
+                <Button
+                  {...props}
+                  variant="ghost"
+                  size="icon"
+                  type="button"
+                  aria-label={m.rejudge_problem_admin_button()}
+                  class="hover:bg-transparent"
+                >
+                  <RotateCcw class="size-4" aria-hidden="true" />
+                </Button>
+              {/snippet}
+            </Tooltip>
           {/if}
         </div>
       {/each}
@@ -341,39 +348,55 @@
             </div>
             <div class="flex items-center gap-1">
               {#if canRejudge}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  type="button"
-                  aria-label={m.rejudge_problem_admin_button()}
-                  title={m.rejudge_problem_admin_button()}
-                  class="hover:bg-transparent"
+                <Tooltip
+                  content={m.rejudge_problem_admin_button()}
                   onclick={() => (rejudgeProblemId = row.problemId)}
                 >
-                  <RotateCcw class="size-4" aria-hidden="true" />
-                </Button>
+                  {#snippet child({ props })}
+                    <Button
+                      {...props}
+                      variant="ghost"
+                      size="icon"
+                      type="button"
+                      aria-label={m.rejudge_problem_admin_button()}
+                      class="hover:bg-transparent"
+                    >
+                      <RotateCcw class="size-4" aria-hidden="true" />
+                    </Button>
+                  {/snippet}
+                </Tooltip>
               {/if}
-              <Button
-                href={`/assignments/${assignmentId}/problems/${row.problemId}`}
-                variant="ghost"
-                size="icon"
-                aria-label={m.problemDetail_previewProblem()}
-                title={m.problemDetail_previewProblem()}
-                class="hover:bg-transparent"
-              >
-                <Eye class="size-4" aria-hidden="true" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                class="hover:bg-transparent"
-                type="button"
-                aria-label={m.assignmentDetail_problemsEditDetachButton()}
-                title={m.assignmentDetail_problemsEditDetachButton()}
+              <Tooltip content={m.problemDetail_previewProblem()}>
+                {#snippet child({ props })}
+                  <Button
+                    {...props}
+                    href={`/assignments/${assignmentId}/problems/${row.problemId}`}
+                    variant="ghost"
+                    size="icon"
+                    aria-label={m.problemDetail_previewProblem()}
+                    class="hover:bg-transparent"
+                  >
+                    <Eye class="size-4" aria-hidden="true" />
+                  </Button>
+                {/snippet}
+              </Tooltip>
+              <Tooltip
+                content={m.assignmentDetail_problemsEditDetachButton()}
                 onclick={() => detach(row.problemId)}
               >
-                <Trash2 class="size-4" aria-hidden="true" />
-              </Button>
+                {#snippet child({ props })}
+                  <Button
+                    {...props}
+                    variant="ghost"
+                    size="icon"
+                    class="hover:bg-transparent"
+                    type="button"
+                    aria-label={m.assignmentDetail_problemsEditDetachButton()}
+                  >
+                    <Trash2 class="size-4" aria-hidden="true" />
+                  </Button>
+                {/snippet}
+              </Tooltip>
             </div>
           </li>
         {/each}

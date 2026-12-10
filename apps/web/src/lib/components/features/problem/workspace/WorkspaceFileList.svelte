@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import Plus from "@lucide/svelte/icons/plus";
   import type { WorkspaceFile } from "./WorkspaceFileEditor.svelte";
   import { m } from "#lib/paraglide/messages.js";
@@ -24,15 +25,18 @@
     <span class="text-caption font-semibold uppercase tracking-wide text-muted-foreground">
       {m.admin_files()}
     </span>
-    <button
-      type="button"
-      class="inline-flex size-6 items-center justify-center rounded-md bg-transparent text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-foreground"
-      onclick={onadd}
-      aria-label={m.admin_addFile()}
-      title={m.admin_addFile()}
-    >
-      <Plus aria-hidden="true" class="size-4" />
-    </button>
+    <Tooltip content={m.admin_addFile()} onclick={onadd}>
+      {#snippet child({ props })}
+        <button
+          {...props}
+          type="button"
+          class="inline-flex size-6 items-center justify-center rounded-md bg-transparent text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-foreground"
+          aria-label={m.admin_addFile()}
+        >
+          <Plus aria-hidden="true" class="size-4" />
+        </button>
+      {/snippet}
+    </Tooltip>
   </div>
 
   {#if files.length > 0}

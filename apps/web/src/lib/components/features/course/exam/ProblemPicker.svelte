@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import GripVertical from "@lucide/svelte/icons/grip-vertical";
   import Plus from "@lucide/svelte/icons/plus";
   import Trash2 from "@lucide/svelte/icons/trash-2";
@@ -193,15 +194,21 @@
           >
             {problem.difficulty}
           </span>
-          <button
-            type="button"
-            class="flex h-7 w-7 items-center justify-center rounded-sm bg-transparent text-muted-foreground transition-colors hover:bg-transparent hover:text-destructive"
+          <Tooltip
+            content={m.examCreate_removeProblem()}
             onclick={() => removeProblem(problem.id)}
-            aria-label={m.examCreate_removeProblem()}
-            title={m.examCreate_removeProblem()}
           >
-            <Trash2 aria-hidden="true" class="size-3.5" />
-          </button>
+            {#snippet child({ props })}
+              <button
+                {...props}
+                type="button"
+                class="flex h-7 w-7 items-center justify-center rounded-sm bg-transparent text-muted-foreground transition-colors hover:bg-transparent hover:text-destructive"
+                aria-label={m.examCreate_removeProblem()}
+              >
+                <Trash2 aria-hidden="true" class="size-3.5" />
+              </button>
+            {/snippet}
+          </Tooltip>
         </div>
       {/each}
     </div>

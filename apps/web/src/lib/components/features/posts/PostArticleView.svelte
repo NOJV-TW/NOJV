@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { ArrowLeft, ChevronDown, ChevronUp, Flag, Pencil, Trash2 } from "@lucide/svelte";
   import type { ProblemPostType } from "@nojv/core";
   import { m } from "#lib/paraglide/messages.js";
@@ -135,35 +136,44 @@
           <span class="font-medium text-foreground">{post.author.name}</span>
           <span class="tabular-nums">{formatDate(post.createdAt)}</span>
           {#if !isOwn}
-            <button
-              class="inline-flex size-6 items-center justify-center rounded bg-transparent transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
-              onclick={() => (reportOpen = true)}
-              type="button"
-              aria-label={m.posts_report()}
-              title={m.posts_report()}
-            >
-              <Flag aria-hidden="true" class="size-3.5" />
-            </button>
+            <Tooltip content={m.posts_report()} onclick={() => (reportOpen = true)}>
+              {#snippet child({ props })}
+                <button
+                  {...props}
+                  class="inline-flex size-6 items-center justify-center rounded bg-transparent transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
+                  type="button"
+                  aria-label={m.posts_report()}
+                >
+                  <Flag aria-hidden="true" class="size-3.5" />
+                </button>
+              {/snippet}
+            </Tooltip>
           {/if}
           {#if canManage}
-            <button
-              class="inline-flex size-6 items-center justify-center rounded bg-transparent transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-foreground"
-              onclick={() => post !== null && onEdit(post)}
-              type="button"
-              aria-label={m.posts_edit()}
-              title={m.posts_edit()}
-            >
-              <Pencil aria-hidden="true" class="size-3.5" />
-            </button>
-            <button
-              class="inline-flex size-6 items-center justify-center rounded bg-transparent transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
-              onclick={() => (confirmDeleteOpen = true)}
-              type="button"
-              aria-label={m.posts_delete()}
-              title={m.posts_delete()}
-            >
-              <Trash2 aria-hidden="true" class="size-3.5" />
-            </button>
+            <Tooltip content={m.posts_edit()} onclick={() => post !== null && onEdit(post)}>
+              {#snippet child({ props })}
+                <button
+                  {...props}
+                  class="inline-flex size-6 items-center justify-center rounded bg-transparent transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-foreground"
+                  type="button"
+                  aria-label={m.posts_edit()}
+                >
+                  <Pencil aria-hidden="true" class="size-3.5" />
+                </button>
+              {/snippet}
+            </Tooltip>
+            <Tooltip content={m.posts_delete()} onclick={() => (confirmDeleteOpen = true)}>
+              {#snippet child({ props })}
+                <button
+                  {...props}
+                  class="inline-flex size-6 items-center justify-center rounded bg-transparent transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
+                  type="button"
+                  aria-label={m.posts_delete()}
+                >
+                  <Trash2 aria-hidden="true" class="size-3.5" />
+                </button>
+              {/snippet}
+            </Tooltip>
           {/if}
         </div>
       </div>

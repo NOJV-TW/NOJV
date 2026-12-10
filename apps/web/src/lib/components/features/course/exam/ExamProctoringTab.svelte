@@ -26,6 +26,7 @@
 </script>
 
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
   import type { ExamCredentialEntry } from "@nojv/core";
   import { Popover } from "bits-ui";
@@ -350,16 +351,20 @@
                         }}
                       >
                         <input type="hidden" name="userId" value={row.userId} />
-                        <IconButton
-                          type="submit"
-                          size="sm"
-                          label={m.examCredentials_regenerate()}
-                          title={m.examCredentials_regenerate()}
-                          loading={busy === row.userId}
-                          disabled={busy !== null}
-                        >
-                          <RefreshCw class="size-4" aria-hidden="true" />
-                        </IconButton>
+                        <Tooltip content={m.examCredentials_regenerate()}>
+                          {#snippet child({ props })}
+                            <IconButton
+                              {...props}
+                              type="submit"
+                              size="sm"
+                              label={m.examCredentials_regenerate()}
+                              loading={busy === row.userId}
+                              disabled={busy !== null}
+                            >
+                              <RefreshCw class="size-4" aria-hidden="true" />
+                            </IconButton>
+                          {/snippet}
+                        </Tooltip>
                       </form>
                     {/if}
                   </div>

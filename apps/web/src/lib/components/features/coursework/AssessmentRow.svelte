@@ -2,6 +2,7 @@
   import type { Snippet } from "svelte";
   import { CalendarCheck2, CalendarClock, ChevronRight, Pencil, Radio } from "@lucide/svelte";
   import { m } from "#lib/paraglide/messages.js";
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { cn } from "#lib/utils/css.js";
   import { taipeiWallDate, TAIPEI_ZONE } from "#lib/utils/taipei-time.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
@@ -112,17 +113,21 @@
 
   {#if showStatusIcon}
     <div class="flex min-w-[2rem] shrink-0 items-center">
-      <span class="inline-flex size-8 items-center justify-center" title={statusLabel()}>
-        {#if status === "live" || status === "in_progress" || status === "open"}
-          <Radio class="size-5 text-primary" aria-label={statusLabel()} />
-        {:else if status === "ended" || status === "closed" || status === "submitted"}
-          <CalendarCheck2 class="size-5 text-muted-foreground" aria-label={statusLabel()} />
-        {:else if status === "draft"}
-          <Pencil class="size-5 text-muted-foreground" aria-label={statusLabel()} />
-        {:else}
-          <CalendarClock class="size-5 text-primary" aria-label={statusLabel()} />
-        {/if}
-      </span>
+      <Tooltip content={statusLabel()}>
+        {#snippet child({ props })}
+          <span {...props} tabindex="-1" class="inline-flex size-8 items-center justify-center">
+            {#if status === "live" || status === "in_progress" || status === "open"}
+              <Radio class="size-5 text-primary" aria-label={statusLabel()} />
+            {:else if status === "ended" || status === "closed" || status === "submitted"}
+              <CalendarCheck2 class="size-5 text-muted-foreground" aria-label={statusLabel()} />
+            {:else if status === "draft"}
+              <Pencil class="size-5 text-muted-foreground" aria-label={statusLabel()} />
+            {:else}
+              <CalendarClock class="size-5 text-primary" aria-label={statusLabel()} />
+            {/if}
+          </span>
+        {/snippet}
+      </Tooltip>
     </div>
   {:else}
     <span class="sr-only">{statusLabel()}</span>
@@ -131,36 +136,43 @@
   {#if startDate || endDate}
     <div class="flex shrink-0 items-center gap-2">
       {#if startDate}
-        <div
-          class="flex min-w-[3rem] flex-col items-center justify-center rounded-md border border-border bg-[color:var(--color-panel)]/60 px-2 py-1 text-center leading-none"
-          title={m.assessmentRow_start()}
-        >
-          <span class="text-micro font-semibold uppercase tracking-[0.08em] text-primary">
-            {startDate.month}
-          </span>
-          <span class="mt-0.5 text-title-sm font-semibold tabular-nums">{startDate.day}</span>
-          <span class="mt-1 font-mono text-micro tabular-nums text-muted-foreground">
-            {startDate.time}
-          </span>
+        <div class="flex flex-col items-center gap-1">
+          <span class="text-micro text-muted-foreground">{m.assessmentRow_start()}</span>
+          <div
+            class="flex min-w-[3rem] flex-col items-center justify-center rounded-md border border-border bg-[color:var(--color-panel)]/60 px-2 py-1 text-center leading-none"
+          >
+            <span class="text-micro font-semibold uppercase tracking-[0.08em] text-primary">
+              {startDate.month}
+            </span>
+            <span class="mt-0.5 text-title-sm font-semibold tabular-nums">{startDate.day}</span>
+            <span class="mt-1 font-mono text-micro tabular-nums text-muted-foreground">
+              {startDate.time}
+            </span>
+          </div>
         </div>
       {/if}
       {#if startDate && endDate}
-        <span class="text-body-sm font-semibold text-muted-foreground" aria-hidden="true">
+        <span
+          class="translate-y-2 text-body-sm font-semibold text-muted-foreground"
+          aria-hidden="true"
+        >
           ~
         </span>
       {/if}
       {#if endDate}
-        <div
-          class="flex min-w-[3rem] flex-col items-center justify-center rounded-md border border-border bg-[color:var(--color-panel)]/60 px-2 py-1 text-center leading-none"
-          title={m.assessmentRow_end()}
-        >
-          <span class="text-micro font-semibold uppercase tracking-[0.08em] text-primary">
-            {endDate.month}
-          </span>
-          <span class="mt-0.5 text-title-sm font-semibold tabular-nums">{endDate.day}</span>
-          <span class="mt-1 font-mono text-micro tabular-nums text-muted-foreground">
-            {endDate.time}
-          </span>
+        <div class="flex flex-col items-center gap-1">
+          <span class="text-micro text-muted-foreground">{m.assessmentRow_end()}</span>
+          <div
+            class="flex min-w-[3rem] flex-col items-center justify-center rounded-md border border-border bg-[color:var(--color-panel)]/60 px-2 py-1 text-center leading-none"
+          >
+            <span class="text-micro font-semibold uppercase tracking-[0.08em] text-primary">
+              {endDate.month}
+            </span>
+            <span class="mt-0.5 text-title-sm font-semibold tabular-nums">{endDate.day}</span>
+            <span class="mt-1 font-mono text-micro tabular-nums text-muted-foreground">
+              {endDate.time}
+            </span>
+          </div>
         </div>
       {/if}
     </div>

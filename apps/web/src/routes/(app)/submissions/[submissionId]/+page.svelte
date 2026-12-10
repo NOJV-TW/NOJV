@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { downloadBlob } from "#lib/utils/download.js";
   import SubmissionId from "#lib/components/features/submission/SubmissionId.svelte";
   import { Download } from "@lucide/svelte";
@@ -326,15 +327,18 @@
         </div>
         <div class="flex items-center gap-1">
           <CopyButton text={sourceCode} />
-          <button
-            class="inline-flex size-7 items-center justify-center rounded-md bg-transparent text-muted-foreground transition hover:bg-transparent hover:text-foreground"
-            onclick={handleDownload}
-            type="button"
-            aria-label={m.submissionDetail_downloadCode()}
-            title={m.submissionDetail_downloadCode()}
-          >
-            <Download aria-hidden="true" class="size-3.5" />
-          </button>
+          <Tooltip content={m.submissionDetail_downloadCode()} onclick={handleDownload}>
+            {#snippet child({ props })}
+              <button
+                {...props}
+                class="inline-flex size-7 items-center justify-center rounded-md bg-transparent text-muted-foreground transition hover:bg-transparent hover:text-foreground"
+                type="button"
+                aria-label={m.submissionDetail_downloadCode()}
+              >
+                <Download aria-hidden="true" class="size-3.5" />
+              </button>
+            {/snippet}
+          </Tooltip>
         </div>
       </header>
       <div class="min-h-0 flex-1 overflow-hidden">

@@ -88,9 +88,10 @@ The header en/zh-TW switcher is the only language control, and all date/time dis
 
 **Decided:** 2026-04 · **Source:** [2026-04-30-page-layout-system](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-04-30-page-layout-system.md)
 
-Pages differ by header zone and share one body container: Index (lists) uses `<PageHeader>` with a required eyebrow, Hub (for example course detail) uses `<PageHero variant="hub">`, Workspace uses `<PageHero variant="workspace">`. Tokens were consistent but each page built its own chrome, so layout felt random.
+Pages differ by header zone and share one body container: Index (lists) uses `<PageHeader>`, whose title is a screen-reader-only `h1`, Hub (for example course detail) uses `<PageHero variant="hub">`, Workspace uses `<PageHero variant="workspace">`. Tokens were consistent but each page built its own chrome, so layout felt random.
 
 - Rejected: new tokens or colours; sidebars on Workspace pages.
+- Rejected: a visible list-page title or eyebrow; the active navigation item is the location cue.
 - Rule: horizontal padding is set once on the `(app)` layout `<main>`; pages add no `px-*` wrappers.
 - Rule: two columns only when the sidebar has at least three meaningful parallel items and fills at least 30% of the row at `lg+` (today only course detail).
 - Rule: spacing `space-y-6` within a section, `space-y-10` between sections, `space-y-16` for major breaks.
@@ -100,9 +101,10 @@ Pages differ by header zone and share one body container: Index (lists) uses `<P
 
 **Decided:** 2026-04 · **Source:** [2026-04-16-list-page-unification-design](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-04-16-list-page-unification-design.md)
 
-`/courses`, `/assignments`, `/exams` and `/contests` share eyebrow, display h1 and subtitle, then an underline tab row with count badges and actions on the right; status filters are tabs addressed by `?tab=`. Five pages had five visual frameworks. `/problems` is excluded and `/contests` keeps free-text search.
+`/courses`, `/assignments`, `/exams` and `/contests` share a `PageHeader` with a screen-reader-only h1, then an underline tab row with count badges and actions on the right; status filters are tabs addressed by `?tab=`. Five pages had five visual frameworks. `/problems` is excluded and `/contests` keeps free-text search.
 
 - Rejected: FilterChips on these pages; keeping old `?status=` links working.
+- Rejected: a visible eyebrow, display h1 and subtitle above the tab row; the active navigation item is the location cue.
 - Rule: list filters use `?tab=`; archived courses are dimmed inline and count toward tab totals.
 - Code: `apps/web/src/routes/(app)/assignments/+page.server.ts`
 
@@ -253,3 +255,14 @@ The web app is the graphical interface and `nojv` the text one, so a student, a 
 - Rule: a new command is designed from the corresponding web page and task, and keeps the `--json`, no-prompt, `--yes` and exit-code rules.
 - Rule: the exclusions above are enforced on the server, never only by omitting a command.
 - Code: `packages/cli/src/commands/`, `packages/cli/src/lib/errors.ts`, [nojv CLI](../features/cli.md)
+
+### UI-26 Help text stays on screen only for limits and consequences; concepts move into tooltips
+
+**Decided:** 2026-12 · **Source:** UI/UX review 2026-12
+
+Forms carried a caption under almost every field, so the rules that matter were lost among descriptions. Text stays on screen only when the user must see it before acting: format limits (for example which characters a slug accepts) and irreversible or safety consequences (hand-in, delete, archive; exam hand-in warnings stay full text, UI-17). A concept explanation (what a frozen scoreboard is, how penalty minutes are counted) becomes a `HelpTooltip` beside the field label. Text that only restates its heading or the content below it is deleted.
+
+- Rejected: moving format limits or consequences into tooltips; native `title` attributes as tooltips.
+- Rule: optional fields never say "optional"; a field without the red `*` is optional.
+- Rule: icon-only buttons and links name themselves with `aria-label` and show it in the shared `Tooltip`; `title` is kept only to show the full text of truncated content.
+- Code: `apps/web/src/lib/components/primitives/ui/tooltip/`, `apps/web/src/lib/components/primitives/ui/HelpTooltip.svelte`

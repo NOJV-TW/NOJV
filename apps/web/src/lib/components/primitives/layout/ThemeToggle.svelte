@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import SunIcon from "@lucide/svelte/icons/sun";
   import MoonIcon from "@lucide/svelte/icons/moon";
   import { IconButton } from "#lib/components/primitives/ui/button/index.js";
@@ -61,10 +62,14 @@
   );
 </script>
 
-<IconButton variant="ghost" size="sm" {label} title={label} onclick={cycle}>
-  {#if isDark}
-    <MoonIcon aria-hidden="true" class="size-4" />
-  {:else}
-    <SunIcon aria-hidden="true" class="size-4" />
-  {/if}
-</IconButton>
+<Tooltip content={label} onclick={cycle}>
+  {#snippet child({ props })}
+    <IconButton {...props} variant="ghost" size="sm" {label}>
+      {#if isDark}
+        <MoonIcon aria-hidden="true" class="size-4" />
+      {:else}
+        <SunIcon aria-hidden="true" class="size-4" />
+      {/if}
+    </IconButton>
+  {/snippet}
+</Tooltip>

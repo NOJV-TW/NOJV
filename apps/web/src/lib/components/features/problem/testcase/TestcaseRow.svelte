@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { Pencil, Trash2 } from "@lucide/svelte";
   import { MAX_INLINE_TESTCASE_EDIT_BYTES } from "@nojv/core";
   import { m } from "#lib/paraglide/messages.js";
@@ -127,25 +128,39 @@
         </div>
       </div>
       <div class="flex shrink-0 gap-1">
-        <button
-          class="rounded p-1 text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-foreground disabled:opacity-50"
-          onclick={onStartEdit}
-          disabled={loading || tooLarge}
-          type="button"
-          title={tooLarge
+        <Tooltip
+          content={tooLarge
             ? m.testcases_tooLargeToEdit({ max: inlineLimitMib })
             : m.testcases_editTestcase()}
         >
-          <Pencil aria-hidden="true" class="size-3" />
-        </button>
-        <button
-          class="rounded p-1 text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
-          onclick={onStartDelete}
-          type="button"
-          title={m.testcases_deleteTestcase()}
-        >
-          <Trash2 aria-hidden="true" class="size-3" />
-        </button>
+          {#snippet child({ props })}
+            <span {...props} class="inline-flex">
+              <button
+                aria-label={tooLarge
+                  ? m.testcases_tooLargeToEdit({ max: inlineLimitMib })
+                  : m.testcases_editTestcase()}
+                class="rounded p-1 text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-foreground disabled:opacity-50"
+                onclick={onStartEdit}
+                disabled={loading || tooLarge}
+                type="button"
+              >
+                <Pencil aria-hidden="true" class="size-3" />
+              </button>
+            </span>
+          {/snippet}
+        </Tooltip>
+        <Tooltip content={m.testcases_deleteTestcase()} onclick={onStartDelete}>
+          {#snippet child({ props })}
+            <button
+              {...props}
+              aria-label={m.testcases_deleteTestcase()}
+              class="rounded p-1 text-muted-foreground transition-[color] duration-fast ease-out-soft hover:bg-transparent hover:text-destructive"
+              type="button"
+            >
+              <Trash2 aria-hidden="true" class="size-3" />
+            </button>
+          {/snippet}
+        </Tooltip>
       </div>
     </div>
   {/if}

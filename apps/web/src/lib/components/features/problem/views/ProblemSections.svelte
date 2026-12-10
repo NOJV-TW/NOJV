@@ -2,7 +2,7 @@
   import type { Snippet } from "svelte";
   import type { ProblemType } from "@nojv/core";
   import { m } from "#lib/paraglide/messages.js";
-  import { Tooltip } from "bits-ui";
+  import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { toasts } from "#lib/stores/toast.js";
   import ConfirmDialog from "#lib/components/primitives/ui/ConfirmDialog.svelte";
   import * as Dialog from "#lib/components/primitives/ui/dialog/index.js";
@@ -131,44 +131,37 @@
         {#each sections as section (section.id)}
           {@const locked = isLocked(section.id)}
           <li>
-            <Tooltip.Provider delayDuration={200}>
-              <Tooltip.Root>
-                <Tooltip.Trigger
+            <Tooltip
+              content={m.admin_tabLocked()}
+              disabled={!locked}
+              onclick={() => {
+                if (locked) {
+                  toasts.error(
+                    m.admin_tabLockedFields({ fields: missingBasicFields.join(", ") }),
+                  );
+                } else {
+                  handleSectionClick(section.id);
+                }
+              }}
+            >
+              {#snippet child({ props })}
+                <button
+                  {...props}
+                  type="button"
                   class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-body-sm font-medium transition-[transform,box-shadow,background-color] duration-fast ease-out-soft
                   {locked
                     ? 'cursor-not-allowed text-muted-foreground/40'
                     : activeSection === section.id
                       ? 'bg-primary/10 text-primary'
                       : 'text-muted-foreground hover:bg-accent hover:text-foreground'}"
-                  onclick={() => {
-                    if (locked) {
-                      toasts.error(
-                        m.admin_tabLockedFields({ fields: missingBasicFields.join(", ") }),
-                      );
-                    } else {
-                      handleSectionClick(section.id);
-                    }
-                  }}
-                  type="button"
                 >
                   <span class="flex-1 text-left">{section.label}</span>
                   <span class="text-caption text-muted-foreground">
                     {statusBadge(section.id)}
                   </span>
-                </Tooltip.Trigger>
-                {#if locked}
-                  <Tooltip.Portal>
-                    <Tooltip.Content
-                      class="z-50 max-w-xs rounded-md border border-border bg-popover px-3 py-2 text-caption text-popover-foreground shadow-hover"
-                      sideOffset={4}
-                    >
-                      {m.admin_tabLocked()}
-                      <Tooltip.Arrow class="fill-popover stroke-border" />
-                    </Tooltip.Content>
-                  </Tooltip.Portal>
-                {/if}
-              </Tooltip.Root>
-            </Tooltip.Provider>
+                </button>
+              {/snippet}
+            </Tooltip>
           </li>
         {/each}
       </ul>
