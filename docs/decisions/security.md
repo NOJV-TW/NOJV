@@ -204,7 +204,7 @@ the developer tools and the hosted-client button are off.
 
 ### SEC-18 In-cluster Redis requires a password and admits only app Pods
 
-**Decided:** 2026-12 · **Source:** PR (this change)
+**Decided:** 2026-12 · **Source:** [#713](https://github.com/NOJV-TW/NOJV/pull/713)
 
 Single-machine Redis had no password and namespace `nojv` had no ingress policy, so any Pod in the cluster could read or forge rate-limit counters, step-up and TOTP state, admin mode and pub/sub nudges. The chart now starts the in-cluster Redis with `requirepass` from an operator-created Secret (`redis.auth.existingSecret`) and admits only the web, judge-worker and platform-worker Pods on port 6379 (`redis.networkPolicy.enabled`). With auth on, the chart builds `REDIS_URL` for the in-cluster Service and inserts the password by dependent env expansion, so the application code and its env schemas are unchanged and the password lives in one Secret. The password reaches `redis-server` on stdin, so it is not in the process arguments.
 
