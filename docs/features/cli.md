@@ -113,7 +113,7 @@ Not in the CLI, each for the reason recorded in UI-25: taking an exam, taking pa
 
 ### Output, exit codes and updates
 
-- Given `--json`, then stdout holds exactly one JSON document: the command result, or `{ "error": { ... } }` with the server's problem details and `retryAfterSec`. Progress messages go to stderr. No command prompts. Only `auth login --with-token` and a file option given `-` (`--file -`, `--body-file -`, `--comment-file -`) read stdin.
+- Given `--json`, then stdout holds exactly one JSON document: the command result, or `{ "error": { ... } }` with the server's problem details and `retryAfterSec`. Progress messages go to stderr. Help (`--help`, or a group name alone) is always plain text, even with `--json`. No command prompts. Only `auth login --with-token` and a file option given `-` (`--file -`, `--body-file -`, `--comment-file -`) read stdin.
 - Given a command that deletes data, `problems push` or `exams release` without `--yes`, then nothing changes, human mode prints `Would <action>. Run again with --yes to do it.`, and the result carries `"dryRun": true`; for example `nojv notifications clear --read` returns `{ "deleted": false, "dryRun": true }`.
 - Given an unknown command, an unknown or misplaced option, a missing value, an extra argument, or an update with nothing to change, then the CLI exits 2 (`invalid_usage`) with the usage line. In human mode each API validation issue prints on its own line.
 - Exit codes: `0` success; `1` other errors, including `network_error` when the server cannot be reached; `2` invalid usage, a missing file (`file_missing`), HTTP 400 or 422; `3` not signed in, HTTP 401 or 403, denied or expired sign-in; `4` HTTP 429, including submission cooldowns and daily attempt limits.

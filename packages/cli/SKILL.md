@@ -9,7 +9,7 @@ description: Use the nojv CLI to work with the NOJV online judge — read proble
 
 ## Rules
 
-- Always pass `--json`. stdout is one JSON document; stderr is for humans.
+- Always pass `--json`. stdout is one JSON document; stderr is for humans. `--help` prints plain text even with `--json`.
 - Check the exit code: `0` ok, `1` error, `2` invalid input (fix the command), `3` not signed in or not allowed, `4` rate limited (wait and retry).
 - On failure, stdout is `{"error": {"code", "message"}}`. Branch on `code`, not on the message.
 - `<problem>` is a problem id or `<assignmentId>/<letter>`; next to `--assignment`, `--exam` or `--contest` it may be the letter or display id. Files and folders are written with `--out`.

@@ -4,6 +4,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import EmptyState from "#lib/components/primitives/ui/EmptyState.svelte";
 
+  const title = $derived(page.status === 404 ? m.error_pageMissing() : m.error_unexpected());
   const description = $derived(
     page.error?.message ? `${page.status} — ${page.error.message}` : `${page.status}`,
   );
@@ -13,7 +14,7 @@
   <EmptyState
     icon={AlertTriangle}
     variant="onboarding"
-    title={m.error_unexpected()}
+    {title}
     {description}
     actions={[{ href: "/", label: m.error_backHome(), variant: "default" }]}
   />
