@@ -112,6 +112,7 @@ Durable decisions for NOJV, grouped by area. Each entry records what was decided
 - SEC-14 Advanced-mode `/output` capture never dereferences student paths
 - SEC-15 Withdrawn: server-judged Test ran only problem samples, from server-side data
 - SEC-16 Reject double-slash request paths before authentication
+- SEC-17 The API reference self-hosts a pinned Scalar bundle under a route CSP
 
 ## [Web application](web.md)
 

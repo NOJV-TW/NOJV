@@ -182,3 +182,20 @@ as defense in depth alongside the SvelteKit v3 package fix.
 - Rejected: deferring the v3 migration with two known advisories; allowing protocol-relative action paths; suppressing advisories to present a clean audit.
 - Rule: reject the path instead of redirecting it or stripping its leading slash.
 - Code: `apps/web/src/hooks.server.ts`, `tests/unit/web/health-probes.test.ts`
+
+### SEC-17 The API reference self-hosts a pinned Scalar bundle under a route CSP
+
+**Decided:** 2026-12 · **Source:** PR (this change)
+
+`/docs/api` is a `+server.ts` endpoint, so `kit.csp` never reached it, and it
+imported the unpinned Scalar build from jsDelivr. A compromised release or CDN
+would have run as same-origin script for signed-in users. The build now copies
+`@scalar/api-reference/dist/browser/standalone.js`, pinned to an exact version,
+into `static/vendor/scalar/`. The route sends its own CSP: `script-src 'self'`
+plus hashes of its inline scripts, computed from the emitted HTML, and
+`connect-src 'self'`. Scalar telemetry, MCP, the agent, the developer tools and
+the hosted-client button are off.
+
+- Rejected: keeping jsDelivr with a pinned version (the page still trusts a third-party origin, and the HTML would need a CSP allowing it); adding Scalar as a runtime dependency (its Vue dependency tree would ship in the web image).
+- Rule: an endpoint that returns HTML sets its own CSP; the docs page fetches nothing from third-party origins.
+- Code: `apps/web/src/routes/docs/api/+server.ts`, `scripts/prepare-scalar-assets.mjs`, `tests/unit/web/api-docs-theme.test.ts`

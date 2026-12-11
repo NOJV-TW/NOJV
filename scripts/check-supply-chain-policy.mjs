@@ -21,6 +21,7 @@ const SKIPPED_DIRECTORIES = new Set([
   "generated",
   "node_modules",
   "paraglide",
+  "static",
 ]);
 
 function isImmutableRemoteModule(module) {

@@ -16,7 +16,8 @@ Security controls as implemented: what must hold and where it is enforced. Attac
 - `apps/web/src/lib/server/api/` — contract handler, procedure middleware, `participant-block.ts`
 - `packages/application/src/api-token/` — CLI credential verification and the device flow
 - `apps/web/src/lib/utils/markdown.ts` — DOMPurify sanitizer and remote-image rewrite
-- `apps/web/vite.config.ts` — CSP
+- `apps/web/vite.config.ts` — CSP for rendered pages
+- `apps/web/src/routes/docs/api/+server.ts`, `scripts/prepare-scalar-assets.mjs` — API reference route CSP and self-hosted Scalar bundle
 - `apps/worker/src/sandbox/docker/args.ts`, `apps/worker/src/sandbox/kubernetes/pod-spec.ts` — sandbox hardening
 - `infra/charts/nojv/templates/{namespaces,sandbox-policy,worker-rbac,web.ingress,cloudflared.deployment}.yaml` — cluster-level controls
 - `packages/application/src/problem/judge-program.ts` — judge-program source access for browser Test
@@ -67,7 +68,7 @@ SvelteKit `csrf.checkOrigin` is disabled so `/api/registry/token` can accept the
 - Exempt: `/api/registry/token` (Basic/body credentials, no cookies) and requests with a bearer CLI credential, which carry no cookies.
 - A valid `X-NOJV-Client` header (`<name>/<version>`) satisfies the custom-header requirement in place of `X-Requested-With: fetch`; the anonymous device-flow endpoints rely on it. The `Origin` checks still apply.
 
-`setSecurityHeaders` sets `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, COOP/COEP/CORP same-origin/`require-corp`/same-origin, a restrictive `Permissions-Policy`, and HSTS in production. CSP (`vite.config.ts`, nonce mode `auto`): `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `form-action 'self'`; `img-src` allows only `self`, `data:`, `blob:`, GitHub/Google avatar hosts and Google Analytics. Google Analytics loads only after the visitor accepts the consent banner (`AnalyticsConsent.svelte`); the choice lives in `localStorage` under `nojv-analytics-consent` and can be reset from the privacy page.
+`setSecurityHeaders` sets `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, COOP/COEP/CORP same-origin/`require-corp`/same-origin, a restrictive `Permissions-Policy`, and HSTS in production. CSP (`vite.config.ts`, nonce mode `auto`): `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `form-action 'self'`; `img-src` allows only `self`, `data:`, `blob:`, GitHub/Google avatar hosts and Google Analytics. `kit.csp` covers only rendered pages; a `+server.ts` endpoint that returns HTML must set its own policy. `/docs/api` does (SEC-17): it loads the Scalar bundle pinned in `apps/web/package.json` from `/vendor/scalar/standalone.js` and sends `script-src 'self'` plus SHA-256 hashes of its two inline scripts, `connect-src 'self'` and `frame-ancestors 'none'`. Google Analytics loads only after the visitor accepts the consent banner (`AnalyticsConsent.svelte`); the choice lives in `localStorage` under `nojv-analytics-consent` and can be reset from the privacy page.
 
 ### Body size
 

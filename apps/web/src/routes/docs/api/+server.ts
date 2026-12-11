@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { ScalarApiReference } from "@scalar/sveltekit";
 import type { RequestHandler } from "./$types";
 
@@ -58,7 +60,10 @@ const THEME_BRIDGE = `<script>
 })();
 </script>`;
 
+const SCALAR_BUNDLE_PATH = "/vendor/scalar/standalone.js";
+
 const render = ScalarApiReference({
+  cdn: SCALAR_BUNDLE_PATH,
   url: "/api/openapi.json",
   layout: "modern",
   theme: "bluePlanet",
@@ -72,6 +77,7 @@ const render = ScalarApiReference({
   showOperationId: true,
   defaultOpenAllTags: true,
   hideTestRequestButton: true,
+  hideClientButton: true,
   metaData: {
     title: "NOJV API reference",
     description: "HTTP API behind the NOJV web app and the nojv CLI",
@@ -79,14 +85,48 @@ const render = ScalarApiReference({
   agent: {
     disabled: true,
   },
+  mcp: {
+    disabled: true,
+  },
+  telemetry: false,
+  withDefaultFonts: false,
+  showDeveloperTools: "never",
 });
 
-export const GET: RequestHandler = async () => {
+const INLINE_SCRIPT = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g;
+
+function contentSecurityPolicy(html: string): string {
+  const scriptHashes = Array.from(
+    html.matchAll(INLINE_SCRIPT),
+    ([, body = ""]) => `'sha256-${createHash("sha256").update(body).digest("base64")}'`,
+  );
+  return [
+    "default-src 'self'",
+    `script-src 'self' ${scriptHashes.join(" ")}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "worker-src 'self' blob:",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "form-action 'self'",
+  ].join("; ");
+}
+
+async function renderPage(): Promise<{ html: string; headers: Headers }> {
   const response = render();
   const html = (await response.text()).replace("<body>", `<body>${THEME_BRIDGE}`);
+  const headers = new Headers(response.headers);
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.set("Content-Security-Policy", contentSecurityPolicy(html));
+  return { html, headers };
+}
 
-  return new Response(html, {
-    status: response.status,
-    headers: response.headers,
-  });
+const page = renderPage();
+
+export const GET: RequestHandler = async () => {
+  const { html, headers } = await page;
+  return new Response(html, { headers });
 };

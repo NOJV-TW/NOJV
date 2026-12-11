@@ -6,6 +6,7 @@
     ".nvmrc",
     "eslint.config.mjs",
     "pnpm-workspace.yaml",
+    "scripts/prepare-scalar-assets.mjs",
     "scripts/prepare-wasm-oj-assets.mjs",
     "tooling/eslint/base.mjs",
     "tooling/typescript/base.json",
