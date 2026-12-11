@@ -347,7 +347,7 @@ GitHub-hosted runners.
 
 ### Redis password
 
-The overlay leaves Redis without a password until its Secret exists (SEC-17).
+The overlay leaves Redis without a password until its Secret exists (SEC-18).
 Before going live, create it and name it in `nojv-production-values`:
 
 ```bash

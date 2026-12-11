@@ -221,7 +221,7 @@ requires an empty registry and prefix and the tag `local`.
 - **Redis ingress** (`redis.networkPolicy.enabled`, on in single-machine): the
   `nojv-redis-ingress` policy admits only Pods whose `app.kubernetes.io/name` is
   `nojv-web`, `nojv-worker` or `nojv-worker-platform` to the in-cluster Redis on
-  port 6379 (SEC-17).
+  port 6379 (SEC-18).
 
 ### Redis password
 

@@ -50,14 +50,9 @@ cloudsqlProxy:
 
 redis:
   inCluster: true
-  # Redis auth stays off until the Secret exists (a missing Secret would stop
-  # Redis and every app Pod from starting):
-  #   1. kubectl -n nojv create secret generic nojv-redis-auth \
-  #        --from-literal=password="$(openssl rand -hex 32)"
-  #   2. set redis.auth.existingSecret=nojv-redis-auth in nojv-production-values
-  # Steps and rotation: docs/operations/DEPLOYMENT.md#redis-password.
+  # Set in nojv-production-values once the Secret exists: docs/operations/DEPLOYMENT.md#redis-password
   auth:
-    existingSecret: "" # nojv-redis-auth
+    existingSecret: ""
   networkPolicy:
     enabled: true
 
