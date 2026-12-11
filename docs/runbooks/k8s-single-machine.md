@@ -345,6 +345,22 @@ The seed's special_env demo problem needs `SEED_ADVANCED_RUN_IMAGE` and
 push, before the first install. This is manual: Cloudflare bot protection blocks
 GitHub-hosted runners.
 
+### Redis password
+
+The overlay leaves Redis without a password until its Secret exists (SEC-17).
+Before going live, create it and name it in `nojv-production-values`:
+
+```bash
+kubectl -n nojv create secret generic nojv-redis-auth \
+  --from-literal=password="$(openssl rand -hex 32)"
+# production-values.yaml, under the top-level redis: key
+#   auth:
+#     existingSecret: nojv-redis-auth
+```
+
+Update an existing install, rotation and rollback:
+[Redis password](../operations/DEPLOYMENT.md#redis-password).
+
 ## 5. Install the chart
 
 Production installs through Flux: follow the
@@ -418,6 +434,9 @@ Smoke test:
    node's `nojv-role=sandbox` label.
 4. `kubectl -n nojv get deploy nojv-minio nojv-objstore` shows both ready, and
    `kubectl -n nojv get job` shows no failed `nojv-objstore-bucket-init`.
+5. Redis admits only app Pods: the
+   [Redis ingress check](../operations/DEPLOYMENT.md#redis-ingress-check) times
+   out from a throwaway Pod, and `curl -fsS https://nojv.tw/api/readyz` succeeds.
 
 ## 7. Capacity
 

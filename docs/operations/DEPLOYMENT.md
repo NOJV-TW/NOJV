@@ -277,6 +277,22 @@ kubectl -n nojv rollout restart deploy/nojv-redis deploy/nojv-web \
 To turn auth off, remove `redis.auth` from `nojv-production-values` and
 reconcile; the runtime Secret's `REDIS_URL` is used again.
 
+#### Redis ingress check
+
+The `nojv-redis-ingress` policy is on in `values-single-machine.yaml` and takes
+effect on the next release. A Pod outside the allow-list must not reach Redis:
+
+```bash
+kubectl -n nojv run redis-np-check --rm -i --restart=Never \
+  --image="$(kubectl -n nojv get deploy nojv-redis -o jsonpath='{.spec.template.spec.containers[0].image}')" \
+  --command -- timeout 5 redis-cli -h nojv-redis -p 6379 --no-auth-warning ping
+# no reply and a non-zero exit; PONG or NOAUTH means the policy is not enforced
+```
+
+If the policy blocks a Pod that needs Redis, add the Pod to the allow-list in
+`templates/redis.yaml`; as a stopgap set `redis.networkPolicy.enabled: false`
+in `nojv-production-values` and reconcile.
+
 ## Releasing
 
 ### Single-machine (Flux)
