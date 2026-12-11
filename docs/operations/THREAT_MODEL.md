@@ -44,15 +44,15 @@ Teacher Advanced images -----|---> run / grade / service containers
 Docker client (registry) ----|---> /api/registry/token ---> in-cluster registry
 ```
 
-| Boundary                         | Risk     | Notes                                                                        |
-| -------------------------------- | -------- | ---------------------------------------------------------------------------- |
-| Internet ↔ origin                | High     | Only via Cloudflare; client IP trust depends on it                           |
-| Browser, CLI ↔ web               | High     | All input untrusted; cookie and CLI bearer-credential auth                   |
-| Student code ↔ sandbox           | Critical | Arbitrary code, highest-risk input                                           |
-| Teacher image ↔ sandbox          | High     | Semi-trusted authors; grade images hold answers                              |
-| Worker ↔ Docker daemon / K8s API | High     | Worker creates workloads; its credentials are privileged                     |
-| Web/worker ↔ Postgres, Redis, S3 | Medium   | Internal network only; Redis unauthenticated in compose and in-cluster chart |
-| Web/worker ↔ Temporal            | Low      | Internal gRPC; Temporal UI has no auth of its own                            |
+| Boundary                         | Risk     | Notes                                                                                                              |
+| -------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------ |
+| Internet ↔ origin                | High     | Only via Cloudflare; client IP trust depends on it                                                                 |
+| Browser, CLI ↔ web               | High     | All input untrusted; cookie and CLI bearer-credential auth                                                         |
+| Student code ↔ sandbox           | Critical | Arbitrary code, highest-risk input                                                                                 |
+| Teacher image ↔ sandbox          | High     | Semi-trusted authors; grade images hold answers                                                                    |
+| Worker ↔ Docker daemon / K8s API | High     | Worker creates workloads; its credentials are privileged                                                           |
+| Web/worker ↔ Postgres, Redis, S3 | Medium   | Internal network only; in-cluster Redis takes a password and admits only app Pods (SEC-17); compose Redis has none |
+| Web/worker ↔ Temporal            | Low      | Internal gRPC; Temporal UI has no auth of its own                                                                  |
 
 ## Attackers
 
@@ -161,7 +161,7 @@ Controls: [Exam and Contest Integrity](SECURITY.md#exam-and-contest-integrity).
 - **Reading the previous user's code on a shared lab computer** — Owner-only server drafts; per-user sealed local edits; legacy v1 exam drafts deleted on the first draft load. _Residual:_ Unsynced local entries expose metadata (user id, context, problem); a legacy v1 exam draft stays in plaintext on a computer where nobody has opened a problem workspace since.
 - **Seeing the live scoreboard during a freeze** — Freeze applied at read time from Postgres ([Contests](../features/contests.md#scoreboard-freeze)).
 - **Taking an exam or a running contest from the CLI** — Every credential request is refused during a page-locked exam session; credentials never submit in exam or virtual-contest contexts or in a running contest the caller does not manage, never register for a running contest the caller does not manage, and leave the owner's exam submissions out of submission listings (UI-25). _Residual:_ during an exam without page lock a credential can still read the owner's courses and assignments; a participant can also paste code written elsewhere into the browser.
-- **Tampering with Redis to change scores or cooldowns** — Scores and cooldowns live in Postgres; Redis only nudges (DAT-10, DAT-11). _Residual:_ Forged pub/sub nudges can trigger refetches.
+- **Tampering with Redis to change scores or cooldowns** — Scores and cooldowns live in Postgres; Redis only nudges (DAT-10, DAT-11). The in-cluster Redis requires a password and its NetworkPolicy admits only web and worker Pods (SEC-17). _Residual:_ A compromised web or worker Pod holds the password and can forge pub/sub nudges that trigger refetches.
 
 ### Infrastructure
 
@@ -179,7 +179,7 @@ Controls: [Infrastructure](SECURITY.md#infrastructure).
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Critical | Sandbox escape; `BETTER_AUTH_SECRET` or database credential leak; authorization bypass to admin; graded testcase or answer exposure                   |
 | High     | Cross-user source access; exam integrity bypass; stored XSS; object-storage or registry credential leak; worker orchestrator abuse; OAuth secret leak |
-| Medium   | Submission or SSE flooding; storage exhaustion; plagiarism-run load; Redis tampering in dev or in-cluster; Zod schema disclosure                      |
+| Medium   | Submission or SSE flooding; storage exhaustion; plagiarism-run load; Redis tampering in dev or from an app Pod; Zod schema disclosure                 |
 | Low      | Undetected tab/device switching; public probe disclosure; development-only defaults                                                                   |
 
 ## Open Gaps
@@ -188,7 +188,6 @@ Controls: [Infrastructure](SECURITY.md#infrastructure).
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | -------- |
 | SSE concurrency caps are per replica        | `acquireSseSlot` caps 5 streams per user per stream type and 2000 per replica, in memory; SSE routes are not rate-limited | Move counters to Redis if a global cap is needed               | Low      |
 | No per-account sign-in lockout              | Password sign-in is limited per IP (and per username for exam passwords)                                                  | Add a per-account limiter if distributed brute force appears   | Low      |
-| Redis unauthenticated                       | Compose and the in-cluster chart Redis have no password; GKE uses external Redis                                          | Add Redis auth for single-machine deployments                  | Low      |
 | Browser tab / device switching not detected | Page lock covers NOJV server routes only                                                                                  | Only if remote proctoring becomes a requirement                | Low      |
 | No plagiarism concurrency cap               | Dolos runs in-process per activity, bounded by one target's submissions and the activity timeout                          | Add an activity concurrency limit if parser contention appears | Low      |
 

@@ -139,7 +139,10 @@ submission under a PostgreSQL advisory lock.
 
 All pass `REDIS_URL` to ioredis, which parses the host, port and percent-encoded
 ACL username and password. `@nojv/redis` first rejects anything but `redis://`
-and any DB index other than 0. All connections, including the worker health
+and any DB index other than 0. The chart's in-cluster Redis can require a
+password, which reaches the apps inside a chart-built `REDIS_URL`
+([Deployment](../operations/DEPLOYMENT.md#redis-password)); local Compose Redis
+has none. All connections, including the worker health
 probe, pin the RESP2 protocol (`protocol: 2`). Web access
 outside `@nojv/application` is limited to the files listed in
 [Architecture](./ARCHITECTURE.md#dependency-rules).

@@ -185,6 +185,7 @@ Advanced Mode (JDG-16, JDG-17, SEC-14, PRB-12):
 
 - `docker-compose.yml` runs only local backing services, each published on `127.0.0.1`; no app services (OPS-01).
 - GKE production preflight requires external Redis and object storage, Cloud SQL proxy, `networkPolicy.enabled` with private egress CIDRs, and the Cloud Armor ingress settings above.
+- In-cluster Redis (SEC-17): with `redis.auth.existingSecret` it runs with `requirepass` from that Secret, read on stdin rather than from process arguments, and web and workers get the password inside a chart-built `REDIS_URL`. `redis.networkPolicy.enabled` (on in single-machine) admits only web, judge-worker and platform-worker Pods on port 6379. Setup and rotation: [Deployment](DEPLOYMENT.md#redis-password).
 - Public exact-path endpoints: `/api/livez` (`{ alive }`), `/api/readyz` (`{ ready }`), `/api/release` (tag and source SHA). They skip token auth, session loading, CSRF and rate limiting; request IDs and security headers still apply. Subsystem status is admin-only at `/api/admin/healthz`. Worker `/healthz` is cluster-internal.
 - `apiHandler` returns only classified messages (Zod errors include issue paths); stack traces and internals are logged server-side only.
 - If any secret appears in a committed file, rotate it immediately.

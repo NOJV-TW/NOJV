@@ -235,6 +235,41 @@ here) so credentials stay out of the rendered manifests.
       key: DATABASE_URL
 {{- end }}
 
+{{- define "nojv.redisAuthEnabled" -}}
+{{- if .Values.redis.auth.existingSecret -}}
+{{- if not .Values.redis.inCluster -}}
+{{- fail "redis.auth.existingSecret applies only to the in-cluster Redis; put the password in REDIS_URL for an external Redis" -}}
+{{- end -}}
+{{- if not (regexMatch "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$" .Values.redis.auth.existingSecret) -}}
+{{- fail "redis.auth.existingSecret must be a valid Kubernetes Secret name" -}}
+{{- end -}}
+true
+{{- end -}}
+{{- end }}
+
+{{/*
+REDIS_URL env var entry for a worker/web container. With redis.auth.existingSecret
+the URL names the in-cluster Service and takes the password from that Secret
+through dependent env expansion; otherwise it is read from the runtime secret.
+*/}}
+{{- define "nojv.redisUrlEnv" -}}
+{{- if include "nojv.redisAuthEnabled" . -}}
+- name: REDIS_PASSWORD
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.redis.auth.existingSecret }}
+      key: {{ .Values.redis.auth.passwordKey }}
+- name: REDIS_URL
+  value: {{ printf "redis://:$(REDIS_PASSWORD)@%s-redis.%s.svc.cluster.local:6379" (include "nojv.fullname" .) (include "nojv.namespace" .) | quote }}
+{{- else -}}
+- name: REDIS_URL
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "nojv.runtimeSecretName" . }}
+      key: REDIS_URL
+{{- end }}
+{{- end }}
+
 {{/*
 The Prometheus scrape config, defined here so the Deployment can hash exactly
 what the ConfigMap carries. The checksum annotation used to hash a hand-listed
