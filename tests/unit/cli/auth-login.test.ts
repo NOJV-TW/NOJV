@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { NojvClient } from "../../../packages/cli/src/lib/client";
 import { Context } from "../../../packages/cli/src/lib/command";
-import { NojvApiError } from "../../../packages/cli/src/lib/errors";
+import { CliError, NojvApiError } from "../../../packages/cli/src/lib/errors";
 
 const mocks = vi.hoisted(() => ({
   sleep: vi.fn<(ms: number) => Promise<void>>(() => Promise.resolve()),
@@ -83,6 +83,22 @@ describe("auth login device flow", () => {
     expect(result).toMatchObject({ user: { username: "alice" } });
     expect(token).toHaveBeenCalledTimes(3);
     expect(mocks.sleep.mock.calls.map(([ms]) => ms)).toEqual([5000, 5000, 60000, 5000]);
+  });
+
+  it("keeps polling through a dropped connection or a server error", async () => {
+    const token = vi
+      .fn()
+      .mockRejectedValueOnce(new CliError("Cannot reach the server", 1, "network_error"))
+      .mockRejectedValueOnce(apiError(502, "http_error"))
+      .mockResolvedValueOnce({ accessToken: "issued" });
+    const ctx = new DeviceContext({
+      deviceAuthorizations: { start: () => Promise.resolve(grant), token },
+    });
+
+    const result = await login.run(ctx, { "no-browser": true }, []);
+
+    expect(result).toMatchObject({ user: { username: "alice" } });
+    expect(token).toHaveBeenCalledTimes(3);
   });
 
   it("caps the client name at the contract's 80 characters", async () => {

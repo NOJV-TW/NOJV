@@ -48,8 +48,9 @@ async function deviceLogin(ctx: Context, noBrowser: boolean): Promise<string> {
       const issued = await anon.deviceAuthorizations.token({ deviceCode: grant.deviceCode });
       return issued.accessToken;
     } catch (error) {
+      if (error instanceof CliError && error.code === "network_error") continue;
       if (!(error instanceof NojvApiError)) throw error;
-      if (error.code === "authorization_pending") continue;
+      if (error.code === "authorization_pending" || error.status >= 500) continue;
       if (error.code === "expired_token") break;
       if (error.code === "slow_down") {
         interval += 5;
