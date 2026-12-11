@@ -170,6 +170,8 @@ Not installed by the chart:
    [Kubernetes sandbox requirements](#kubernetes-sandbox-requirements).
 5. Single-machine only: the `nojv-cloudflared-token` Secret (key `token`) and the
    `nojv-registry-pull` Secret in the sandbox namespace.
+6. When `redis.auth.existingSecret` is set: that Secret, holding the in-cluster
+   Redis password; see [Redis password](#redis-password).
 
 ### Image pinning
 
@@ -190,6 +192,7 @@ requires an empty registry and prefix and the tag `local`.
 | `storage.active` is `minio` or `objstore`; `objstore` requires `storage.objectStore.enabled`                                                                                                                                                                 | `_helpers.tpl`                                            |
 | `cloudsql` mode: concrete Cloud SQL name, proxy on, external Redis and storage, registry host and HTTPS token realm, GCE Ingress with host, one TLS entry covering all hosts, Cloud Armor policy, HTTPS redirect, `networkPolicy.enabled` with private CIDRs | `production-preflight.yaml`                               |
 | `web.nodeEnv=production` requires `migrator.enabled`                                                                                                                                                                                                         | `web-maintenance.yaml`                                    |
+| `redis.auth.existingSecret` requires `redis.inCluster` and a valid Secret name                                                                                                                                                                               | `_helpers.tpl`                                            |
 
 ### Kubernetes sandbox requirements
 
@@ -215,6 +218,80 @@ requires an empty registry and prefix and the tag `local`.
   `nojv-role: worker` may reach DNS, Temporal, Redis, Cloud SQL, Google APIs and
   the Kubernetes API; `platform-smtp-egress` adds the SMTP port for pods labelled
   `nojv-mailer: enabled`. This is independent of the sandbox policy.
+- **Redis ingress** (`redis.networkPolicy.enabled`, on in single-machine): the
+  `nojv-redis-ingress` policy admits only Pods whose `app.kubernetes.io/name` is
+  `nojv-web`, `nojv-worker` or `nojv-worker-platform` to the in-cluster Redis on
+  port 6379 (SEC-18).
+
+### Redis password
+
+With `redis.auth.existingSecret` set, the in-cluster Redis reads `requirepass`
+from key `redis.auth.passwordKey` (default `password`) of that Secret, its
+readiness probe authenticates with it, and web and both workers get
+`REDIS_URL=redis://:<password>@<release>-redis.<namespace>.svc.cluster.local:6379`
+built by the chart; the runtime Secret's `REDIS_URL` is then unused. The
+password goes into a URL unescaped, so use hex. The value stays empty in
+`values-single-machine.yaml`: a release that names a missing Secret stops
+Redis and every app Pod from starting.
+
+Enable on single-machine production, outside an exam or running contest:
+
+```bash
+kubectl -n nojv create secret generic nojv-redis-auth \
+  --from-literal=password="$(openssl rand -hex 32)"
+kubectl -n nojv get secret nojv-production-values \
+  -o jsonpath='{.data.values\.yaml}' | base64 -d > production-values.yaml
+# add under the top-level redis: key
+#   auth:
+#     existingSecret: nojv-redis-auth
+kubectl -n nojv create secret generic nojv-production-values \
+  --from-file=values.yaml=production-values.yaml --dry-run=client -o yaml \
+  | kubectl apply -f -
+rm production-values.yaml
+flux reconcile helmrelease nojv -n nojv --with-source
+```
+
+The upgrade recreates Redis with the password and rolls web and workers.
+Until a Pod is replaced its Redis calls fail with `NOAUTH`, so Redis-backed
+rate limits answer 503 and old web Pods leave readiness for that minute.
+Verify:
+
+```bash
+kubectl -n nojv exec deploy/nojv-redis -- env -u REDISCLI_AUTH redis-cli ping
+# NOAUTH Authentication required.
+kubectl -n nojv exec deploy/nojv-redis -- redis-cli ping
+# PONG
+curl -fsS https://nojv.tw/api/readyz
+```
+
+Rotate (Redis and clients read the password only at start):
+
+```bash
+kubectl -n nojv create secret generic nojv-redis-auth \
+  --from-literal=password="$(openssl rand -hex 32)" --dry-run=client -o yaml \
+  | kubectl apply -f -
+kubectl -n nojv rollout restart deploy/nojv-redis deploy/nojv-web \
+  deploy/nojv-worker deploy/nojv-worker-platform
+```
+
+To turn auth off, remove `redis.auth` from `nojv-production-values` and
+reconcile; the runtime Secret's `REDIS_URL` is used again.
+
+#### Redis ingress check
+
+The `nojv-redis-ingress` policy is on in `values-single-machine.yaml` and takes
+effect on the next release. A Pod outside the allow-list must not reach Redis:
+
+```bash
+kubectl -n nojv run redis-np-check --rm -i --restart=Never \
+  --image="$(kubectl -n nojv get deploy nojv-redis -o jsonpath='{.spec.template.spec.containers[0].image}')" \
+  --command -- timeout 5 redis-cli -h nojv-redis -p 6379 --no-auth-warning ping
+# no reply and a non-zero exit; PONG or NOAUTH means the policy is not enforced
+```
+
+If the policy blocks a Pod that needs Redis, add the Pod to the allow-list in
+`templates/redis.yaml`; as a stopgap set `redis.networkPolicy.enabled: false`
+in `nojv-production-values` and reconcile.
 
 ## Releasing
 

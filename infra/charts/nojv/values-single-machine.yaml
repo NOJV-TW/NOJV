@@ -50,6 +50,11 @@ cloudsqlProxy:
 
 redis:
   inCluster: true
+  # Set in nojv-production-values once the Secret exists: docs/operations/DEPLOYMENT.md#redis-password
+  auth:
+    existingSecret: ""
+  networkPolicy:
+    enabled: true
 
 storage:
   inCluster: true

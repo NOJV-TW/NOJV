@@ -84,6 +84,16 @@ redis:
     limits:
       cpu: 250m
       memory: 256Mi
+  # Existing Secret holding the in-cluster Redis password (hex, URL-safe). When
+  # set, Redis requires it and web/worker get a chart-built REDIS_URL instead of
+  # the runtime Secret's. Create the Secret before setting this.
+  auth:
+    existingSecret: ""
+    passwordKey: password
+  # Ingress NetworkPolicy admitting only web and worker Pods to Redis. Needs a
+  # CNI that enforces NetworkPolicy.
+  networkPolicy:
+    enabled: false
 
 storage:
   inCluster: true

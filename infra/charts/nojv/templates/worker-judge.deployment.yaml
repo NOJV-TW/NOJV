@@ -120,11 +120,7 @@ spec:
               value: {{ include "nojv.runtimeSecretName" . | quote }}
             {{- end }}
             {{- include "nojv.databaseUrlEnv" . | nindent 12 }}
-            - name: REDIS_URL
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "nojv.runtimeSecretName" . }}
-                  key: REDIS_URL
+            {{- include "nojv.redisUrlEnv" . | nindent 12 }}
             - name: TEMPORAL_ADDRESS
               value: {{ .Values.temporal.address | quote }}
             - name: TEMPORAL_NAMESPACE

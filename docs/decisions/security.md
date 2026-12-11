@@ -201,3 +201,14 @@ the developer tools and the hosted-client button are off.
 - Rejected: keeping jsDelivr with a pinned version (the page still trusts a third-party origin, and the HTML would need a CSP allowing it); adding Scalar as a runtime dependency (its Vue dependency tree would ship in the web image); copying the bundle to a fixed `static/vendor/` path at build time (no immutable caching, so a Scalar bump could pair a stale bundle with new config; every load costs an Edge Fallback Worker request; and the generated file fell inside ESLint and supply-chain scans).
 - Rule: an endpoint that returns HTML sets its own CSP; the docs page fetches nothing from third-party origins.
 - Code: `apps/web/src/routes/docs/api/+server.ts`, `apps/web/vite.config.ts`, `tests/unit/web/api-docs-theme.test.ts`
+
+### SEC-18 In-cluster Redis requires a password and admits only app Pods
+
+**Decided:** 2026-12 · **Source:** [#713](https://github.com/NOJV-TW/NOJV/pull/713)
+
+Single-machine Redis had no password and namespace `nojv` had no ingress policy, so any Pod in the cluster could read or forge rate-limit counters, step-up and TOTP state, admin mode and pub/sub nudges. The chart admits only the web, judge-worker and platform-worker Pods to the in-cluster Redis on port 6379 (`redis.networkPolicy.enabled`, on in single-machine) and, once an operator creates the Secret and sets `redis.auth.existingSecret`, starts Redis with `requirepass` from it; until then single-machine Redis has no password (open gap in the [threat model](../operations/THREAT_MODEL.md#open-gaps)). With auth on, the chart builds `REDIS_URL` for the in-cluster Service and inserts the password by dependent env expansion, so the application code and its env schemas are unchanged and the password lives in one Secret. The password reaches `redis-server` on stdin, so it is not in the process arguments.
+
+- Rejected: copying the password into the runtime Secret's `REDIS_URL` as well (two copies drift on rotation); a `REDIS_PASSWORD` variable read by `@nojv/redis` (touches every client and env schema for what ioredis already parses from the URL); `optional: true` on the Secret reference (a later-created Secret would leave clients authenticating against a server without `requirepass`); naming the Secret in `values-single-machine.yaml` (a release before the Secret exists would stop Redis, whose Deployment uses `Recreate`); ingress policies for MinIO, Versity, the registry or CNPG (more consumers, including the registry's public route, hooks and the CNPG operator in another namespace).
+- Rule: the password is URL-safe hex; rotating it restarts Redis and every client together.
+- Rule: a new Pod that talks to Redis must be added to the `nojv-redis-ingress` allow-list.
+- Code: `infra/charts/nojv/templates/redis.yaml`, `infra/charts/nojv/templates/_helpers.tpl`, `tests/unit/infra/redis-auth.test.ts`

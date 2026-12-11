@@ -1,8 +1,10 @@
 {{- if .Values.redis.inCluster }}
 {{/*
-In-cluster Redis (single node). For single-machine / dev. The worker and web
-read REDIS_URL from the runtime secret — point it at this Service:
+In-cluster Redis (single node). For single-machine / dev. Without
+redis.auth.existingSecret the worker and web read REDIS_URL from the runtime
+secret — point it at this Service:
   redis://<release>-redis.<namespace>.svc.cluster.local:6379
+With it, requirepass comes from that Secret and the chart builds REDIS_URL.
 */}}
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -52,9 +54,24 @@ spec:
       containers:
         - name: redis
           image: {{ .Values.redis.image }}
+          {{- if include "nojv.redisAuthEnabled" . }}
+          command: ["sh", "-c"]
+          args:
+            - |
+              exec redis-server - --appendonly yes <<EOF
+              requirepass $REDISCLI_AUTH
+              EOF
+          env:
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.redis.auth.existingSecret }}
+                  key: {{ .Values.redis.auth.passwordKey }}
+          {{- else }}
           args:
             - --appendonly
             - "yes"
+          {{- end }}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -73,7 +90,11 @@ spec:
             periodSeconds: 15
           readinessProbe:
             exec:
+              {{- if include "nojv.redisAuthEnabled" . }}
+              command: ["sh", "-c", "redis-cli ping | grep -qx PONG"]
+              {{- else }}
               command: ["redis-cli", "ping"]
+              {{- end }}
             initialDelaySeconds: 5
             periodSeconds: 10
           resources:
@@ -98,4 +119,34 @@ spec:
     - name: redis
       port: 6379
       targetPort: redis
+{{- if .Values.redis.networkPolicy.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "nojv.fullname" . }}-redis-ingress
+  namespace: {{ include "nojv.namespace" . }}
+  labels:
+    {{- include "nojv.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: nojv-redis
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - nojv-web
+                  - nojv-worker
+                  - nojv-worker-platform
+      ports:
+        - port: 6379
+          protocol: TCP
+{{- end }}
 {{- end }}
