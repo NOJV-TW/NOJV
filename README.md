@@ -6,12 +6,14 @@
 </p>
 
 <p align="center">
-  <a href="https://nojv.tw"><b>nojv.tw</b></a>
+  <a href="https://nojv.tw"><b>nojv.tw</b></a> ·
+  <a href="https://www.npmjs.com/package/@nojv/cli"><b>nojv CLI on npm</b></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/TakalaWang/NOJV/actions/workflows/ci.yml"><img src="https://github.com/TakalaWang/NOJV/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
+  <a href="https://www.npmjs.com/package/@nojv/cli"><img src="https://img.shields.io/npm/v/@nojv/cli" alt="npm: @nojv/cli"></a>
   <img src="https://img.shields.io/badge/node-24.22.1--24.x-brightgreen" alt="Node 24.22.1 through 24.x">
   <img src="https://img.shields.io/badge/SvelteKit-%2BTemporal-ff3e00" alt="SvelteKit + Temporal">
 </p>
@@ -26,7 +28,7 @@
 - **Plagiarism detection**: Dolos AST similarity, self-hosted
 - **Durable judging**: Temporal workflows with immutable snapshots and bounded recovery
 - **Sign-in**: GitHub and Google OAuth; no public password registration
-- **Command line**: the `nojv` CLI on npm (`npm install --global @nojv/cli`) for students, scripts and coding agents
+- **Command line**: the `nojv` CLI on [npm](https://www.npmjs.com/package/@nojv/cli) (`npm install --global @nojv/cli`) for students, scripts and coding agents
 - **i18n**: English and Traditional Chinese
 
 ## Quick start
