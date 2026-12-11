@@ -92,17 +92,19 @@ Some things stay on the website: taking an exam or a running contest, exam passw
 
 Credentials are stored in `~/.config/nojv/credentials.json` (`%APPDATA%\nojv` on Windows) with mode 0600, each bound to its server. Remove a lost device under Account → CLI sign-ins.
 
-| Variable               | Effect                                |
-| ---------------------- | ------------------------------------- |
-| `NOJV_URL`             | Server, default `https://nojv.tw`     |
-| `NOJV_TOKEN`           | Credential for this run               |
-| `NOJV_PROFILE`         | Credential profile, default `default` |
-| `NOJV_CONFIG_DIR`      | Where credentials are stored          |
-| `NOJV_NO_UPDATE_CHECK` | Turns off the daily update notice     |
+| Variable                   | Effect                                                                                                                              |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `NOJV_URL`                 | Server, default `https://nojv.tw`                                                                                                   |
+| `NOJV_TOKEN`               | Credential for this run                                                                                                             |
+| `NOJV_PROFILE`             | Credential profile, default `default`                                                                                               |
+| `NOJV_CONFIG_DIR`          | Where credentials are stored                                                                                                        |
+| `NOJV_NO_UPDATE_CHECK`     | Turns off the daily update notice                                                                                                   |
+| `NOJV_CACHE_DIR`           | Where the local judge runtime and the update-check stamp are kept, default `~/.cache/nojv` (`%LOCALAPPDATA%\nojv\cache` on Windows) |
+| `NOJV_WASM_OJ_RUNTIME_DIR` | A folder with prebuilt `wasm-oj-compiler` and `wasm-oj-runner`, so `nojv test` skips building them                                  |
 
 ## Scripts and AI assistants
 
-- `--json` prints exactly one JSON document on stdout; messages go to stderr.
+- `--json` prints exactly one JSON document on stdout; messages go to stderr. `--help` is always plain text.
 - nojv never prompts. Commands that delete data, `problems push` and `exams release` need `--yes`; without it they print what would happen, change nothing and return `"dryRun": true`.
 - Only `auth login --with-token` and a file option given `-` (such as `--file -`) read stdin.
 - `<problem>` is a problem id or `<assignmentId>/<letter>`; with `--assignment`, `--exam` or `--contest` it may also be the problem's letter or display id. Every option that writes a file or folder is `--out`.

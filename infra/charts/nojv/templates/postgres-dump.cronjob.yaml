@@ -151,6 +151,8 @@ spec:
                   value: {{ $dump.destinationRegion | quote }}
                 - name: RCLONE_CONFIG_DST_NO_CHECK_BUCKET
                   value: "true"
+                - name: RCLONE_CONFIG_DST_UPLOAD_CUTOFF
+                  value: 5Mi
                 - name: RCLONE_CONFIG_DST_ACCESS_KEY_ID
                   valueFrom:
                     secretKeyRef:

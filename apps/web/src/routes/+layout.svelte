@@ -61,7 +61,6 @@
   <title>NOJV</title>
   <meta property="og:site_name" content="NOJV" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="NOJV" />
   <meta property="og:description" content={m.home_productDescription()} />
   <meta property="og:image" content="https://nojv.tw/og.png" />
   <meta property="og:image:width" content="2400" />
