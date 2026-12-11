@@ -321,7 +321,7 @@ Single-machine web ran one replica (HPA min 1), so one OOMKill, liveness restart
 
 ### OPS-29 `www.nojv.tw` is not served
 
-**Decided:** 2026-12 · **Source:** [#714](https://github.com/NOJV-TW/NOJV/pull/714), PR (this change)
+**Decided:** 2026-12 · **Source:** [#714](https://github.com/NOJV-TW/NOJV/pull/714), [#715](https://github.com/NOJV-TW/NOJV/pull/715)
 
 `www.nojv.tw` has no DNS record, so typing it fails to resolve. Every link, OAuth callback and `BETTER_AUTH_URL` uses the apex `nojv.tw`, and the owner judged a `www` alias not worth another piece of edge configuration to keep.
 
