@@ -185,7 +185,7 @@ as defense in depth alongside the SvelteKit v3 package fix.
 
 ### SEC-17 The API reference self-hosts a pinned Scalar bundle under a route CSP
 
-**Decided:** 2026-12 · **Source:** PR (this change)
+**Decided:** 2026-12 · **Source:** [#712](https://github.com/NOJV-TW/NOJV/pull/712)
 
 `/docs/api` is a `+server.ts` endpoint, so `kit.csp` never reached it, and it
 imported the unpinned Scalar build from jsDelivr. A compromised release or CDN
