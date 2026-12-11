@@ -129,3 +129,31 @@ jobs:
       - name: Publish to npm with trusted publishing
         working-directory: packages/cli
         run: pnpm publish --no-git-checks
+
+  github-release:
+    name: Publish GitHub release
+    needs: [prepare-release, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ needs.prepare-release.outputs.image_tag }}
+    steps:
+      - name: Create the release with the npm link
+        run: |
+          if gh release view "${RELEASE_TAG}" > /dev/null 2>&1; then
+            echo "GitHub release ${RELEASE_TAG} already exists."
+            exit 0
+          fi
+          version="${RELEASE_TAG#v}"
+          cat > "${RUNNER_TEMP}/notes.md" <<EOF
+          **nojv CLI:** [\`@nojv/cli@${version}\` on npm](https://www.npmjs.com/package/@nojv/cli/v/${version})
+
+          \`\`\`bash
+          npm install --global @nojv/cli@${version}
+          \`\`\`
+          EOF
+          gh release create "${RELEASE_TAG}" --verify-tag --title "${RELEASE_TAG}" --latest --generate-notes --notes-file "${RUNNER_TEMP}/notes.md"
