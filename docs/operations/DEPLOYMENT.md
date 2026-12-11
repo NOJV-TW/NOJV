@@ -556,13 +556,6 @@ The origin must be reachable only through Cloudflare, because the app trusts
   hostnames: the site to `http://nojv-web.nojv.svc.cluster.local:80`, and
   `registry.nojv.tw` to `http://nojv-registry.nojv.svc.cluster.local:5000`.
 - **GKE:** see below.
-- **`www.nojv.tw`:** the `nojv-www-redirect` Worker on a Workers custom domain
-  answers every request with a 301 to the same path and query on
-  `https://nojv.tw` (OPS-29). It never reaches the origin, so the app keeps one
-  origin for sign-in. Source and config are in
-  [`infra/cloudflare/www-redirect/`](../../infra/cloudflare/www-redirect/);
-  deploy a change by hand with
-  `npx wrangler deploy --config infra/cloudflare/www-redirect/wrangler.jsonc`.
 
 ### Edge Fallback Worker
 

@@ -319,12 +319,11 @@ Single-machine web ran one replica (HPA min 1), so one OOMKill, liveness restart
 - Rule: the web HPA minimum on single-machine stays at 2 or more; raising the maximum redoes the OPS-26 connection budget.
 - Code: `infra/charts/nojv/values-single-machine.yaml`, `tests/unit/infra/web-replicas.test.ts`
 
-### OPS-29 `www.nojv.tw` is a redirect Worker, not a second origin
+### OPS-29 `www.nojv.tw` is not served
 
-**Decided:** 2026-12 · **Source:** [#714](https://github.com/NOJV-TW/NOJV/pull/714)
+**Decided:** 2026-12 · **Source:** [#714](https://github.com/NOJV-TW/NOJV/pull/714), PR (this change)
 
-`www.nojv.tw` had no DNS record, so anyone who typed it got a resolver error. Serving it from the app would add a second origin for better-auth (`BETTER_AUTH_URL`), cookies and OAuth callbacks. The `nojv-www-redirect` Worker is bound to `www.nojv.tw` as a Workers custom domain, which creates the proxied DNS record and certificate, and returns a 301 to the same path and query on `https://nojv.tw`.
+`www.nojv.tw` has no DNS record, so typing it fails to resolve. Every link, OAuth callback and `BETTER_AUTH_URL` uses the apex `nojv.tw`, and the owner judged a `www` alias not worth another piece of edge configuration to keep.
 
-- Rejected: a Cloudflare Redirect Rule with a DNS record (no Worker request quota used, but needs zone DNS and rules permissions that the deploy credentials do not have, and lives only in the dashboard); a tunnel hostname for `www` (a second app origin).
-- Rule: `www` never reaches the origin; the Worker counts against the Workers Free daily quota (OPS-23), which `www` traffic barely touches.
-- Code: `infra/cloudflare/www-redirect/`
+- Rejected: the `nojv-www-redirect` Worker on a Workers custom domain that 301-redirected to the apex (#714; deployed and removed the same day); a dashboard Redirect Rule; a tunnel hostname for `www` (a second app origin).
+- Rule: links and docs use `https://nojv.tw`; do not add `www` back without a reason that outweighs keeping it.
