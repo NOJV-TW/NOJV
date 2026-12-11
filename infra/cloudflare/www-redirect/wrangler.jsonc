@@ -1,9 +1,0 @@
-{
-  "name": "nojv-www-redirect",
-  "main": "index.js",
-  "compatibility_date": "2026-12-01",
-  "account_id": "4295704228c16bf835c2acfd20e46c98",
-  "workers_dev": false,
-  "preview_urls": false,
-  "routes": [{ "pattern": "www.nojv.tw", "custom_domain": true }],
-}
