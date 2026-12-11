@@ -285,8 +285,8 @@ effect on the next release. A Pod outside the allow-list must not reach Redis:
 ```bash
 kubectl -n nojv run redis-np-check --rm -i --restart=Never \
   --image="$(kubectl -n nojv get deploy nojv-redis -o jsonpath='{.spec.template.spec.containers[0].image}')" \
-  --command -- timeout 5 redis-cli -h nojv-redis -p 6379 --no-auth-warning ping
-# no reply and a non-zero exit; PONG or NOAUTH means the policy is not enforced
+  --command -- redis-cli -h nojv-redis -p 6379 -t 5 --no-auth-warning ping
+# "Could not connect ... Operation timed out"; PONG or NOAUTH means the policy is not enforced
 ```
 
 If the policy blocks a Pod that needs Redis, add the Pod to the allow-list in
