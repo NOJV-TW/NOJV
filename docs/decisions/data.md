@@ -186,6 +186,7 @@ Lifecycle workflows wake at `target − N days` for N = 7…1 and, at each check
 - Rejected: a fixed 24 h or 15-minute reminder; backfilling past checkpoints; accepting duplicates after restarts (2026-04, replaced by unique `Notification.dedupeKey`).
 - Rule: skip checkpoints before `opensAt`/publish or already past; never backfill.
 - Rule: reminder and answer notifications carry a `dedupeKey` so replays and `TERMINATE_EXISTING` re-dispatch stay idempotent.
+- Rule: a replayed `dedupeKey` keeps the first row; only recipient and type must match, because params such as a renamed title may change between replays. Rejected: rejecting replays whose params differ (a renamed open assignment failed its lifecycle workflow every 5 minutes).
 - Rule: a new notification type needs the enum, the email type list and i18n messages.
 - Code: `apps/worker/src/workflows/reminder-checkpoints.ts`, `apps/worker/src/workflows/assignment-due-soon.ts`, `packages/application/src/notification/index.ts`
 
