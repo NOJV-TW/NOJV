@@ -73,6 +73,7 @@
     "@fontsource/noto-sans-tc": "^5.3.0",
     "@inlang/paraglide-js": "^2.25.4",
     "@lucide/svelte": "^1.48.0",
+    "@scalar/api-reference": "1.88.0",
     "@scalar/sveltekit": "^0.3.31",
     "@sveltejs/adapter-node": "^6.0.0",
     "@sveltejs/kit": "^3.1.0",

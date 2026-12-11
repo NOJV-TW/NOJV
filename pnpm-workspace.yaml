@@ -66,6 +66,7 @@ allowBuilds:
   protobufjs: false
   tree-sitter: true
   tree-sitter-compat: true
+  vue-demi: false
 
 patchedDependencies:
   "@dodona/dolos-parsers@1.5.0": patches/@dodona__dolos-parsers@1.5.0.patch

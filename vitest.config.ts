@@ -45,6 +45,17 @@ const sharedAliases = {
   "$app/state": path.resolve(__dirname, "tests/setup/stubs/app-state.ts"),
 };
 
+const unitAliases = [
+  ...Object.entries(sharedAliases).map(([find, replacement]) => ({ find, replacement })),
+  {
+    find: /^@scalar\/api-reference\/dist\/browser\/standalone\.js(?=\?|$)/,
+    replacement: path.join(
+      path.dirname(requireFromWeb.resolve("@scalar/api-reference")),
+      "browser/standalone.js",
+    ),
+  },
+];
+
 const componentAliases = [
   {
     find: "$app/forms",
@@ -112,7 +123,7 @@ export default defineConfig({
     projects: [
       {
         plugins: [svelteTestPlugin()],
-        resolve: { alias: sharedAliases, dedupe: ["@sveltejs/kit"] },
+        resolve: { alias: unitAliases, dedupe: ["@sveltejs/kit"] },
         test: {
           name: "unit",
           server: { deps: { inline: ["sveltekit-superforms"] } },
