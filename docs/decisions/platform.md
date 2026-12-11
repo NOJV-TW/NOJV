@@ -318,3 +318,13 @@ Single-machine web ran one replica (HPA min 1), so one OOMKill, liveness restart
 - Rejected: one replica (a single web fault is a full outage); two replicas only around exams (a manual step that is easy to forget, and faults are not scheduled).
 - Rule: the web HPA minimum on single-machine stays at 2 or more; raising the maximum redoes the OPS-26 connection budget.
 - Code: `infra/charts/nojv/values-single-machine.yaml`, `tests/unit/infra/web-replicas.test.ts`
+
+### OPS-29 `www.nojv.tw` is a redirect Worker, not a second origin
+
+**Decided:** 2026-12 · **Source:** PR (this change)
+
+`www.nojv.tw` had no DNS record, so anyone who typed it got a resolver error. Serving it from the app would add a second origin for better-auth (`BETTER_AUTH_URL`), cookies and OAuth callbacks. The `nojv-www-redirect` Worker is bound to `www.nojv.tw` as a Workers custom domain, which creates the proxied DNS record and certificate, and returns a 301 to the same path and query on `https://nojv.tw`.
+
+- Rejected: a Cloudflare Redirect Rule with a DNS record (no Worker request quota used, but needs zone DNS and rules permissions that the deploy credentials do not have, and lives only in the dashboard); a tunnel hostname for `www` (a second app origin).
+- Rule: `www` never reaches the origin; the Worker counts against the Workers Free daily quota (OPS-23), which `www` traffic barely touches.
+- Code: `infra/cloudflare/www-redirect/`

@@ -207,6 +207,7 @@ Durable decisions for NOJV, grouped by area. Each entry records what was decided
 - OPS-26 CNPG `max_connections` is set from a written connection budget
 - OPS-27 The worker image ships production dependencies and no Docker CLI
 - OPS-28 Single-machine web keeps at least two replicas
+- OPS-29 `www.nojv.tw` is a redirect Worker, not a second origin
 
 ## [Engineering practice](engineering.md)
 
