@@ -1,7 +1,7 @@
 {
   "name": "@nojv/cli",
   "version": "0.0.0",
-  "description": "Command-line interface for NOJV, the online judge",
+  "description": "The NOJV online judge from your terminal: open problems, judge them locally, submit, and run courses, exams and contests",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -9,11 +9,17 @@
     "url": "git+https://github.com/NOJV-TW/NOJV.git",
     "directory": "packages/cli"
   },
-  "homepage": "https://nojv.tw/docs",
+  "homepage": "https://nojv.tw",
+  "bugs": "https://github.com/NOJV-TW/NOJV/issues",
   "keywords": [
     "nojv",
     "online-judge",
-    "cli"
+    "cli",
+    "competitive-programming",
+    "programming-education",
+    "autograder",
+    "judge",
+    "ai-agent"
   ],
   "engines": {
     "node": ">=20.12.0"
