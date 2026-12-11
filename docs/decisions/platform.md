@@ -321,7 +321,7 @@ Single-machine web ran one replica (HPA min 1), so one OOMKill, liveness restart
 
 ### OPS-29 `www.nojv.tw` is a redirect Worker, not a second origin
 
-**Decided:** 2026-12 · **Source:** PR (this change)
+**Decided:** 2026-12 · **Source:** [#714](https://github.com/NOJV-TW/NOJV/pull/714)
 
 `www.nojv.tw` had no DNS record, so anyone who typed it got a resolver error. Serving it from the app would add a second origin for better-auth (`BETTER_AUTH_URL`), cookies and OAuth callbacks. The `nojv-www-redirect` Worker is bound to `www.nojv.tw` as a Workers custom domain, which creates the proxied DNS record and certificate, and returns a 301 to the same path and query on `https://nojv.tw`.
 
