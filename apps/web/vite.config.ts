@@ -1,6 +1,8 @@
 import adapter from "@sveltejs/adapter-node";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import { sveltekit, type Config } from "@sveltejs/kit/vite";
@@ -59,7 +61,20 @@ export const svelteKitConfig: Config = {
   },
 };
 
+const scalarStandalone = join(
+  dirname(createRequire(import.meta.url).resolve("@scalar/api-reference")),
+  "browser/standalone.js",
+);
+
 const config: UserConfig = {
+  resolve: {
+    alias: [
+      {
+        find: /^@scalar\/api-reference\/dist\/browser\/standalone\.js(?=\?|$)/,
+        replacement: scalarStandalone,
+      },
+    ],
+  },
   ssr: {
     external: ["@grpc/grpc-js"],
   },

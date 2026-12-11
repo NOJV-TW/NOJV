@@ -189,13 +189,15 @@ as defense in depth alongside the SvelteKit v3 package fix.
 
 `/docs/api` is a `+server.ts` endpoint, so `kit.csp` never reached it, and it
 imported the unpinned Scalar build from jsDelivr. A compromised release or CDN
-would have run as same-origin script for signed-in users. The build now copies
-`@scalar/api-reference/dist/browser/standalone.js`, pinned to an exact version,
-into `static/vendor/scalar/`. The route sends its own CSP: `script-src 'self'`
-plus hashes of its inline scripts, computed from the emitted HTML, and
-`connect-src 'self'`. Scalar telemetry, MCP, the agent, the developer tools and
-the hosted-client button are off.
+would have run as same-origin script for signed-in users. The route now imports
+`@scalar/api-reference/dist/browser/standalone.js?url`, pinned to an exact
+version, so Vite emits the bundle as a content-hashed `/_app/immutable/` asset.
+The package's `exports` map hides that file, so `vite.config.ts` and the unit
+Vitest project alias the specifier to the resolved path. The route sends its
+own CSP: `script-src 'self'` plus hashes of its inline scripts, computed from
+the emitted HTML, and `connect-src 'self'`. Scalar telemetry, MCP, the agent,
+the developer tools and the hosted-client button are off.
 
-- Rejected: keeping jsDelivr with a pinned version (the page still trusts a third-party origin, and the HTML would need a CSP allowing it); adding Scalar as a runtime dependency (its Vue dependency tree would ship in the web image).
+- Rejected: keeping jsDelivr with a pinned version (the page still trusts a third-party origin, and the HTML would need a CSP allowing it); adding Scalar as a runtime dependency (its Vue dependency tree would ship in the web image); copying the bundle to a fixed `static/vendor/` path at build time (no immutable caching, so a Scalar bump could pair a stale bundle with new config; every load costs an Edge Fallback Worker request; and the generated file fell inside ESLint and supply-chain scans).
 - Rule: an endpoint that returns HTML sets its own CSP; the docs page fetches nothing from third-party origins.
-- Code: `apps/web/src/routes/docs/api/+server.ts`, `scripts/prepare-scalar-assets.mjs`, `tests/unit/web/api-docs-theme.test.ts`
+- Code: `apps/web/src/routes/docs/api/+server.ts`, `apps/web/vite.config.ts`, `tests/unit/web/api-docs-theme.test.ts`

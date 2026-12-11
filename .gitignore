@@ -15,7 +15,6 @@ playwright-report/
 tests/fixtures/auth-states/
 apps/web/static/wasm-oj/
 apps/web/static/_app/
-apps/web/static/vendor/
 /packages/db/generated
 
 # Stray tsc artifacts emitted next to TS sources (ESM build outputs to dist/)

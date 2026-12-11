@@ -49,7 +49,8 @@ describe("API docs content security policy", () => {
       ([, src]) => src,
     );
 
-    expect(scriptSources).toEqual(["/vendor/scalar/standalone.js"]);
+    expect(scriptSources).toHaveLength(1);
+    expect(scriptSources[0]).toMatch(/^\/(?!\/)\S*standalone[\w.-]*\.js$/);
     expect(html).not.toContain("cdn.jsdelivr.net");
     expect(html).not.toMatch(/\bimport\s.*from\s+['"]https?:/);
   });

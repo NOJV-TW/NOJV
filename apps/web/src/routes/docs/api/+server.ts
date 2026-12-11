@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import scalarBundle from "@scalar/api-reference/dist/browser/standalone.js?url";
 import { ScalarApiReference } from "@scalar/sveltekit";
 import type { RequestHandler } from "./$types";
 
@@ -60,10 +61,8 @@ const THEME_BRIDGE = `<script>
 })();
 </script>`;
 
-const SCALAR_BUNDLE_PATH = "/vendor/scalar/standalone.js";
-
 const render = ScalarApiReference({
-  cdn: SCALAR_BUNDLE_PATH,
+  cdn: scalarBundle,
   url: "/api/openapi.json",
   layout: "modern",
   theme: "bluePlanet",
