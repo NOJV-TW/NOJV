@@ -111,7 +111,7 @@ Cold installs recompiled native addons and every job rebuilt unchanged packages.
 
 ### ENG-10 `nojv` stays in the monorepo and shares the system version
 
-**Decided:** 2026-12 · **Source:** [PR #694](https://github.com/NOJV-TW/NOJV/pull/694), PR (CLI lockstep version)
+**Decided:** 2026-12 · **Source:** [PR #694](https://github.com/NOJV-TW/NOJV/pull/694), PR (CLI lockstep version), [PR #707](https://github.com/NOJV-TW/NOJV/pull/707)
 
 `packages/cli` is published to npm as `@nojv/cli`, which installs the `nojv` binary; it exports no library (ENG-05). It lives in this repository and bundles `@nojv/core` (the contract from `@nojv/core/api`, and shared enums, schemas and local-judging helpers from the root entry), because the contract and the server change together and every other workspace package is private. The repository has one version number: each system release tag `vX.Y.Z` that passes the release validation (OPS-04) also publishes `@nojv/cli@X.Y.Z` from `release-cli.yml`, with npm trusted publishing (OIDC) and provenance, once the repository variable `NOJV_NPM_PUBLISH` is `true`. The CLI reports the server release it was built with, `MIN_CLIENT_VERSION` is a system version, and release notes live with the system release: after the npm publish, `release-cli.yml` creates the GitHub release `vX.Y.Z` with the npm link and generated notes. The repository keeps `packages/cli` at `0.0.0` (`UNRELEASED_CLIENT_VERSION`), a build from source: the minimum-version gate and the update notice skip it, which changes no security property because the client header is self-asserted (SEC-07). Coder stamps its CLI from the release tag and treats unreleased builds the same way.
 
