@@ -238,6 +238,13 @@ pull secret. The workflow ends after publishing `deploy`; the external
 and sends the release notification (OPS-16). Flux details are in the
 [Flux guide](../../infra/flux/README.md).
 
+An `Attest … image` step that fails with `error creating tlog entry` or
+`error fetching tlog entry` is the public Sigstore transparency log refusing the
+upload, not the build; check [status.sigstore.dev](https://status.sigstore.dev)
+and run `gh run rerun <run-id> --failed` until it passes. `deploy` is not
+written until all four images are attested, so production stays on the previous
+release meanwhile.
+
 Before tagging, confirm the cluster-owned values do not pin
 `migrator.releaseWindow` (a user-supplied value overrides the computed one):
 
