@@ -51,7 +51,7 @@ describe("notificationDomain (real DB + Redis)", () => {
     expect(JSON.stringify(transportWork[1].payload)).toContain(user.id);
   });
 
-  it("accepts only canonical reuse of a notification dedupe key", async () => {
+  it("keeps the first notification when a dedupe key is replayed", async () => {
     const user = await createTestUser();
     const input = {
       userId: user.id,
@@ -62,14 +62,15 @@ describe("notificationDomain (real DB + Redis)", () => {
     };
 
     const first = await notificationDomain.createNotification(input);
-    const duplicate = await notificationDomain.createNotification(input);
+    const renamed = await notificationDomain.createNotification({
+      ...input,
+      params: { courseId: "course-1", courseName: "Different" },
+    });
 
-    expect(duplicate.id).toBe(first.id);
+    expect(renamed.id).toBe(first.id);
+    expect(renamed.params).toEqual(input.params);
     await expect(
-      notificationDomain.createNotification({
-        ...input,
-        params: { courseId: "course-1", courseName: "Different" },
-      }),
+      notificationDomain.createNotification({ ...input, type: "assignment_started" as const }),
     ).rejects.toBeInstanceOf(NotificationDedupeConflictError);
     expect(await testPrisma.notification.count()).toBe(1);
     expect(await testPrisma.durableWork.count()).toBe(2);

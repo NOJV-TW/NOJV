@@ -1,5 +1,3 @@
-import { isDeepStrictEqual } from "node:util";
-
 import { prisma } from "../client";
 import { Prisma, type NotificationType } from "../../generated/prisma/client";
 import type { TransactionClient } from "../transaction";
@@ -16,7 +14,7 @@ export interface NotificationCreateInput {
 
 export class NotificationDedupeConflictError extends Error {
   constructor(dedupeKey: string) {
-    super(`Notification dedupe key was reused with different content: ${dedupeKey}`);
+    super(`Notification dedupe key was reused for a different recipient or type: ${dedupeKey}`);
     this.name = "NotificationDedupeConflictError";
   }
 }
@@ -160,21 +158,10 @@ function notificationData(input: NotificationCreateInput) {
 }
 
 function assertCanonicalNotification(
-  row: {
-    userId: string;
-    type: NotificationType;
-    params: Prisma.JsonValue;
-    linkUrl: string | null;
-    dedupeKey: string | null;
-  },
+  row: { userId: string; type: NotificationType },
   input: NotificationCreateInput,
 ): void {
-  if (
-    row.userId !== input.userId ||
-    row.type !== input.type ||
-    row.linkUrl !== (input.linkUrl ?? null) ||
-    !isDeepStrictEqual(row.params, input.params)
-  ) {
+  if (row.userId !== input.userId || row.type !== input.type) {
     throw new NotificationDedupeConflictError(input.dedupeKey ?? "<none>");
   }
 }

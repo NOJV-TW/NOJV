@@ -179,13 +179,14 @@ Each target of a batch rejudge is its own pinned execution with its own `durable
 
 ### DAT-18 Reminders are lead-day checkpoints with dedupe keys
 
-**Decided:** 2026-07 · **Source:** [2026-04-19-notification-center-design](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-04-19-notification-center-design.md), [2026-04-19-notification-center-plan](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-04-19-notification-center-plan.md), [2026-07-10-email-notifications-design](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-07-10-email-notifications-design.md), [2026-07-10-email-notifications-plan](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-07-10-email-notifications-plan.md)
+**Decided:** 2026-07 · **Source:** [#705](https://github.com/NOJV-TW/NOJV/pull/705), [2026-04-19-notification-center-design](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-04-19-notification-center-design.md), [2026-04-19-notification-center-plan](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-04-19-notification-center-plan.md), [2026-07-10-email-notifications-design](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-07-10-email-notifications-design.md), [2026-07-10-email-notifications-plan](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-07-10-email-notifications-plan.md)
 
 Lifecycle workflows wake at `target − N days` for N = 7…1 and, at each checkpoint, read current preferences and notify only users whose effective lead days equal N, so preference changes need no rescheduling. Assignment workflows first send `assignment_started` at `opensAt`; due-soon skips students with full marks; fan-outs insert in batches.
 
 - Rejected: a fixed 24 h or 15-minute reminder; backfilling past checkpoints; accepting duplicates after restarts (2026-04, replaced by unique `Notification.dedupeKey`).
 - Rule: skip checkpoints before `opensAt`/publish or already past; never backfill.
 - Rule: reminder and answer notifications carry a `dedupeKey` so replays and `TERMINATE_EXISTING` re-dispatch stay idempotent.
+- Rule: a replayed `dedupeKey` keeps the first row; only recipient and type must match, because params such as a renamed title may change between replays. Rejected: rejecting replays whose params differ (a renamed open assignment failed its lifecycle workflow every 5 minutes).
 - Rule: a new notification type needs the enum, the email type list and i18n messages.
 - Code: `apps/worker/src/workflows/reminder-checkpoints.ts`, `apps/worker/src/workflows/assignment-due-soon.ts`, `packages/application/src/notification/index.ts`
 

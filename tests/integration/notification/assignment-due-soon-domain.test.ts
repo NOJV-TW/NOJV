@@ -341,4 +341,36 @@ describe("notificationDomain.fanoutAssignmentStarted", () => {
     expect(params.courseId).toBe(course.id);
     expect(params.title).toBe("Kickoff");
   });
+
+  it("keeps the first notice when the assignment is renamed before a replay", async () => {
+    const teacher = await createTestUser({ platformRole: "teacher" });
+    const course = await createTestCourse({ ownerId: teacher.id });
+    const assessment = await testPrisma.assessment.create({
+      data: {
+        courseId: course.id,
+        createdByUserId: teacher.id,
+        title: "Practices",
+        summary: "Started",
+        status: "published",
+        opensAt: new Date(Date.now() - 3600_000),
+        closesAt: new Date(Date.now() + 48 * 3600_000),
+      },
+    });
+    const student = await createTestUser({ platformRole: "student" });
+    await testPrisma.courseMembership.create({
+      data: { courseId: course.id, userId: student.id, role: "student", status: "active" },
+    });
+    const opensAt = assessment.opensAt.toISOString();
+
+    await notificationDomain.fanoutAssignmentStarted(assessment.id, opensAt);
+    await testPrisma.assessment.update({
+      where: { id: assessment.id },
+      data: { title: "Midterm Practices" },
+    });
+    await notificationDomain.fanoutAssignmentStarted(assessment.id, opensAt);
+
+    const rows = await notificationRepo.listRecent(student.id, 10);
+    expect(rows).toHaveLength(1);
+    expect((rows[0]!.params as { title: string }).title).toBe("Practices");
+  });
 });
