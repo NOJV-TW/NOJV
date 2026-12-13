@@ -98,6 +98,18 @@
         ]
       : []),
   ]);
+
+  let track: HTMLDivElement;
+  let width = $state(0);
+
+  $effect(() => {
+    if (!width) return;
+    const index = tabs.findIndex((tab) => tab.key === activeTabKey);
+    const active = track.children.item(index);
+    if (active instanceof HTMLElement) {
+      track.scrollLeft = active.offsetLeft - (width - active.offsetWidth) / 2;
+    }
+  });
 </script>
 
 <nav
@@ -109,14 +121,18 @@
     className,
   )}
 >
-  <div class="flex flex-wrap items-center gap-1">
+  <div
+    bind:this={track}
+    bind:clientWidth={width}
+    class="relative flex items-center gap-1 overflow-x-auto"
+  >
     {#each tabs as tab (tab.key)}
       {@const isActive = tab.key === activeTabKey}
       <a
         href={tab.href}
         aria-current={isActive ? "page" : undefined}
         class={cn(
-          "-mb-px inline-flex items-center gap-2 border-b-2 px-5 py-3.5 text-body-sm font-medium transition-colors duration-fast ease-out-soft",
+          "inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3 sm:px-5 sm:py-3.5 focus-visible:-outline-offset-2 text-body-sm font-medium transition-colors duration-fast ease-out-soft",
           isActive
             ? "border-primary text-foreground"
             : "border-transparent text-muted-foreground hover:text-foreground",

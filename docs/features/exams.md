@@ -81,6 +81,12 @@ Exams follow the [activity allocation and official score contract](assignments.m
 - Each grading change enqueues durable `score.converge` work for every participant in the same transaction. Convergence uses non-sample submissions before `endsAt`, never dispatches judging, and retries on conflict. Writeback checks both the activity `gradingRevision` and the participation version, so stale scores never replace current ones.
 - Entering an exam serializes against the grading transaction, so a new participant starts at the current revision. While any participant lags, the detail page shows a recalculation notice; detail and matrix scores compute from current allocations.
 
+### Course overview
+
+- Students enter a published exam directly during its window. There is no separate registration step.
+- Managers see a start countdown before the exam. During the exam, the entry count includes each active student member with an `enter` event once, including students who handed in or re-entered. An IP reset alone can create a session for the audit log, but does not count as entry.
+- After the exam, managers see the same average as the course exam list, or a dash when there are no results. Students see only their own results.
+
 ### Session start
 
 - `startSessionWithGate` requires a published exam (else `NotFoundError`), `now >= startsAt` and `now < endsAt` (else `HttpError` 410 `"Exam has not started yet."` / `"Exam has ended."`), and an active course membership (`"You must be enrolled in the course to access this exam."`).

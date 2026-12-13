@@ -43,17 +43,11 @@ export const load: PageServerLoad = handleLoad(async (event: PageServerLoadEvent
     }),
   ]);
 
-  const totalStudents = counts.members;
-  const examsWithClassTotals = exams.map((exam) => ({
-    ...exam,
-    totalStudents,
-  }));
-
   return {
     announcements,
     assignments,
-    exams: examsWithClassTotals,
-    totalStudents,
+    exams,
+    totalStudents: counts.members,
     canEdit: isManager && !course.archived,
   };
 });

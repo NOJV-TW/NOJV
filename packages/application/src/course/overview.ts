@@ -6,6 +6,7 @@ import * as announcementDomain from "../announcement";
 import {
   aggregateAssignmentClassStats,
   aggregateAssignmentMyStatus,
+  aggregateExamClassStats,
   aggregateExamMyStatus,
 } from "../shared/list-aggregations";
 import type { ClassStats, MyStatus } from "../shared/list-aggregations";
@@ -265,8 +266,8 @@ export interface ExamOverviewRow {
   durationMinutes: number | null;
   problemCount: number;
   scoringMode: "point_sum" | "problem_count";
-  registeredCount: number | null;
-  totalStudents: number | null;
+  enteredCount: number | null;
+  avgScore: number | null;
   myStatus: MyStatus | null;
 }
 
@@ -313,8 +314,9 @@ export async function listExamOverviewForCourse(
       durationMinutes,
       problemCount: row._count.problems,
       scoringMode: row.scoringMode,
-      registeredCount: options.isManager ? row._count.participations : null,
-      totalStudents: null,
+      enteredCount:
+        options.isManager && status === "running" ? row._count.activeSessions : null,
+      avgScore: null,
       myStatus: null,
     };
     return {
@@ -326,7 +328,13 @@ export async function listExamOverviewForCourse(
   mapped.sort((a, b) => a.rank - b.rank);
   const visibleRows = mapped.slice(0, options.limit).map((entry) => entry.row);
 
-  if (!options.isManager) {
+  if (options.isManager) {
+    const ended = visibleRows.filter((row) => row.status === "ended");
+    const stats = await aggregateExamClassStats(
+      ended.map(({ id, problemCount }) => ({ id, courseId, problemCount })),
+    );
+    for (const row of ended) row.avgScore = stats.get(row.id)?.avgScore ?? null;
+  } else {
     const scoreable = visibleRows.filter((r) => r.status === "running" || r.status === "ended");
     if (scoreable.length > 0) {
       const my = await aggregateExamMyStatus(

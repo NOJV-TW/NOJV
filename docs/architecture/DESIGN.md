@@ -147,6 +147,10 @@ Keyframes: `fade-up`, `fade-in`, `pulse-soft`, `shimmer`, `pulse-dot`, `marquee`
 - Submission history: a new submission row slides in and the list reflows with `animate:flip`; pending rows use the `verdict-pending` badge; a row's verdict plays `verdict-pop` once when it turns final, never on first render (UI-14).
 - Problem editor: sticky `EditRail` section nav (Basic, Workspace for multi-file, Testcase, Judge, Reference solution) with the publish checklist and actions in the rail (UI-15).
 
+### Course navigation
+
+`CourseTabBar` keeps course links on one horizontally scrollable row and brings the active link into view on navigation and resize.
+
 ### Assessment surfaces
 
 Assignment, exam and contest pages share one grammar:
@@ -154,7 +158,7 @@ Assignment, exam and contest pages share one grammar:
 - Detail pages: `AssessmentHero` holds the title and summary on the left and a full-height `HeroSchedule` timeline on the right. `HeroStatus` sits at the bottom left with one clock (the countdown or date that matters now) and, for assignments and exams, the score as `earned/total` (`–` when there is no score). Contests list participants, scoring and scoreboard mode under the clock instead of a score.
 - `HeroSchedule` is a borderless vertical timeline of start, deadline and, when late submission is allowed, final close. The line fills and a marker moves with server time; exams label the first segment with the duration. A draft's timeline is neutral and unfilled.
 - Drafts are drawn, not labelled: a dashed `border-border-strong` outline on a plain panel, without the type stripe or wash, on every draft surface (assessment heroes and rows, contest list rows, My Problems cards, admin announcements). Status text stays available to screen readers through `sr-only`.
-- List pages: `AssessmentRow` glass strips (`shadow-rest`, `hover-lift`, `StatusPill`, mono type eyebrow) in a `grid gap-2`; `AssignmentCard`, `ExamRow`, `ContestPoster`, `ContestRowPast` delegate to it.
+- List pages: `AssessmentRow` shows the title, context and compact Taipei time range together. Countdown and score sit alongside them when the row has room and below them in narrow containers. `AssignmentCard`, `ExamRow`, `ContestPoster`, `ContestRowPast` delegate to it.
 - Every published surface carries a 6px (`w-1.5`) left stripe in the type-accent color.
 - Manage tabs: see `AssessmentManageTabs` in [Frontend Surface](FRONTEND.md#shared-ui-contracts).
 

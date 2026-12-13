@@ -4,9 +4,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import { Tooltip } from "#lib/components/primitives/ui/tooltip/index.js";
   import { cn } from "#lib/utils/css.js";
-  import { TAIPEI_ZONE } from "@nojv/core";
-  import { taipeiWallDate } from "#lib/utils/taipei-time.js";
-  import { getLocale } from "#lib/paraglide/runtime.js";
+  import { formatDateTimeCompact } from "#lib/utils/datetime.js";
   import { typeAccentVar } from "./type-accent.js";
   import type { CourseworkKind } from "./StatusPill.svelte";
 
@@ -46,21 +44,6 @@
 
   const accent = $derived(typeAccentVar(kind));
 
-  function dateParts(dateIso: string | null | undefined) {
-    if (!dateIso) return null;
-    const date = new Date(dateIso);
-    const day = taipeiWallDate(date);
-    const pad2 = (value: number) => String(value).padStart(2, "0");
-    return {
-      month: new Intl.DateTimeFormat(getLocale(), {
-        month: "short",
-        timeZone: TAIPEI_ZONE,
-      }).format(date),
-      day: pad2(day.getUTCDate()),
-      time: `${pad2(day.getUTCHours())}:${pad2(day.getUTCMinutes())}`,
-    };
-  }
-
   function statusLabel(): string {
     if (status === "draft") return m.statusPill_exam_draft();
     if (kind === "contest") {
@@ -85,15 +68,12 @@
       ? m.statusPill_assignment_notStarted()
       : m.statusPill_exam_draft();
   }
-
-  const startDate = $derived(dateParts(startsAt));
-  const endDate = $derived(dateParts(endsAt));
 </script>
 
 <a
   {href}
   class={cn(
-    "group hover-lift relative flex flex-wrap items-center gap-x-5 gap-y-3 overflow-hidden rounded-xl px-5 py-4 text-foreground no-underline",
+    "group hover-lift @container relative flex items-center gap-2 overflow-hidden rounded-md px-4 py-3 text-foreground no-underline",
     "shadow-rest",
     status === "draft"
       ? "border border-dashed border-border-strong bg-[color:var(--color-panel)]"
@@ -110,10 +90,10 @@
   {/if}
 
   {#if showStatusIcon}
-    <div class="flex min-w-[2rem] shrink-0 items-center">
+    <div class="shrink-0 self-start @sm:self-center">
       <Tooltip content={statusLabel()}>
         {#snippet child({ props })}
-          <span {...props} tabindex="-1" class="inline-flex size-8 items-center justify-center">
+          <span {...props} tabindex="-1" class="inline-flex size-6 items-center justify-center">
             {#if status === "live" || status === "in_progress" || status === "open"}
               <Radio class="size-5 text-primary" aria-label={statusLabel()} />
             {:else if status === "ended" || status === "closed" || status === "submitted"}
@@ -131,84 +111,60 @@
     <span class="sr-only">{statusLabel()}</span>
   {/if}
 
-  {#if startDate || endDate}
-    <div class="flex shrink-0 items-center gap-2">
-      {#if startDate}
-        <div class="flex flex-col items-center gap-1">
-          <span class="text-micro text-muted-foreground">{m.assessmentRow_start()}</span>
-          <div
-            class="flex min-w-[3rem] flex-col items-center justify-center rounded-md border border-border bg-[color:var(--color-panel)]/60 px-2 py-1 text-center leading-none"
-          >
-            <span class="eyebrow font-semibold text-primary">
-              {startDate.month}
-            </span>
-            <span class="mt-0.5 text-title-sm font-semibold tabular-nums">{startDate.day}</span>
-            <span class="mt-1 font-mono text-micro tabular-nums text-muted-foreground">
-              {startDate.time}
-            </span>
-          </div>
-        </div>
-      {/if}
-      {#if startDate && endDate}
-        <span
-          class="translate-y-2 text-body-sm font-semibold text-muted-foreground"
-          aria-hidden="true"
+  <div class="flex min-w-0 flex-1 flex-col gap-2 @lg:flex-row @lg:items-center @lg:gap-4">
+    <div class="min-w-0 flex-1 space-y-1">
+      <div class="font-semibold leading-snug wrap-anywhere">{title}</div>
+      <div class="text-caption text-muted-foreground wrap-anywhere">
+        {typeLabel}{context ? ` · ${context}` : ""}
+      </div>
+      {#if startsAt || endsAt}
+        <div
+          class="flex flex-wrap items-center gap-x-1.5 text-caption tabular-nums text-muted-foreground"
         >
-          ~
-        </span>
-      {/if}
-      {#if endDate}
-        <div class="flex flex-col items-center gap-1">
-          <span class="text-micro text-muted-foreground">{m.assessmentRow_end()}</span>
-          <div
-            class="flex min-w-[3rem] flex-col items-center justify-center rounded-md border border-border bg-[color:var(--color-panel)]/60 px-2 py-1 text-center leading-none"
-          >
-            <span class="eyebrow font-semibold text-primary">
-              {endDate.month}
-            </span>
-            <span class="mt-0.5 text-title-sm font-semibold tabular-nums">{endDate.day}</span>
-            <span class="mt-1 font-mono text-micro tabular-nums text-muted-foreground">
-              {endDate.time}
-            </span>
-          </div>
-        </div>
-      {/if}
-    </div>
-  {/if}
-
-  <div class="min-w-0 flex-1 basis-[14rem]">
-    <div class="truncate font-medium">{title}</div>
-    <div class="mt-0.5 truncate eyebrow text-muted-foreground">
-      {typeLabel}{context ? ` · ${context}` : ""}
-    </div>
-  </div>
-
-  <div class="flex basis-full items-center justify-between gap-4 sm:basis-auto sm:justify-end">
-    <div class="flex min-w-0 items-end gap-5 sm:gap-7">
-      {#if timing}
-        <div class="min-w-[8rem] text-right">
-          {#if timingLabel}
-            <div class="text-micro text-muted-foreground">{timingLabel}</div>
+          {#if startsAt}
+            <time datetime={startsAt} class="whitespace-nowrap">
+              <span class:sr-only={!!endsAt}>{m.assessmentRow_start()}</span>
+              {formatDateTimeCompact(startsAt)}
+            </time>
           {/if}
-          <div class="font-mono text-title-sm font-semibold tabular-nums">
-            {@render timing()}
-          </div>
-        </div>
-      {/if}
-      {#if foot}
-        <div class="min-w-[5rem] text-right">
-          {#if footLabel}
-            <div class="text-micro text-muted-foreground">{footLabel}</div>
+          {#if startsAt && endsAt}
+            <span aria-hidden="true">–</span>
           {/if}
-          <div class="font-mono text-title-sm font-semibold tabular-nums">
-            {@render foot()}
-          </div>
+          {#if endsAt}
+            <time datetime={endsAt} class="whitespace-nowrap">
+              <span class:sr-only={!!startsAt}>{m.assessmentRow_end()}</span>
+              {formatDateTimeCompact(endsAt)}
+            </time>
+          {/if}
         </div>
       {/if}
     </div>
-    <ChevronRight
-      class="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
-      aria-hidden="true"
-    />
+
+    {#if timing || foot}
+      <div
+        class="flex flex-wrap items-end justify-between gap-x-5 gap-y-1 @lg:justify-end @lg:text-right"
+      >
+        {#if timing}
+          <div>
+            {#if timingLabel}
+              <div class="text-caption text-muted-foreground">{timingLabel}</div>
+            {/if}
+            <div class="font-semibold tabular-nums">{@render timing()}</div>
+          </div>
+        {/if}
+        {#if foot}
+          <div class="text-right @lg:min-w-16">
+            {#if footLabel}
+              <div class="text-caption text-muted-foreground">{footLabel}</div>
+            {/if}
+            <div class="font-semibold tabular-nums">{@render foot()}</div>
+          </div>
+        {/if}
+      </div>
+    {/if}
   </div>
+  <ChevronRight
+    class="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
+    aria-hidden="true"
+  />
 </a>

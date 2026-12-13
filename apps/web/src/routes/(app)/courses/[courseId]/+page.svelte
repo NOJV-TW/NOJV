@@ -3,7 +3,6 @@
   import {
     ArrowRight,
     CalendarClock,
-    ChevronRight,
     ClipboardList,
     Megaphone,
     Pencil,
@@ -22,13 +21,14 @@
   import CourseAnnouncementDialog from "#lib/components/features/course/CourseAnnouncementDialog.svelte";
   import AnnouncementViewDialog from "#lib/components/features/announcement/AnnouncementViewDialog.svelte";
   import PageContainer from "#lib/components/primitives/layout/PageContainer.svelte";
-  import { formatDate, formatTimeRangeCompact } from "#lib/utils/datetime.js";
+  import { formatDate } from "#lib/utils/datetime.js";
   import { markdownToPlainText } from "@nojv/core";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
 
-  const { course, isManager, canEdit, announcements, assignments, exams } = $derived(data);
+  const { course, isManager, canEdit, announcements, assignments, exams, totalStudents } =
+    $derived(data);
 
   type AnnouncementRow = (typeof announcements)[number];
 
@@ -75,9 +75,9 @@
   }
 </script>
 
-<PageContainer class="grid gap-10 lg:grid-cols-[3fr_2fr]">
+<PageContainer class="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
   <section class="order-2">
-    <header class="mb-4 flex items-center justify-between gap-4">
+    <header class="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <h2 class="flex items-center gap-2.5 text-title font-medium tracking-[-0.01em]">
         <span class="text-primary" aria-hidden="true">
           <Megaphone aria-hidden="true" class="h-5 w-5" />
@@ -129,7 +129,7 @@
                   <span class="truncate">{announcement.title}</span>
                 </h3>
                 {#if announcement.content}
-                  <p class="mt-1 line-clamp-2 text-body-sm text-muted-foreground">
+                  <p class="mt-1 line-clamp-2 wrap-anywhere text-body-sm text-muted-foreground">
                     {markdownToPlainText(announcement.content)}
                   </p>
                 {/if}
@@ -229,14 +229,14 @@
 
   <div class="order-1 space-y-10">
     <section>
-      <header class="mb-4 flex items-center justify-between gap-4">
+      <header class="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 class="flex items-center gap-2.5 text-title font-medium tracking-[-0.01em]">
           <span class="text-primary" aria-hidden="true">
             <ClipboardList aria-hidden="true" class="h-5 w-5" />
           </span>
           {m.courseOverview_assignmentsHeading()}
         </h2>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
           {#if canEdit}
             <Button variant="outline" size="sm" href={`/courses/${course.id}/assignments/new`}>
               <Plus aria-hidden="true" class="h-4 w-4" />
@@ -294,7 +294,9 @@
                 {/if}
               {/snippet}
               {#snippet foot()}
-                {#if schedule.status === "draft" || schedule.status === "not_started"}
+                {#if schedule.status === "draft"}
+                  <span class="sr-only">{m.courseOverview_classStatsDraftHint()}</span>
+                {:else if schedule.status === "not_started"}
                   <span class="sr-only">{m.courseOverview_classStatsUpcomingHint()}</span>
                 {:else if assignment.classStats}
                   {assignment.classStats.avgScore ?? "—"}
@@ -309,14 +311,14 @@
     </section>
 
     <section>
-      <header class="mb-4 flex items-center justify-between gap-4">
+      <header class="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 class="flex items-center gap-2.5 text-title font-medium tracking-[-0.01em]">
           <span class="text-primary" aria-hidden="true">
             <CalendarClock aria-hidden="true" class="h-5 w-5" />
           </span>
           {m.courseOverview_examsHeading()}
         </h2>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
           {#if canEdit}
             <Button variant="outline" size="sm" href={`/courses/${course.id}/exams/new`}>
               <Plus aria-hidden="true" class="h-4 w-4" />
@@ -357,10 +359,10 @@
                 : exam.status === "running"
                   ? m.activityVisual_untilEnd()
                   : undefined}
-              footLabel={exam.status === "draft"
-                ? undefined
-                : isManager && exam.registeredCount !== null
-                  ? m.courseOverview_registered()
+              footLabel={exam.enteredCount !== null
+                ? m.courseOverview_entered()
+                : isManager && exam.status === "ended"
+                  ? m.results_avgLabel()
                   : exam.myStatus
                     ? m.courseOverview_scoreCaption()
                     : undefined}
@@ -375,8 +377,10 @@
               {#snippet foot()}
                 {#if exam.status === "draft"}
                   <span class="sr-only">{m.statusPill_exam_draft()}</span>
-                {:else if isManager && exam.registeredCount !== null}
-                  {exam.registeredCount}/{exam.totalStudents}
+                {:else if exam.enteredCount !== null}
+                  {exam.enteredCount}/{totalStudents}
+                {:else if isManager && exam.status === "ended"}
+                  {exam.avgScore ?? "—"}
                 {:else if exam.myStatus}
                   {exam.myStatus.score} / {exam.myStatus.totalPoints}
                 {/if}
