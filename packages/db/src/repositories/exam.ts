@@ -60,7 +60,27 @@ export const examRepo = {
 
   listForCourseOverview(courseId: string, includeDrafts: boolean, take: number) {
     return prisma.exam.findMany({
-      include: examListInclude,
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        startsAt: true,
+        endsAt: true,
+        scoringMode: true,
+        _count: {
+          select: {
+            problems: true,
+            activeSessions: {
+              where: {
+                events: { some: { eventType: "enter" } },
+                user: {
+                  courseMemberships: { some: { courseId, role: "student", status: "active" } },
+                },
+              },
+            },
+          },
+        },
+      },
       orderBy: { startsAt: "desc" },
       where: {
         courseId,

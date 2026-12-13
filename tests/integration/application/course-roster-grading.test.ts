@@ -110,6 +110,14 @@ describe("course roster grading contract (real DB)", () => {
       total: 180,
     });
 
+    expect(
+      await courseDomain.listExamOverviewForCourse(course.id, {
+        limit: 3,
+        isManager: true,
+        forUserId: actor.userId,
+      }),
+    ).toMatchObject([{ id: exam.id, status: "ended", enteredCount: null, avgScore: 90 }]);
+
     const feedbackBefore = await testPrisma.submissionFeedback.findMany({
       where: { courseMembershipId: membership.id },
     });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { examDomain, proctoringDomain } from "@nojv/application";
+import { courseDomain, examDomain, proctoringDomain } from "@nojv/application";
 import type { ActorContext } from "../../../packages/application/src/shared/actor-context";
 import {
   createTestCourse,
@@ -91,6 +91,37 @@ describe("resetStudentIpBinding — live gate", () => {
     });
     expect(events).toHaveLength(1);
     expect(events[0]?.metadata).toMatchObject({ clearedIpPin: "203.0.113.10" });
+  });
+
+  it("counts each student only after entry, including after hand-in", async () => {
+    const { teacher, student, exam } = await classroom({ ipBindingEnabled: true });
+    const options = { limit: 3, isManager: true, forUserId: teacher.userId };
+    const overview = (now = new Date()) =>
+      courseDomain.listExamOverviewForCourse(exam.courseId, { ...options, now });
+    await examDomain.session.resetStudentIpBinding(teacher, {
+      examId: exam.id,
+      targetUserId: student.userId,
+    });
+    expect(await overview(new Date(exam.startsAt.getTime() - 1))).toMatchObject([
+      { status: "upcoming", enteredCount: null, avgScore: null },
+    ]);
+    expect(await overview()).toMatchObject([{ status: "running", enteredCount: 0 }]);
+
+    await examDomain.session.startSessionWithGate(student, { examId: exam.id });
+    await examDomain.session.startSessionWithGate(student, { examId: exam.id });
+    expect(await overview()).toMatchObject([{ enteredCount: 1, avgScore: null }]);
+    expect(
+      await courseDomain.listExamOverviewForCourse(exam.courseId, {
+        limit: 3,
+        isManager: false,
+        forUserId: student.userId,
+      }),
+    ).toMatchObject([{ enteredCount: null, avgScore: null }]);
+    await examDomain.session.endSession(student, { examId: exam.id, reason: "submitted" });
+    expect(await overview()).toMatchObject([{ enteredCount: 1 }]);
+    expect(await overview(exam.endsAt)).toMatchObject([
+      { status: "ended", enteredCount: null, avgScore: null },
+    ]);
   });
 
   it("exempts a whitelist-blocked student who never entered the exam", async () => {
