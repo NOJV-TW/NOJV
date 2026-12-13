@@ -66,7 +66,7 @@
   <meta name="description" content={m.home_productDescription()} />
 </svelte:head>
 
-<div class="grid items-stretch gap-8 lg:grid-cols-[1fr_1fr]">
+<div class="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-2">
   <Card
     variant="surface"
     size="lg"
@@ -95,7 +95,7 @@
             onclick={() => openView(announcement)}
           >
             <div class="flex items-start justify-between gap-3">
-              <div class="min-w-0 flex-1">
+              <div class="min-w-0 flex-1 wrap-anywhere">
                 <h3
                   class="flex items-center gap-1.5 text-body-sm font-semibold text-foreground"
                 >
@@ -186,7 +186,7 @@
                   class="block rounded-md border border-border bg-[color:var(--color-panel-strong)] px-4 py-3 backdrop-blur-sm transition-transform duration-fast ease-out-soft hover:-translate-y-0.5"
                 >
                   <div class="flex items-start justify-between gap-3">
-                    <div class="min-w-0 flex-1">
+                    <div class="min-w-0 flex-1 wrap-anywhere">
                       {#if assessment.courseTitle}
                         <p class="eyebrow text-muted-foreground">
                           {assessment.courseTitle}
