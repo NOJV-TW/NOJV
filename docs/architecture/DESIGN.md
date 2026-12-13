@@ -165,6 +165,7 @@ Assignment, exam and contest pages share one grammar:
 ### Markdown and email
 
 - `MarkdownRenderer` renders statements, posts and announcements (`marked`, `marked-katex-extension` for `$…$` / `$$…$$`, `isomorphic-dompurify` with a KaTeX MathML allowlist, `katex.min.css`). Trust and image-proxy rules: SEC-10, SEC-11.
+- Home cards share two equal columns on large screens and stack in one shrinkable column on smaller screens. Long announcement and assessment text must stay inside the card.
 - List previews (home, course overview, admin announcements) show `markdownToPlainText` from `@nojv/core`, never raw Markdown.
 - Announcement bodies are edited with `ImageDropZone`, which uploads through `/api/uploads/image` and inserts the image reference.
 - Transactional email look is owned by `@nojv/mailer` (`renderEmail`, `renderMarkdownForEmail`; see [its README](../../packages/mailer/README.md)): one white card, zh-TW first then English, inline styles only, light-theme colors as literal hex because clients cannot read CSS variables.
