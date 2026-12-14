@@ -4,7 +4,7 @@
   import ToastProvider from "#lib/components/primitives/ui/ToastProvider.svelte";
   import { TooltipProvider } from "#lib/components/primitives/ui/tooltip/index.js";
   import { afterNavigate, beforeNavigate, invalidate, onNavigate } from "$app/navigation";
-  import { navigating } from "$app/state";
+  import { navigating, page } from "$app/state";
   import { serverClockNeedsRefresh } from "#lib/utils/datetime.js";
   import { recordExamNavigationAttempt } from "#lib/utils/exam-navigation.js";
   import AnalyticsConsent from "#lib/components/primitives/layout/AnalyticsConsent.svelte";
@@ -59,6 +59,7 @@
 
 <svelte:head>
   <title>NOJV</title>
+  <link rel="canonical" href={`${page.url.origin}${page.url.pathname}`} />
   <meta property="og:site_name" content="NOJV" />
   <meta property="og:type" content="website" />
   <meta property="og:description" content={m.home_productDescription()} />

@@ -30,6 +30,10 @@ The Helm web deployment sets `PROTOCOL_HEADER=x-forwarded-proto`; the trusted
 TLS-terminating proxy must overwrite that header and preserve Host. The image has
 no build-time origin, so one artifact can run at each environment's public address.
 
+The root layout emits `rel="canonical"` as the request origin plus pathname, so
+query variants such as `/signin?returnTo=…` and `/?announcement=…` collapse to one
+indexable URL. `static/sitemap.xml` lists the public pages; add new ones there.
+
 ## Route groups
 
 Each context root enforces its gate in its layout so child routes cannot skip it (see WEB-01).

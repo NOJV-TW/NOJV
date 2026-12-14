@@ -12,6 +12,15 @@ test.describe("Authentication flow", () => {
     await expect(page).toHaveURL(/signin/);
   });
 
+  test("sign-in redirects share one canonical URL", async ({ page }) => {
+    await page.goto("/problems");
+    await expect(page).toHaveURL(/\/signin\?returnTo=/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      new URL("/signin", page.url()).href,
+    );
+  });
+
   test("account menu supports arrow navigation and Escape focus restoration", async ({
     browser,
   }) => {
