@@ -37,13 +37,14 @@ CI force-updates an unprotected `deploy` branch that Flux's GitRepository tracks
 
 ### OPS-04 Releases come only from `vX.Y.Z` tags on verified main commits
 
-**Decided:** 2026-07 · **Source:** [2026-07-24-v-tag-releases](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-07-24-v-tag-releases.md), [2026-08-08-simplify-release-deploy-tags](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-08-08-simplify-release-deploy-tags.md), [2026-07-24-parallel-release-images](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/active/2026-07-24-parallel-release-images.md)
+**Decided:** 2026-07 · **Source:** [2026-07-24-v-tag-releases](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-07-24-v-tag-releases.md), [2026-08-08-simplify-release-deploy-tags](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-08-08-simplify-release-deploy-tags.md), [2026-07-24-parallel-release-images](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/active/2026-07-24-parallel-release-images.md), [PR #721](https://github.com/NOJV-TW/NOJV/pull/721)
 
 Production images build only on a strict SemVer tag whose commit is an ancestor of main and passed `Verify Repository`. One trusted preflight job feeds four parallel image jobs (web, worker, migrator, sandbox); `deploy-ref` waits for all four and writes source SHA, version and all registry-returned digests to `deploy` in one commit.
 
 - Rejected: deploying every main push (the Flux cutover's original model); serial image builds; separate `nojv-deploy-*` tags (redundant with the exact deploy commit).
 - Rule: OCI revision is the source SHA, OCI version/image tag is `vX.Y.Z`; images are digest-pinned in deploy values.
-- Rule: tag only a verified post-merge main commit; merging does not authorize a tag or deploy.
+- Rejected: letting Release Please publish on merge. Operators must check the cluster and post-merge CI first, and the GitHub release depends on npm publication (ENG-10).
+- Rule: Release Please proposes one system version and changelog. A maintainer tags the verified release PR merge commit with the version in `version.txt`. Merging does not authorize a tag or deploy.
 - Code: `.github/workflows/build-images.yml`, `tests/unit/infra/release-gate.test.ts`
 
 ### OPS-05 Incompatible schema cutovers stop writers and forward-fix
