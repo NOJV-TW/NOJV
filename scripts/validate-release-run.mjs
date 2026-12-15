@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const SHA_PATTERN = /^[0-9a-f]{40}$/;
@@ -23,6 +23,7 @@ export function validateReleaseRun(input) {
   if (!VERSION_PATTERN.test(input.refName ?? "")) {
     throw new Error("release tag must be stable vX.Y.Z");
   }
+  requireValue("tag", input.refName, `v${input.version}`);
   requireValue("ref", input.ref, `refs/tags/${input.refName}`);
   if (!SHA_PATTERN.test(input.releaseSha)) {
     throw new Error("release SHA must be a lowercase 40-character commit SHA");
@@ -286,6 +287,7 @@ async function validateReleaseRunFromEnvironment() {
     event: process.env.RELEASE_EVENT,
     ref: process.env.RELEASE_REF,
     refName: process.env.RELEASE_TAG,
+    version: readFileSync(new URL("../version.txt", import.meta.url), "utf8").trim(),
     repository,
     expectedRepository: process.env.GITHUB_REPOSITORY,
     releaseSha: checkedOutSha,
