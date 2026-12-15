@@ -297,13 +297,39 @@ in `nojv-production-values` and reconcile.
 
 ### Single-machine (Flux)
 
-Merging to `main` runs CI only. A release is a stable tag on a `main` commit
-whose `Verify Repository` check passed (OPS-04):
+Release Please runs on pushes to `main` and maintains one release PR for the
+whole repository. Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
+for PR titles, for example `fix(judge): preserve partial scores`. GitHub allows
+only squash merges and defaults to the PR title with an empty body, even for
+one commit. Keep that title when merging. Individual branch commits are free-form.
+`fix:` and `perf:` increment the patch, `feat:` increments the minor, and
+`feat!:` or a `BREAKING CHANGE:` footer increments the major. The largest
+change wins. Mark breaking changes with `!` in the title because PR descriptions
+are not copied into the commit by default. A maintenance
+commit such as `ci:` alone does not request a release.
+
+The organization must allow **Allow GitHub Actions to create and approve pull
+requests** and the repository must enable it under **Settings → Actions →
+General**. The workflow uses `GITHUB_TOKEN` only to prepare the PR. If GitHub
+prompts for workflow approval on the PR, a maintainer must approve the checks.
+To retry after a permissions change, run **Release Please** on `main`.
+
+1. Review the generated `version.txt` and `CHANGELOG.md`, then merge the
+   release PR. Keep its title and `autorelease: pending` label intact.
+2. Wait for **Verify Repository** on the merge commit. Complete the cluster
+   check below before tagging. Merging alone never deploys (OPS-04).
+3. From a clean checkout of that exact merge commit, push its version tag.
+   Both release workflows reject a tag that differs from `version.txt`.
 
 ```bash
-git tag vX.Y.Z
-git push origin vX.Y.Z
+tag="v$(git show HEAD:version.txt)"
+git tag "$tag" HEAD && git push origin "refs/tags/$tag"
 ```
+
+After npm and GitHub publication, `release-cli.yml` clears the pending label
+on that merge commit's PR. Release Please waits for this before opening the
+next PR. If more changes landed while waiting, run **Release Please** again
+on `main` or wait for the next push.
 
 `build-images.yml` builds and attests the four images on GHCR, then writes the
 source SHA, tag, four digests and `migrator.releaseWindow` into
@@ -724,6 +750,10 @@ sequence need no patch.
 Procedures and restore drills: [Backup & Restore](../runbooks/backup-restore.md).
 
 ## CI and release gates
+
+`Conventional PR title` (`.github/workflows/pr-title.yml`) is required for PRs
+into `main`. Editing the title reruns the check without a new commit. Renovate
+uses semantic titles and Release Please uses `chore(main): release X.Y.Z`.
 
 `Verify Repository` (`.github/workflows/ci.yml`) aggregates repository checks,
 coverage, Temporal integration, S3 conformance against Versity and the core

@@ -80,6 +80,8 @@ changes.
 - **Testing**: Vitest (unit/component/integration), Playwright (E2E)
 - **Sandbox**: Docker (local) or Kubernetes (production) with seccomp + capability drop
 
+Use Conventional Commits for PR titles. Keep the title when squash merging. See [Releasing](docs/operations/DEPLOYMENT.md#releasing) for version rules and the manual tag gate.
+
 ## Common Commands
 
 ```bash

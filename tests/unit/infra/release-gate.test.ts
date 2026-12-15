@@ -37,6 +37,7 @@ const validRelease = {
   event: "push",
   ref: `refs/tags/${releaseTag}`,
   refName: releaseTag,
+  version: "1.2.3",
   repository: "NOJV-TW/NOJV",
   expectedRepository: "NOJV-TW/NOJV",
   releaseSha: checkedOutSha,
@@ -126,6 +127,7 @@ describe("trusted release-run validator", () => {
   });
 
   it.each([
+    ["tag differs from version.txt", { version: "1.2.4" }, /tag must be v1\.2\.4/],
     ["prerelease tag", { ref: "refs/tags/v1.2.3-rc.1", refName: "v1.2.3-rc.1" }, /vX\.Y\.Z/],
     ["non-version tag", { ref: "refs/tags/latest", refName: "latest" }, /vX\.Y\.Z/],
     ["branch push", { ref: "refs/heads/main", refName: "main" }, /vX\.Y\.Z/],
@@ -519,6 +521,28 @@ describe("main release trigger coverage", () => {
     expect(trigger).toContain("push:\n    branches:\n      - main");
     expect(trigger).not.toContain("paths-ignore:");
     expect(trigger).not.toContain('"infra/flux/**"');
+  });
+});
+
+describe("Release Please handoff", () => {
+  it("prepares the system version without publishing a tag or GitHub release", () => {
+    const workflow = readFileSync(
+      join(repoRoot, ".github/workflows/release-please.yml"),
+      "utf8",
+    );
+    expect(workflow).toContain("branches: [main]");
+    expect(workflow).toContain("release-type: simple");
+    expect(workflow).toContain("skip-github-release: true");
+  });
+
+  it("clears the matching PR only after npm and GitHub publication", () => {
+    const job = workflowJob(readFileSync(cliWorkflowPath, "utf8"), "github-release");
+    expect(job).toContain("needs: [prepare-release, publish]");
+    expect(job).toContain("gh release create");
+    expect(job).toContain(".merge_commit_sha == $sha");
+    expect(job.indexOf("autorelease: pending")).toBeGreaterThan(
+      job.indexOf("gh release create"),
+    );
   });
 });
 

@@ -2,6 +2,7 @@ export function validateReleaseRun(input: {
   event?: string;
   ref?: string;
   refName?: string;
+  version: string;
   repository?: string;
   expectedRepository?: string;
   releaseSha?: string;

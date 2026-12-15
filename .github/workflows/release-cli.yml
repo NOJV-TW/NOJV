@@ -137,6 +137,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+      pull-requests: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
@@ -157,3 +158,17 @@ jobs:
           \`\`\`
           EOF
           gh release create "${RELEASE_TAG}" --verify-tag --title "${RELEASE_TAG}" --latest --generate-notes --notes-file "${RUNNER_TEMP}/notes.md"
+
+      - name: Clear the pending label on the published release PR
+        env:
+          RELEASE_SHA: ${{ needs.prepare-release.outputs.release_sha }}
+        shell: bash
+        run: |
+          gh api "repos/${GH_REPO}/commits/${RELEASE_SHA}/pulls" |
+            jq -r --arg sha "$RELEASE_SHA" '
+              .[] | select(.base.ref == "main" and .merged_at and .merge_commit_sha == $sha)
+              | select(any(.labels[]; .name == "autorelease: pending")) | .number
+            ' |
+            while read -r pr; do
+              gh api --method DELETE "repos/${GH_REPO}/issues/${pr}/labels/autorelease%3A%20pending"
+            done
