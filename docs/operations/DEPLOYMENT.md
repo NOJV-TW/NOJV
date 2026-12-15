@@ -298,10 +298,14 @@ in `nojv-production-values` and reconcile.
 ### Single-machine (Flux)
 
 Release Please runs on pushes to `main` and maintains one release PR for the
-whole repository. Use Conventional Commits in the final squash commit subject.
+whole repository. Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
+for PR titles, for example `fix(judge): preserve partial scores`. GitHub allows
+only squash merges and defaults to the PR title with an empty body, even for
+one commit. Keep that title when merging. Individual branch commits are free-form.
 `fix:` and `perf:` increment the patch, `feat:` increments the minor, and
 `feat!:` or a `BREAKING CHANGE:` footer increments the major. The largest
-change wins. Plain subjects can be omitted from the changelog. A maintenance
+change wins. Mark breaking changes with `!` in the title because PR descriptions
+are not copied into the commit by default. A maintenance
 commit such as `ci:` alone does not request a release.
 
 The organization must allow **Allow GitHub Actions to create and approve pull
@@ -746,6 +750,10 @@ sequence need no patch.
 Procedures and restore drills: [Backup & Restore](../runbooks/backup-restore.md).
 
 ## CI and release gates
+
+`Conventional PR title` (`.github/workflows/pr-title.yml`) is required for PRs
+into `main`. Editing the title reruns the check without a new commit. Renovate
+uses semantic titles and Release Please uses `chore(main): release X.Y.Z`.
 
 `Verify Repository` (`.github/workflows/ci.yml`) aggregates repository checks,
 coverage, Temporal integration, S3 conformance against Versity and the core

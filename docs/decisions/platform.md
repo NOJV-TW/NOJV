@@ -44,6 +44,7 @@ Production images build only on a strict SemVer tag whose commit is an ancestor 
 - Rejected: deploying every main push (the Flux cutover's original model); serial image builds; separate `nojv-deploy-*` tags (redundant with the exact deploy commit).
 - Rule: OCI revision is the source SHA, OCI version/image tag is `vX.Y.Z`; images are digest-pinned in deploy values.
 - Rejected: letting Release Please publish on merge. Operators must check the cluster and post-merge CI first, and the GitHub release depends on npm publication (ENG-10).
+- Rule: validate PR titles and squash using the PR title alone. This gives Release Please one change per PR without treating intermediate commit messages as release notes.
 - Rule: Release Please proposes one system version and changelog. A maintainer tags the verified release PR merge commit with the version in `version.txt`. Merging does not authorize a tag or deploy.
 - Code: `.github/workflows/build-images.yml`, `tests/unit/infra/release-gate.test.ts`
 
