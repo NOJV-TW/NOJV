@@ -55,7 +55,7 @@ describe("judge environment manifest", () => {
     }
 
     expect(judgeEnvironment.npmPackages).toEqual({
-      "@types/node": "24.13.3",
+      "@types/node": "26.6.12",
       typescript: "6.0.3",
     });
   });

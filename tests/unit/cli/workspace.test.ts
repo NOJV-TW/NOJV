@@ -97,7 +97,7 @@ function run(
 async function zipOf(entries: Record<string, string>): Promise<Blob> {
   const zip = new JSZip();
   for (const [name, content] of Object.entries(entries)) zip.file(name, content);
-  return new Blob([await zip.generateAsync({ type: "uint8array" })]);
+  return new Blob([await zip.generateAsync({ type: "arraybuffer" })]);
 }
 
 describe("problems pull", () => {

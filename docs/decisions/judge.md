@@ -161,7 +161,7 @@ With `WORKER_MIN_CONCURRENCY` set, the judge worker's activity slots come from a
 
 **Decided:** 2026-07 · **Source:** [2026-07-19-compiler-environment](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-07-19-compiler-environment.md), [2026-08-14-judge-toolchain-policy](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/active/2026-08-14-judge-toolchain-policy.md), [2026-08-22-typescript-standard-judge](https://github.com/NOJV-TW/NOJV/blob/f0347eb12ab7eb0b2269dcf774aff442f837bb85/docs/plans/completed/2026-08-22-typescript-standard-judge.md)
 
-`judge-environment.json` is the single source for Alpine/Node versions, exact APK revisions and compile/run commands; the sandbox Dockerfile, runner, public `/environment` page and DEPLOYMENT.md consume it and `lint:doc-drift` fails on a missing pin. Toolchains are not rolling dependencies. TypeScript compiles with pinned `tsc --strict --noEmitOnError` and runs the emitted JS on Node 24. Reproducible judging and a self-updating environment page.
+`judge-environment.json` is the single source for Alpine/Node versions, exact APK revisions and compile/run commands; the sandbox Dockerfile, runner, public `/environment` page and DEPLOYMENT.md consume it and `lint:doc-drift` fails on a missing pin. Toolchains are not rolling dependencies. TypeScript compiles with pinned `tsc --strict --noEmitOnError` and runs the emitted JS on Node 26. Reproducible judging and a self-updating environment page.
 
 - Rejected: daily scheduled isolation validation (Alpine index noise; weekly instead).
 - Rule: upgrade only for security or compatibility, updating manifest and doc table atomically; never hand-edit the page or table.

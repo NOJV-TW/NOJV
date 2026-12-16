@@ -3,7 +3,7 @@ import { build } from "esbuild";
 const shared = {
   bundle: true,
   platform: "node",
-  target: "node24",
+  target: "node26",
   format: "esm",
   packages: "external",
 };

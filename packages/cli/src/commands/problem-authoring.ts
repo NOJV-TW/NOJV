@@ -514,7 +514,7 @@ export const problemAuthoringCommands: Command[] = [
       }
       const zip = new JSZip();
       for (const file of files) zip.file(file, await readFile(path.join(root, file)));
-      const body = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+      const body = await zip.generateAsync({ type: "arraybuffer", compression: "DEFLATE" });
       const result = await client.problems.importBundle({
         params: { id },
         body: new File([body], `problem-${id}.zip`, { type: "application/zip" }),

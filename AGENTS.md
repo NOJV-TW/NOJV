@@ -67,7 +67,7 @@ changes.
 
 ## Quick Reference
 
-- **Monorepo**: pnpm 12.9.1 workspaces + Turborepo, Node.js >=24.22.1 <25, ESM
+- **Monorepo**: pnpm 12.9.1 workspaces + Turborepo, Node.js >=26.14.0 <27, ESM
 - **Frontend**: SvelteKit + Vite + Tailwind CSS 4 + Bits UI + Monaco Editor
 - **Auth**: better-auth (GitHub + Google OAuth; admin credentials + expiring exam passwords; passkeys for step-up)
 - **Orchestration**: Temporal (TypeScript SDK)
