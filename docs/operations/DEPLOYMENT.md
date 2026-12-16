@@ -688,10 +688,10 @@ package the Dockerfile assigns to no layer.
 
 | Component    | Pinned version                                                                                                                                                                                          |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Base OS      | `Alpine Linux 3.24.2`                                                                                                                                                                                   |
-| Node runtime | `Node.js 24.22.1`                                                                                                                                                                                       |
+| Base OS      | `Alpine Linux 3.24.4`                                                                                                                                                                                   |
+| Node runtime | `Node.js 26.14.0`                                                                                                                                                                                       |
 | APK packages | `bash=5.3.9-r1`, `build-base=0.5-r4`, `cargo=1.96.1-r0`, `g++=15.2.0-r5`, `gcc=15.2.0-r5`, `go=1.26.12-r0`, `openjdk21-jdk=21.0.13.1_p2-r0`, `python3=3.14.11-r0`, `rust=1.96.1-r0`, `socat=1.8.1.3-r0` |
-| npm packages | `@types/node@24.13.3`, `typescript@6.0.3`                                                                                                                                                               |
+| npm packages | `@types/node@26.6.12`, `typescript@6.0.3`                                                                                                                                                               |
 
 To upgrade: update the base image digest and `judge-environment.json`, refresh
 this table in the same change, run `pnpm lint:doc-drift` (the table must match

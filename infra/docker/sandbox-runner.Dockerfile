@@ -1,4 +1,4 @@
-FROM node:24.22.1-alpine@sha256:6a1c190e17215d844926b0677f4bf87273ff7d5e54db06d3b5b5863ab0b09a3d AS builder
+FROM node:26.14.0-alpine3.24@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS builder
 
 RUN npm install -g pnpm@12.9.1
 
@@ -24,7 +24,7 @@ RUN mkdir -p /judge-toolchain/node_modules/@types \
   && cp -RL "$(pnpm root -w)/typescript" /judge-toolchain/node_modules/typescript \
   && cp -RL "$(pnpm root -w)/@types/node" /judge-toolchain/node_modules/@types/node
 
-FROM node:24.22.1-alpine@sha256:6a1c190e17215d844926b0677f4bf87273ff7d5e54db06d3b5b5863ab0b09a3d AS apk-pins
+FROM node:26.14.0-alpine3.24@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS apk-pins
 
 COPY packages/core/src/judge-environment.json /judge-environment.json
 RUN <<'EOF_PINS' node
@@ -57,7 +57,7 @@ if (unassigned.size > 0) {
 }
 EOF_PINS
 
-FROM node:24.22.1-alpine@sha256:6a1c190e17215d844926b0677f4bf87273ff7d5e54db06d3b5b5863ab0b09a3d
+FROM node:26.14.0-alpine3.24@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f
 
 RUN addgroup -S sandbox -g 10001 \
   && adduser -S -D -h /home/sandbox -u 10001 -G sandbox sandbox \

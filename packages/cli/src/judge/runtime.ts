@@ -11,8 +11,8 @@ import { CliError, EXIT } from "../lib/errors";
 import { npmCommand } from "../lib/npm";
 import type { LocalEngine } from "./engine";
 
-export const WASM_OJ_SERVER_VERSION = "0.2.6";
-export const WASM_OJ_TOOLCHAIN_VERSION = "0.2.0";
+export const WASM_OJ_SERVER_VERSION = "0.2.7";
+export const WASM_OJ_TOOLCHAIN_VERSION = "0.2.1";
 export const MIN_NODE_VERSION = "24.18.0";
 
 const TOOLCHAINS = {
