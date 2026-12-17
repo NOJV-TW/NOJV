@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.14](https://github.com/NOJV-TW/NOJV/compare/v1.4.13...v1.4.14) (2026-12-17)
+
+
+### Bug Fixes
+
+* **web:** point llms.txt at the live OpenAPI document ([#725](https://github.com/NOJV-TW/NOJV/issues/725)) ([7c3dee4](https://github.com/NOJV-TW/NOJV/commit/7c3dee477b12fd28bb5a57efcf84b52d5d4fc1fa))
+
 ## [1.4.13](https://github.com/NOJV-TW/NOJV/compare/v1.4.12...v1.4.13) (2026-12-16)
 
 - Moved to Node.js 26 and WASM-OJ 0.2.7 ([#722](https://github.com/NOJV-TW/NOJV/pull/722)).
