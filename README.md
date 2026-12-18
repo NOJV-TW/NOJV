@@ -14,7 +14,7 @@
   <a href="https://github.com/TakalaWang/NOJV/actions/workflows/ci.yml"><img src="https://github.com/TakalaWang/NOJV/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
   <a href="https://www.npmjs.com/package/@nojv/cli"><img src="https://img.shields.io/npm/v/@nojv/cli" alt="npm: @nojv/cli"></a>
-  <img src="https://img.shields.io/badge/node-26.14.0--26.x-brightgreen" alt="Node 26.14.0 through 26.x">
+  <img src="https://img.shields.io/badge/node-26.15.1--26.x-brightgreen" alt="Node 26.15.1 through 26.x">
   <img src="https://img.shields.io/badge/SvelteKit-%2BTemporal-ff3e00" alt="SvelteKit + Temporal">
 </p>
 
@@ -33,7 +33,7 @@
 
 ## Quick start
 
-Requires Node.js >=26.14.0 <27, pnpm 12.9.1 and Docker.
+Requires Node.js >=26.15.1 <27, pnpm 12.9.1 and Docker.
 
 ```bash
 pnpm install
