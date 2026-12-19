@@ -2,7 +2,7 @@
   "platform": {
     "name": "Alpine Linux",
     "version": "3.24.4",
-    "nodeVersion": "26.14.0"
+    "nodeVersion": "26.15.1"
   },
   "apkPackages": {
     "bash": "5.3.9-r1",
