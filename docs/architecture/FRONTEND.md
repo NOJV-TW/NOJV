@@ -99,9 +99,11 @@ Solve pages all render `ProblemSolveView` via `loadProblemSolveData` in `lib/ser
 | `/about`                                           | Project description and contributors (UI-21)                                                                                                     |
 | `/legal/privacy`                                   | Privacy policy; `/legal/terms` is the terms of service                                                                                           |
 | `/environment`                                     | Judge environment from `judgeEnvironment` in `@nojv/core`                                                                                        |
-| `/verdicts`                                        | Verdict glossary                                                                                                                                 |
+| `/verdicts`                                        | Submission verdict guide with debugging steps and a worked example                                                                               |
 | `/guides/advanced-mode`                            | Advanced Mode authoring guide                                                                                                                    |
 | `/docs`                                            | nojv CLI guide (install, sign-in, commands, direct API calls); `/docs/api` renders the HTTP API reference; `/docs/internal` redirects there      |
+
+The static sitemap lists public guides and reference pages. The crawler rules in `apps/web/static/robots.txt` discourage crawling API operations while allowing the OpenAPI document used by `/docs/api` and images served under `/api/storage/` and `/api/images/`. API handlers enforce access independently.
 
 ## API routes
 
