@@ -51,7 +51,7 @@
     "@wasm-oj/toolchain-python": "0.2.1",
     "@wasm-oj/toolchain-rust": "0.2.1",
     "bcryptjs": "catalog:",
-    "better-auth": "1.7.12",
+    "better-auth": "1.7.16",
     "clsx": "^2.1.1",
     "driver.js": "^1.8.0",
     "ioredis": "catalog:",
