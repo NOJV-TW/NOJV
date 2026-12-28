@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.16](https://github.com/NOJV-TW/NOJV/compare/v1.4.15...v1.4.16) (2026-12-28)
+
+
+### Bug Fixes
+
+* **web:** expand the verdict guide, limit API crawling and patch release dependencies ([#733](https://github.com/NOJV-TW/NOJV/issues/733)) ([e6340d7](https://github.com/NOJV-TW/NOJV/commit/e6340d704b2a68f8cec7cb4b832b4a26816de003))
+
 ## [1.4.15](https://github.com/NOJV-TW/NOJV/compare/v1.4.14...v1.4.15) (2026-12-19)
 
 
