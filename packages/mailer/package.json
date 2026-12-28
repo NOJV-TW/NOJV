@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "marked": "^18.0.14",
-    "nodemailer": "10.6.0",
+    "nodemailer": "10.6.11",
     "zod": "catalog:"
   },
   "devDependencies": {
