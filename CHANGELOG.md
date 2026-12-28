@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.18](https://github.com/NOJV-TW/NOJV/compare/v1.4.17...v1.4.18) (2026-12-28)
+
+
+### Bug Fixes
+
+* **web:** start the Monaco worker from a blob URL so COEP does not block it ([#737](https://github.com/NOJV-TW/NOJV/issues/737)) ([877b876](https://github.com/NOJV-TW/NOJV/commit/877b8761d89c4b810e4cbb4357b1b2a18c88d1a0))
+
 ## [1.4.17](https://github.com/NOJV-TW/NOJV/compare/v1.4.16...v1.4.17) (2026-12-28)
 
 
