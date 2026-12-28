@@ -48,7 +48,7 @@ export const clarifications = {
           since: isoDate.optional(),
         })
         .refine((v) => [v.assignmentId, v.examId, v.contestId].filter(Boolean).length === 1, {
-          message: "Give exactly one of assignmentId, examId or contestId.",
+          error: "Give exactly one of assignmentId, examId or contestId.",
         }),
     )
     .output(page(clarificationSchema)),
@@ -87,7 +87,7 @@ export const clarifications = {
           isPublic: z.boolean().default(false),
         })
         .refine((v) => (v.answerText === undefined) !== (v.template === undefined), {
-          message: "Give exactly one of answerText or template.",
+          error: "Give exactly one of answerText or template.",
         }),
     )
     .output(clarificationSchema),

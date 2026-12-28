@@ -7,7 +7,7 @@ describe("course analytics verdict chart interaction", () => {
     expect(stablePieChartOptions.animation).toBe(false);
     expect(stablePieChartOptions.tooltip).toMatchObject({
       trigger: "item",
-      appendToBody: true,
+      appendTo: "body",
       extraCssText: "pointer-events:none;",
       transitionDuration: 0,
     });

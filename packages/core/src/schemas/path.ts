@@ -45,7 +45,7 @@ export const safeRelativePath = z
   .min(1)
   .max(MAX_RELATIVE_PATH_LENGTH)
   .refine((rawPath) => tryParseRelativePath(rawPath) === rawPath, {
-    message: "Path contains unsafe characters",
+    error: "Path contains unsafe characters",
   });
 
 function hasControlOrNul(path: string): boolean {

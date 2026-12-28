@@ -9,7 +9,7 @@ const id = z.string().trim().min(1).max(128);
 export const gradingContextQuery = z
   .object({ assignmentId: id.optional(), examId: id.optional() })
   .refine((value) => (value.assignmentId === undefined) !== (value.examId === undefined), {
-    message: "Pass exactly one of assignmentId or examId.",
+    error: "Pass exactly one of assignmentId or examId.",
   });
 
 const gradingSubject = {

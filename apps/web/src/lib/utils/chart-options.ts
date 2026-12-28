@@ -13,7 +13,7 @@ export const stablePieChartOptions = {
   tooltip: {
     trigger: "item",
     formatter: "{b}: {c} ({d}%)",
-    appendToBody: true,
+    appendTo: "body",
     extraCssText: "pointer-events:none;",
     transitionDuration: 0,
   },

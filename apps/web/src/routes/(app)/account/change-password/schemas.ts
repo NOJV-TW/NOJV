@@ -7,6 +7,6 @@ export const changePasswordSchema = z
     confirmPassword: z.string().min(1),
   })
   .refine((d) => d.newPassword === d.confirmPassword, {
-    message: "account_changePassword_mismatch",
+    error: "account_changePassword_mismatch",
     path: ["confirmPassword"],
   });
