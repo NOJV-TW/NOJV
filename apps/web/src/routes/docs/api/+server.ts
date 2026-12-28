@@ -88,7 +88,6 @@ const render = ScalarApiReference({
     disabled: true,
   },
   telemetry: false,
-  withDefaultFonts: false,
   showDeveloperTools: "never",
 });
 
