@@ -33,7 +33,7 @@
 
 ## Quick start
 
-Requires Node.js >=26.15.1 <27, pnpm 12.9.1 and Docker.
+Requires Node.js >=26.15.1 <27, pnpm 12.10.0 and Docker.
 
 ```bash
 pnpm install

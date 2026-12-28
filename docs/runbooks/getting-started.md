@@ -13,7 +13,7 @@ is in the [Deployment Guide](../operations/DEPLOYMENT.md#environment-variables).
 
 ```bash
 node -v   # >= 26.15.1 < 27
-pnpm -v   # 12.9.1
+pnpm -v   # 12.10.0
 docker -v # daemon running
 ```
 

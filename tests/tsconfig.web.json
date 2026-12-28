@@ -22,6 +22,7 @@
     "types": ["../apps/web/node_modules/$app/types", "node"]
   },
   "include": [
+    "e2e/locale.test.ts",
     "component/web/image-drop-zone.test.ts",
     "unit/web/image-upload.test.ts",
     "unit/web/image-upload-routes.test.ts",

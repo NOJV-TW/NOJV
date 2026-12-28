@@ -1,3 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Allow: /api/openapi.json$
+Allow: /api/storage/
+Allow: /api/images/
 Sitemap: https://nojv.tw/sitemap.xml

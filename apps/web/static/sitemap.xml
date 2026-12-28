@@ -2,6 +2,8 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://nojv.tw/</loc></url>
   <url><loc>https://nojv.tw/about</loc></url>
+  <url><loc>https://nojv.tw/docs</loc></url>
+  <url><loc>https://nojv.tw/docs/api</loc></url>
   <url><loc>https://nojv.tw/environment</loc></url>
   <url><loc>https://nojv.tw/guides/advanced-mode</loc></url>
   <url><loc>https://nojv.tw/legal/privacy</loc></url>

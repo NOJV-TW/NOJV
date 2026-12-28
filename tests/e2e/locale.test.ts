@@ -1,11 +1,8 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type BrowserContext } from "@playwright/test";
 
 import { ORIGIN, studentAuth } from "./_shared";
 
-async function setLocaleCookie(
-  context: import("@playwright/test").BrowserContext,
-  locale: "en" | "zh-TW",
-): Promise<void> {
+async function setLocaleCookie(context: BrowserContext, locale: "en" | "zh-TW"): Promise<void> {
   await context.addCookies([
     {
       name: "PARAGLIDE_LOCALE",
@@ -20,6 +17,43 @@ async function setLocaleCookie(
 }
 
 test.describe("Locale routing — en vs zh-TW", () => {
+  for (const [locale, title, example] of [
+    ["en", "Programming submission verdicts", "Why a sample can pass but still get WA"],
+    ["zh-TW", "程式提交評測結果指南", "為什麼範例通過，提交卻得到 WA？"],
+  ] as const) {
+    test(`verdict guide is readable without JavaScript in ${locale}`, async ({ browser }) => {
+      const context = await browser.newContext({
+        javaScriptEnabled: false,
+        viewport: { width: 360, height: 800 },
+      });
+      try {
+        await setLocaleCookie(context, locale);
+        const page = await context.newPage();
+        const response = await page.goto(`${ORIGIN}/verdicts`);
+        expect(response?.status()).toBe(200);
+        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+          "href",
+          "https://nojv.tw/verdicts",
+        );
+        await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+        await expect(page.getByRole("heading", { name: example })).toBeVisible();
+        await expect(page.getByRole("rowheader")).toHaveText([
+          "AC",
+          "WA",
+          "TLE",
+          "MLE",
+          "RE",
+          "CE",
+          "SE",
+        ]);
+        await expect(page.locator('main a[href="/environment"]')).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+      } finally {
+        await context.close();
+      }
+    });
+  }
+
   for (const [locale, heading] of [
     ["en", "Announcements"],
     ["zh-TW", "公告"],
