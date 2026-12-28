@@ -213,4 +213,27 @@ test.describe("Problems", () => {
     expect(deleted.ok()).toBe(true);
     await context.close();
   });
+
+  test("the Monaco diff editor computes changes in its worker", async ({ browser }) => {
+    const context = await browser.newContext({ storageState: studentAuth });
+    const page = await context.newPage();
+    await page.goto("/problems/problem_warmup-sum");
+    await expect(page.locator(".monaco-editor").first()).toBeVisible({ timeout: 15_000 });
+
+    await page.evaluate(async () => {
+      const loader = "/src/lib/utils/monaco-loader.ts";
+      const monaco = (await import(loader)).loadMonaco();
+      const container = document.body.appendChild(document.createElement("div"));
+      container.style.cssText = "position:fixed;inset:0";
+      const editor = monaco.editor.createDiffEditor(container);
+      editor.setModel({
+        original: monaco.editor.createModel("int a;", "plaintext"),
+        modified: monaco.editor.createModel("int b;", "plaintext"),
+      });
+      Object.assign(window, { diffChanges: () => editor.getLineChanges()?.length ?? 0 });
+    });
+
+    await expect.poll(() => page.evaluate("window.diffChanges()"), { timeout: 15_000 }).toBe(1);
+    await context.close();
+  });
 });
