@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.17](https://github.com/NOJV-TW/NOJV/compare/v1.4.16...v1.4.17) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** update production dependencies ([#732](https://github.com/NOJV-TW/NOJV/issues/732)) ([16f0d91](https://github.com/NOJV-TW/NOJV/commit/16f0d918b162f6f629fe138ff87709830a01fee3))
+
 ## [1.4.16](https://github.com/NOJV-TW/NOJV/compare/v1.4.15...v1.4.16) (2026-12-28)
 
 
