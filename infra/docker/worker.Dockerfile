@@ -8,7 +8,7 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends build-essential python3 \
   && rm -rf /var/lib/apt/lists/*
 
-RUN npm install -g pnpm@12.9.1
+RUN npm install -g pnpm@12.10.0
 
 WORKDIR /build
 

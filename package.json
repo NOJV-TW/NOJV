@@ -3,7 +3,7 @@
   "description": "Production-oriented Online Judge platform monorepo",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.9.1",
+  "packageManager": "pnpm@12.10.0",
   "engines": {
     "node": ">=26.15.1 <27"
   },
@@ -51,7 +51,7 @@
     "test:integration:storage": "vitest run --project storage-conformance"
   },
   "devDependencies": {
-    "@better-auth/core": "1.7.12",
+    "@better-auth/core": "1.7.16",
     "@better-auth/utils": "0.4.2",
     "@kubernetes/client-node": "^2.0.0",
     "@nojv/eslint-config": "workspace:*",
