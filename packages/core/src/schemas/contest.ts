@@ -16,7 +16,7 @@ export const contestSessionSchema = z
     startsAt: isoDateTimeSchema,
   })
   .refine((value) => new Date(value.endsAt) > new Date(value.startsAt), {
-    message: "endsAt must be later than startsAt",
+    error: "endsAt must be later than startsAt",
     path: ["endsAt"],
   });
 
@@ -55,7 +55,7 @@ const contestCreateBaseSchema = z.object({
 export const contestCreateSchema = contestCreateBaseSchema.refine(
   (value) => new Date(value.endsAt) > new Date(value.startsAt),
   {
-    message: "endsAt must be later than startsAt",
+    error: "endsAt must be later than startsAt",
     path: ["endsAt"],
   },
 );
@@ -70,7 +70,7 @@ export const contestUpdateSchema = z
       value.endsAt === undefined ||
       new Date(value.endsAt) > new Date(value.startsAt),
     {
-      message: "endsAt must be later than startsAt",
+      error: "endsAt must be later than startsAt",
       path: ["endsAt"],
     },
   );

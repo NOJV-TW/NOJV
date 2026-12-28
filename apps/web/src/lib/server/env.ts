@@ -50,8 +50,7 @@ const webEnvSchema = z
   .refine(
     (val) => typeof val.BETTER_AUTH_SECRET === "string" && val.BETTER_AUTH_SECRET.length >= 32,
     {
-      message:
-        "BETTER_AUTH_SECRET is required in production and must be at least 32 characters",
+      error: "BETTER_AUTH_SECRET is required in production and must be at least 32 characters",
       path: ["BETTER_AUTH_SECRET"],
     },
   );

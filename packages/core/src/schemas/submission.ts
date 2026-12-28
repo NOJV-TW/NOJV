@@ -77,7 +77,7 @@ export const codeDraftSaveSchema = codeDraftScopeSchema
   })
   .strict()
   .refine((draft) => (draft.sourceCode === undefined) !== (draft.sourceFiles === undefined), {
-    message: "Provide exactly one of sourceCode or sourceFiles",
+    error: "Provide exactly one of sourceCode or sourceFiles",
   });
 
 export type CodeDraftScope = z.infer<typeof codeDraftScopeSchema>;
@@ -121,7 +121,7 @@ export const submissionJudgeDraftSchema = z
     (draft) =>
       draft.runCases === undefined || draft.runCases.length === 0 || draft.sampleOnly === true,
     {
-      message: "runCases is only allowed on sample-only (Run) submissions",
+      error: "runCases is only allowed on sample-only (Run) submissions",
       path: ["runCases"],
     },
   );

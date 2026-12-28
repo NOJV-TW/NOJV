@@ -74,7 +74,7 @@ function refineExamPolicy(
 export const examCreateSchema = examCreateBaseSchema
   .superRefine(refineExamPolicy)
   .refine((value) => new Date(value.endsAt) > new Date(value.startsAt), {
-    message: "endsAt must be later than startsAt",
+    error: "endsAt must be later than startsAt",
     path: ["endsAt"],
   });
 
@@ -101,7 +101,7 @@ export const examUpdateSchema = examCreateBaseSchema
       value.endsAt === undefined ||
       new Date(value.endsAt) > new Date(value.startsAt),
     {
-      message: "endsAt must be later than startsAt",
+      error: "endsAt must be later than startsAt",
       path: ["endsAt"],
     },
   );

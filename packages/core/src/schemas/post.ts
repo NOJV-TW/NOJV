@@ -24,7 +24,7 @@ export const postUpdateSchema = z
     content: z.string().min(CONTENT_MIN).max(CONTENT_MAX).optional(),
   })
   .refine((value) => value.title !== undefined || value.content !== undefined, {
-    message: "At least one field (title or content) is required.",
+    error: "At least one field (title or content) is required.",
   });
 
 export const postVoteSchema = z.object({

@@ -39,8 +39,7 @@ export function decideLifecycleReconciliation(
   const observedIncarnation = lifecycleIncarnation(observed.timerFingerprint);
   if (
     desiredIncarnation !== null &&
-    observedIncarnation !== null &&
-    desiredIncarnation.scope === observedIncarnation.scope &&
+    desiredIncarnation.scope === observedIncarnation?.scope &&
     desiredIncarnation.createdAtMs !== observedIncarnation.createdAtMs
   ) {
     if (observedIncarnation.createdAtMs > desiredIncarnation.createdAtMs) return "keep";
@@ -54,8 +53,7 @@ export function decideLifecycleReconciliation(
     if (observed.scheduleRevision < 0) return "terminate";
     return observed.timerFingerprint === desired.timerFingerprint ||
       (desiredIncarnation !== null &&
-        observedIncarnation !== null &&
-        desiredIncarnation.scope === observedIncarnation.scope &&
+        desiredIncarnation.scope === observedIncarnation?.scope &&
         desiredIncarnation.createdAtMs === observedIncarnation.createdAtMs)
       ? "terminate"
       : "keep";
